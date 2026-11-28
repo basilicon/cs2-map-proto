@@ -14,6 +14,7 @@ Open the folder in Godot 4.7.2 mono and press Play (F5). Everything is C#; the o
 | **Obstacle** | Solid block from its elevation up by Height. Warns if lower than 65u (jumpable). |
 | **Pit** | Hole cut from the floor at its elevation. Height = depth of a floor + liner walls below; 0 = bottomless. |
 | **Ceiling** | Roof slab over the floor at its elevation. Height = clearance up to its underside. Warns below 72u (can't stand). |
+| **Area** | Builds nothing; marks a volume from its elevation up by Height. Set **Bomb site** to A or B to export it as a `func_bomb_target` trigger (A is written first, which is how CS2 names the sites). |
 | **Spawns** | `info_player_terrorist` / `info_player_counterterrorist`. |
 
 Perimeter walls are generated around everything walkable. Each wall takes its height from the floor next to it

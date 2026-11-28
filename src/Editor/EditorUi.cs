@@ -50,6 +50,9 @@ public partial class EditorUi : Control
     [Export] public FoldableContainer PropsSection { get; set; }
     [Export] public Control KindRow { get; set; }
     [Export] public OptionButton RegionKind { get; set; }
+    /// <summary>Area regions only: which bomb site the volume is (none, A, B). Index matches Model.BombSite.</summary>
+    [Export] public Control BombSiteRow { get; set; }
+    [Export] public OptionButton BombSite { get; set; }
     [Export] public Control ZRow { get; set; }
     [Export] public Label ZLabel { get; set; }
     [Export] public SpinBox PointZ { get; set; }
@@ -210,6 +213,12 @@ public partial class EditorUi : Control
             RegionKind.AddItem("Ceiling", 3);
             RegionKind.AddItem("Area (builds nothing)", 4);
         }
+        if (BombSite != null && BombSite.ItemCount == 0)
+        {
+            BombSite.AddItem("None", 0);
+            BombSite.AddItem("A", 1);
+            BombSite.AddItem("B", 2);
+        }
 
         foreach (var s in new[] { PathWidth, EndpointDepth, PointZ, RegionHeight, SpawnYaw, WallLeftHeight, WallRightHeight, PathCeilingHeight })
             s.ValueChanged += _ => { if (!_silent) PropertiesEdited?.Invoke(); };
@@ -218,6 +227,7 @@ public partial class EditorUi : Control
         PathCeilingOn.Toggled += _ => { if (!_silent) PropertiesEdited?.Invoke(); };
         WallProfile.Pressed += () => WallProfileRequested?.Invoke();
         RegionKind.ItemSelected += _ => { if (!_silent) PropertiesEdited?.Invoke(); };
+        BombSite.ItemSelected += _ => { if (!_silent) PropertiesEdited?.Invoke(); };
 
         // Corner segmented control. Index matches Model.CornerStyle, plus Smooth (a Bezier point) last.
         _corners = new[] { CornerSharp, CornerBevel, CornerRound, CornerSmooth };

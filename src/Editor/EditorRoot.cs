@@ -998,7 +998,7 @@ public partial class EditorRoot : Node3D
         Ui.Silently(() =>
         {
             // Only the rows that apply to the selection are shown.
-            Ui.KindRow.Visible = Ui.ZRow.Visible = Ui.HeightRow.Visible = Ui.WidthRow.Visible = false;
+            Ui.KindRow.Visible = Ui.BombSiteRow.Visible = Ui.ZRow.Visible = Ui.HeightRow.Visible = Ui.WidthRow.Visible = false;
             Ui.CornerRow.Visible = Ui.EndpointRow.Visible = Ui.YawRow.Visible = Ui.WallsRow.Visible = false;
             Ui.PropsSection.Title = "Properties";
             Ui.WidthLabel.Text = "Width";
@@ -1050,10 +1050,12 @@ public partial class EditorRoot : Node3D
                 {
                     var r = Doc.Regions[Selected.Shape];
                     var tool = r.Kind switch { Model.RegionKind.Floor => Tool.Floor, Model.RegionKind.Obstacle => Tool.Obstacle, Model.RegionKind.Ceiling => Tool.Ceiling, Model.RegionKind.Area => Tool.Floor, _ => Tool.Pit };
-                    Ui.SetSelectionHeader(tool, $"{r.Kind} {Selected.Shape}",
+                    string name = r.Kind == Model.RegionKind.Area && r.BombSite != Model.BombSite.None ? $"Bomb site {r.BombSite}" : $"{r.Kind} {Selected.Shape}";
+                    Ui.SetSelectionHeader(tool, name,
                         Selected.IsWhole ? $"Whole shape · {r.Points.Count} points" : $"Point {Selected.Point} of {r.Points.Count - 1}");
                     Ui.PropsSection.Title = r.Kind.ToString();
                     Ui.KindRow.Visible = true; Ui.RegionKind.Selected = (int)r.Kind;
+                    if (r.Kind == Model.RegionKind.Area) { Ui.BombSiteRow.Visible = true; Ui.BombSite.Selected = (int)r.BombSite; }
                     Ui.ZRow.Visible = true; Ui.ZLabel.Text = "Elevation"; Ui.PointZ.Value = r.Elevation;
                     if (r.Kind != Model.RegionKind.Floor)
                     {
@@ -1205,6 +1207,9 @@ public partial class EditorRoot : Node3D
                 r.Height = (float)Ui.RegionHeight.Value;
                 // A floor has no height of its own; one turned into an area gets a full storey.
                 if (kind == Model.RegionKind.Area && r.Kind != kind && r.Height < 1) r.Height = Doc.Build.WallHeight;
+                // The bomb site row only shows for areas; a region that stops being one stops being a site.
+                if (kind == Model.RegionKind.Area && r.Kind == kind) r.BombSite = (Model.BombSite)Math.Max(0, Ui.BombSite.Selected);
+                else if (kind != Model.RegionKind.Area) r.BombSite = Model.BombSite.None;
                 r.Kind = kind;
                 break;
             case HandleType.Spawn:

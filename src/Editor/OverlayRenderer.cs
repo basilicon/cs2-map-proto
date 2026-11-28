@@ -19,6 +19,7 @@ public partial class OverlayRenderer : Node3D
     static readonly Color PitColor = new(0.85f, 0.4f, 0.9f);
     static readonly Color CeilingColor = new(0.7f, 0.62f, 0.95f);
     static readonly Color AreaColor = new(0.35f, 0.85f, 0.95f);
+    static readonly Color BombSiteColor = new(1f, 0.45f, 0.2f);
     static readonly Color SelectedColor = new(1f, 1f, 0.2f);
     static readonly Color HoverColor = new(1f, 1f, 1f);
     static readonly Color DraftColor = new(1f, 0.95f, 0.4f);
@@ -87,7 +88,8 @@ public partial class OverlayRenderer : Node3D
         {
             var r = doc.Regions[s];
             bool sel = ed.SelectedRegion == s;
-            var col = sel ? SelectedColor : Faded(ed, RegionColor(r.Kind), r.Elevation);
+            var baseCol = r.Kind == RegionKind.Area && r.BombSite != BombSite.None ? BombSiteColor : RegionColor(r.Kind);
+            var col = sel ? SelectedColor : Faded(ed, baseCol, r.Elevation);
             float top = r.Kind is RegionKind.Obstacle or RegionKind.Ceiling or RegionKind.Area ? r.Elevation + r.Height : r.Elevation;
             for (int i = 0; i < r.Points.Count; i++)
             {

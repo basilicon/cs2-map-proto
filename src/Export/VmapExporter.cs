@@ -45,7 +45,8 @@ public static class VmapExporter
         foreach (var e in map.Entities)
             children.Add(MapEntity(ctx, e));
 
-        var materials = map.Meshes.SelectMany(m => m.Mesh.Materials).Distinct().ToList();
+        var materials = map.Meshes.Select(m => m.Mesh).Concat(map.Entities.Where(e => e.Solid != null).Select(e => e.Solid))
+            .SelectMany(m => m.Materials).Distinct().ToList();
 
         var prefix = new DmElement("$prefix_element$")
             .Strings("map_asset_references", materials);
@@ -156,11 +157,20 @@ public static class VmapExporter
 
     static DmElement MapEntity(Ctx ctx, BuiltEntity ent)
     {
-        var props = new DmElement("EditGameClassProps").Str("classname", ent.ClassName).Str("targetname", "");
-        foreach (var (k, v) in ent.Properties) props.Str(k, v);
+        var props = new DmElement("EditGameClassProps").Str("classname", ent.ClassName)
+            .Str("targetname", ent.Properties.GetValueOrDefault("targetname", ""));
+        foreach (var (k, v) in ent.Properties) if (k != "targetname") props.Str(k, v);
 
-        var e = Node(new DmElement("CMapEntity"), ctx.NextNodeId++, ctx.RefId())
-            .Elements("children", Array.Empty<DmElement>())
+        // A brush entity holds its volume as a child mesh. The entity sits at the world origin, so the child's
+        // transform means the same whether Hammer reads it as local or world.
+        int nodeId = ctx.NextNodeId++;
+        var children = ent.Solid != null && ent.Solid.Faces.Count > 0
+            ? new[] { MapMesh(ctx, new BuiltMesh { Name = ent.ClassName, Mesh = ent.Solid }) }
+            : Array.Empty<DmElement>();
+        var origin = ent.Solid != null ? Vector3.Zero : ent.Origin;
+
+        var e = Node(new DmElement("CMapEntity"), nodeId, ctx.RefId())
+            .Elements("children", children)
             .Strings("variableTargetKeys", Array.Empty<string>())
             .Strings("variableNames", Array.Empty<string>())
             .Element("relayPlugData", PlugList())
@@ -168,7 +178,7 @@ public static class VmapExporter
             .Element("entity_properties", props)
             .Vec3("hitNormal", Vector3.UnitZ)
             .Bool("isProceduralEntity", false)
-            .Vec3("origin", ent.Origin)
+            .Vec3("origin", origin)
             .QAngle("angles", ent.Angles)
             .Vec3("scales", Vector3.One)
             .Bool("transformLocked", false)

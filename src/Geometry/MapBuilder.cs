@@ -22,6 +22,8 @@ public sealed class BuiltEntity
     public Vector3 Origin;
     public Vector3 Angles; // pitch yaw roll
     public Dictionary<string, string> Properties = new();
+    /// <summary>Brush entities (triggers): the volume, in world coordinates. Null for point entities.</summary>
+    public PolyMesh Solid;
 }
 
 /// <summary>A floor edge segment (2D) with its height, half width and the wall height on its left and right
@@ -45,6 +47,7 @@ public static class MapBuilder
     const float EndDirSpan = 24f;       // free-end direction is measured over at least this distance
     const float RampClearance = 72f;    // player height: flat floors closer than this to a ramp yield to it
     const float PlayerHeight = 72f;     // standing hull: ceilings lower than this above their floor get a warning
+    public const string TriggerMaterial = "materials/tools/toolstrigger.vmat";
 
     public static BuiltMap Build(MapDocument doc)
     {
@@ -641,6 +644,29 @@ public static class MapBuilder
                 if (MathF.Abs(a.X - b.X) < MinSpawnSpacing && MathF.Abs(a.Y - b.Y) < MinSpawnSpacing && MathF.Abs(a.Z - b.Z) < 72f)
                     map.Warnings.Add($"Spawns {i} and {j} are closer than {MinSpawnSpacing}u; CS2 may treat them as blocked.");
             }
+
+        // ---- Bomb sites: Area regions tagged A or B become func_bomb_target triggers. CS2 names the sites by
+        // entity order (the first is A), so A goes out first.
+        var sites = doc.Regions.Where(r => r.Kind == RegionKind.Area && r.BombSite != BombSite.None && r.Points.Count >= 3)
+            .OrderBy(r => r.BombSite).ToList();
+        foreach (var r in sites)
+        {
+            if (r.Height < PlayerHeight)
+                map.Warnings.Add($"Bomb site {r.BombSite} is only {r.Height}u tall; players standing in it may not be able to plant.");
+            float top = r.Elevation + MathF.Max(1f, r.Height);
+            var m = new PolyMesh();
+            foreach (var shape in Poly2.ToShapes(new PathsD { Poly2.Ccw(r.Points.Select(p => new Vector2(p.X, p.Y))) }))
+                Prism(m, shape, _ => top, _ => r.Elevation, TriggerMaterial, TriggerMaterial);
+            if (m.Faces.Count == 0) continue;
+            map.Entities.Add(new BuiltEntity
+            {
+                ClassName = "func_bomb_target",
+                Solid = m,
+                Properties = { ["targetname"] = $"bombsite_{r.BombSite.ToString().ToLowerInvariant()}", ["StartDisabled"] = "0", ["spawnflags"] = "0" },
+            });
+        }
+        foreach (var g in sites.GroupBy(r => r.BombSite).Where(g => g.Count() > 1))
+            map.Warnings.Add($"{g.Count()} areas are marked bomb site {g.Key}; CS2 will count each as a separate site.");
 
         if (!doc.Spawns.Any(sp => sp.Team == Team.T)) map.Warnings.Add("No T spawns.");
         if (!doc.Spawns.Any(sp => sp.Team == Team.CT)) map.Warnings.Add("No CT spawns.");

@@ -140,7 +140,12 @@ public sealed class RegionShape
     public List<Vec3> Points { get; set; } = new();
     public float Elevation { get; set; }
     public float Height { get; set; } = 128f;
+    /// <summary>Area regions only: exports the volume as a func_bomb_target trigger for that site.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public BombSite BombSite { get; set; }
 }
+
+public enum BombSite { None, A, B }
 
 public enum Team { T, CT }
 
