@@ -1,0 +1,1244 @@
+{
+  "Version": 1,
+  "GridSize": 16,
+  "Paths": [
+    {
+      "Id": "cfa2e307-b24a-574b-b99a-12675b229017",
+      "Points": [
+        [
+          0.0,
+          -1472.0,
+          0.0
+        ],
+        [
+          0.0,
+          -256.0,
+          0.0
+        ]
+      ],
+      "Width": 320
+    },
+    {
+      "Id": "2ea44087-00ad-5003-a1e0-0f9155ae9a26",
+      "Points": [
+        [
+          0.0,
+          -256.0,
+          0.0
+        ],
+        [
+          -416.0,
+          256.0,
+          0.0
+        ],
+        [
+          -416.0,
+          640.0,
+          0.0
+        ]
+      ],
+      "Width": 288
+    },
+    {
+      "Id": "c554e3b5-6d1e-5953-ace4-f36eddb4b360",
+      "Points": [
+        [
+          0.0,
+          -256.0,
+          0.0
+        ],
+        [
+          416.0,
+          256.0,
+          0.0
+        ],
+        [
+          416.0,
+          640.0,
+          0.0
+        ]
+      ],
+      "Width": 288
+    },
+    {
+      "Id": "ccc046a0-c427-5f47-b847-2fb1397a7221",
+      "Points": [
+        [
+          272.0,
+          416.0,
+          128.0
+        ],
+        [
+          560.0,
+          416.0,
+          128.0
+        ]
+      ],
+      "Width": 112,
+      "StartDepth": 0.0,
+      "EndDepth": 0.0,
+      "WallLeft": false,
+      "WallRight": false
+    },
+    {
+      "Id": "86829629-9819-58fa-85ec-33b927eba3e7",
+      "Points": [
+        [
+          416.0,
+          32.0,
+          0.0
+        ],
+        [
+          416.0,
+          416.0,
+          128.0
+        ]
+      ],
+      "Width": 64,
+      "StartDepth": 0.0,
+      "EndDepth": 0.0,
+      "WallLeft": false,
+      "WallRight": false
+    },
+    {
+      "Id": "781dbf29-cf2c-5c64-b6b4-1627270ea4ee",
+      "Points": [
+        [
+          0.0,
+          -640.0,
+          0.0
+        ],
+        [
+          -512.0,
+          -640.0,
+          0.0
+        ],
+        [
+          -896.0,
+          -640.0,
+          -192.0
+        ]
+      ],
+      "Width": 192,
+      "StartDepth": 0.0
+    },
+    {
+      "Id": "77f06d24-46c7-5230-8639-a52cbcd78156",
+      "Points": [
+        [
+          -896.0,
+          -640.0,
+          -192.0
+        ],
+        [
+          -1088.0,
+          -640.0,
+          -192.0
+        ],
+        [
+          -1088.0,
+          1536.0,
+          -192.0
+        ],
+        [
+          -960.0,
+          1536.0,
+          -192.0
+        ]
+      ],
+      "Width": 320,
+      "CeilingHeight": 160.0
+    },
+    {
+      "Id": "58d9a1c2-18e8-5a2f-8b46-d69a6bab2611",
+      "Points": [
+        [
+          -960.0,
+          1536.0,
+          -192.0
+        ],
+        [
+          -576.0,
+          1536.0,
+          0.0
+        ],
+        [
+          -480.0,
+          1536.0,
+          0.0
+        ]
+      ],
+      "Width": 192
+    },
+    {
+      "Id": "0fc469fc-aa0f-50e4-b72f-8810fffc8e5a",
+      "Points": [
+        [
+          1056.0,
+          2048.0,
+          0.0
+        ],
+        [
+          1056.0,
+          1600.0,
+          0.0
+        ],
+        [
+          576.0,
+          1600.0,
+          0.0
+        ]
+      ],
+      "Width": 160,
+      "StartDepth": 0.0
+    }
+  ],
+  "Regions": [
+    {
+      "Id": "977fe108-c08d-5f5b-8393-a284d4e1f49c",
+      "Kind": "Floor",
+      "Points": [
+        [
+          -384.0,
+          -1856.0,
+          0.0
+        ],
+        [
+          384.0,
+          -1856.0,
+          0.0
+        ],
+        [
+          384.0,
+          -1472.0,
+          0.0
+        ],
+        [
+          -384.0,
+          -1472.0,
+          0.0
+        ]
+      ],
+      "Elevation": 0,
+      "Height": 128
+    },
+    {
+      "Id": "7308907f-e148-5077-b70d-63c5e6bfcd88",
+      "Kind": "Obstacle",
+      "Points": [
+        [
+          16.0,
+          -1088.0,
+          0.0
+        ],
+        [
+          128.0,
+          -1088.0,
+          0.0
+        ],
+        [
+          128.0,
+          -800.0,
+          0.0
+        ],
+        [
+          16.0,
+          -800.0,
+          0.0
+        ]
+      ],
+      "Elevation": 0,
+      "Height": 128
+    },
+    {
+      "Id": "6a644f4c-70d6-5d9d-951b-5ed8ce2d440d",
+      "Kind": "Obstacle",
+      "Points": [
+        [
+          -144.0,
+          -464.0,
+          0.0
+        ],
+        [
+          -64.0,
+          -464.0,
+          0.0
+        ],
+        [
+          -64.0,
+          -288.0,
+          0.0
+        ],
+        [
+          -144.0,
+          -288.0,
+          0.0
+        ]
+      ],
+      "Elevation": 0,
+      "Height": 56
+    },
+    {
+      "Id": "74c5638c-af8e-5706-a928-db126f28013e",
+      "Kind": "Obstacle",
+      "Points": [
+        [
+          138.0,
+          -104.0,
+          0.0
+        ],
+        [
+          239.0,
+          20.0,
+          0.0
+        ],
+        [
+          214.0,
+          40.0,
+          0.0
+        ],
+        [
+          113.0,
+          -84.0,
+          0.0
+        ]
+      ],
+      "Elevation": 0,
+      "Height": 40
+    },
+    {
+      "Id": "a8ff5613-d44b-597e-8ff2-6ac0852bcf00",
+      "Kind": "Obstacle",
+      "Points": [
+        [
+          -544.0,
+          304.0,
+          0.0
+        ],
+        [
+          -432.0,
+          304.0,
+          0.0
+        ],
+        [
+          -432.0,
+          752.0,
+          0.0
+        ],
+        [
+          -544.0,
+          752.0,
+          0.0
+        ]
+      ],
+      "Elevation": 0,
+      "Height": 128
+    },
+    {
+      "Id": "0e5d6ce1-949f-5adf-8896-2166e040b6c3",
+      "Kind": "Obstacle",
+      "Points": [
+        [
+          256.0,
+          360.0,
+          0.0
+        ],
+        [
+          576.0,
+          360.0,
+          0.0
+        ],
+        [
+          576.0,
+          472.0,
+          0.0
+        ],
+        [
+          256.0,
+          472.0,
+          0.0
+        ]
+      ],
+      "Elevation": 0,
+      "Height": 112
+    },
+    {
+      "Id": "2a32b0c7-76f4-5df5-a4d1-921119417631",
+      "Kind": "Obstacle",
+      "Points": [
+        [
+          392.0,
+          256.0,
+          0.0
+        ],
+        [
+          440.0,
+          256.0,
+          0.0
+        ],
+        [
+          440.0,
+          360.0,
+          0.0
+        ],
+        [
+          392.0,
+          360.0,
+          0.0
+        ]
+      ],
+      "Elevation": 0,
+      "Height": 48
+    },
+    {
+      "Id": "3dcd8694-9b2b-5a12-88b2-fa4f7d2dc944",
+      "Kind": "Obstacle",
+      "Points": [
+        [
+          -1112.0,
+          -472.0,
+          0.0
+        ],
+        [
+          -1064.0,
+          -472.0,
+          0.0
+        ],
+        [
+          -1064.0,
+          -424.0,
+          0.0
+        ],
+        [
+          -1112.0,
+          -424.0,
+          0.0
+        ]
+      ],
+      "Elevation": -192,
+      "Height": 160
+    },
+    {
+      "Id": "eada9728-1252-5552-9c9d-2e408b59df4a",
+      "Kind": "Obstacle",
+      "Points": [
+        [
+          -1112.0,
+          -216.0,
+          0.0
+        ],
+        [
+          -1064.0,
+          -216.0,
+          0.0
+        ],
+        [
+          -1064.0,
+          -168.0,
+          0.0
+        ],
+        [
+          -1112.0,
+          -168.0,
+          0.0
+        ]
+      ],
+      "Elevation": -192,
+      "Height": 160
+    },
+    {
+      "Id": "9d45a3ac-62ba-513a-80e1-06416d5c2851",
+      "Kind": "Obstacle",
+      "Points": [
+        [
+          -1112.0,
+          40.0,
+          0.0
+        ],
+        [
+          -1064.0,
+          40.0,
+          0.0
+        ],
+        [
+          -1064.0,
+          88.0,
+          0.0
+        ],
+        [
+          -1112.0,
+          88.0,
+          0.0
+        ]
+      ],
+      "Elevation": -192,
+      "Height": 160
+    },
+    {
+      "Id": "a6a5565c-f41f-51de-9cf5-3453f89f7a12",
+      "Kind": "Obstacle",
+      "Points": [
+        [
+          -1112.0,
+          296.0,
+          0.0
+        ],
+        [
+          -1064.0,
+          296.0,
+          0.0
+        ],
+        [
+          -1064.0,
+          344.0,
+          0.0
+        ],
+        [
+          -1112.0,
+          344.0,
+          0.0
+        ]
+      ],
+      "Elevation": -192,
+      "Height": 160
+    },
+    {
+      "Id": "a0fdb9f6-21a7-5cf2-b3c8-46f67dc4e9c5",
+      "Kind": "Obstacle",
+      "Points": [
+        [
+          -1112.0,
+          552.0,
+          0.0
+        ],
+        [
+          -1064.0,
+          552.0,
+          0.0
+        ],
+        [
+          -1064.0,
+          600.0,
+          0.0
+        ],
+        [
+          -1112.0,
+          600.0,
+          0.0
+        ]
+      ],
+      "Elevation": -192,
+      "Height": 160
+    },
+    {
+      "Id": "9d088bca-d9f1-5623-9c57-9c980e6c7034",
+      "Kind": "Obstacle",
+      "Points": [
+        [
+          -1112.0,
+          808.0,
+          0.0
+        ],
+        [
+          -1064.0,
+          808.0,
+          0.0
+        ],
+        [
+          -1064.0,
+          856.0,
+          0.0
+        ],
+        [
+          -1112.0,
+          856.0,
+          0.0
+        ]
+      ],
+      "Elevation": -192,
+      "Height": 160
+    },
+    {
+      "Id": "2264b6b0-c2bf-5b32-a2a5-8fee1c24b8fa",
+      "Kind": "Obstacle",
+      "Points": [
+        [
+          -1112.0,
+          1064.0,
+          0.0
+        ],
+        [
+          -1064.0,
+          1064.0,
+          0.0
+        ],
+        [
+          -1064.0,
+          1112.0,
+          0.0
+        ],
+        [
+          -1112.0,
+          1112.0,
+          0.0
+        ]
+      ],
+      "Elevation": -192,
+      "Height": 160
+    },
+    {
+      "Id": "073b3dd4-010d-571b-8899-52a569f39a92",
+      "Kind": "Obstacle",
+      "Points": [
+        [
+          -1112.0,
+          1320.0,
+          0.0
+        ],
+        [
+          -1064.0,
+          1320.0,
+          0.0
+        ],
+        [
+          -1064.0,
+          1368.0,
+          0.0
+        ],
+        [
+          -1112.0,
+          1368.0,
+          0.0
+        ]
+      ],
+      "Elevation": -192,
+      "Height": 160
+    },
+    {
+      "Id": "55db3d82-262b-5378-bb6d-6b2fc803960e",
+      "Kind": "Obstacle",
+      "Points": [
+        [
+          -1232.0,
+          400.0,
+          0.0
+        ],
+        [
+          -1200.0,
+          400.0,
+          0.0
+        ],
+        [
+          -1200.0,
+          560.0,
+          0.0
+        ],
+        [
+          -1232.0,
+          560.0,
+          0.0
+        ]
+      ],
+      "Elevation": -192,
+      "Height": 32
+    },
+    {
+      "Id": "4e453dac-e16b-5533-8936-ffee6ce1f117",
+      "Kind": "Floor",
+      "Points": [
+        [
+          -704.0,
+          512.0,
+          0.0
+        ],
+        [
+          704.0,
+          512.0,
+          0.0
+        ],
+        [
+          544.0,
+          1152.0,
+          0.0
+        ],
+        [
+          704.0,
+          1792.0,
+          0.0
+        ],
+        [
+          -704.0,
+          1792.0,
+          0.0
+        ],
+        [
+          -544.0,
+          1152.0,
+          0.0
+        ]
+      ],
+      "Elevation": 0,
+      "Height": 128
+    },
+    {
+      "Id": "1fa780c4-d013-5314-a463-86cc0a637bcb",
+      "Kind": "Area",
+      "Points": [
+        [
+          -320.0,
+          1216.0,
+          0.0
+        ],
+        [
+          320.0,
+          1216.0,
+          0.0
+        ],
+        [
+          320.0,
+          1664.0,
+          0.0
+        ],
+        [
+          -320.0,
+          1664.0,
+          0.0
+        ]
+      ],
+      "Elevation": 0,
+      "Height": 192,
+      "BombSite": "A"
+    },
+    {
+      "Id": "62e4614a-d95f-558c-ae0b-8b8ab0353176",
+      "Kind": "Obstacle",
+      "Points": [
+        [
+          -288.0,
+          896.0,
+          0.0
+        ],
+        [
+          160.0,
+          896.0,
+          0.0
+        ],
+        [
+          160.0,
+          1008.0,
+          0.0
+        ],
+        [
+          -288.0,
+          1008.0,
+          0.0
+        ]
+      ],
+      "Elevation": 0,
+      "Height": 160
+    },
+    {
+      "Id": "a9fc4764-4fc7-5005-93da-5cf9c30683bc",
+      "Kind": "Obstacle",
+      "Points": [
+        [
+          -656.0,
+          640.0,
+          0.0
+        ],
+        [
+          -576.0,
+          640.0,
+          0.0
+        ],
+        [
+          -576.0,
+          816.0,
+          0.0
+        ],
+        [
+          -656.0,
+          816.0,
+          0.0
+        ]
+      ],
+      "Elevation": 0,
+      "Height": 56
+    },
+    {
+      "Id": "78e5c66b-8e8b-58f0-a7d3-ff917fa0c5b5",
+      "Kind": "Obstacle",
+      "Points": [
+        [
+          384.0,
+          672.0,
+          0.0
+        ],
+        [
+          560.0,
+          672.0,
+          0.0
+        ],
+        [
+          560.0,
+          752.0,
+          0.0
+        ],
+        [
+          384.0,
+          752.0,
+          0.0
+        ]
+      ],
+      "Elevation": 0,
+      "Height": 56
+    },
+    {
+      "Id": "1d9d4927-cdd2-51f3-a916-0f5cb700178c",
+      "Kind": "Obstacle",
+      "Points": [
+        [
+          -181.0,
+          1052.0,
+          0.0
+        ],
+        [
+          -16.0,
+          1113.0,
+          0.0
+        ],
+        [
+          -43.0,
+          1188.0,
+          0.0
+        ],
+        [
+          -208.0,
+          1127.0,
+          0.0
+        ]
+      ],
+      "Elevation": 0,
+      "Height": 56
+    },
+    {
+      "Id": "97ceff68-61ee-5efa-9f85-034bd84cddc6",
+      "Kind": "Obstacle",
+      "Points": [
+        [
+          -256.0,
+          1280.0,
+          0.0
+        ],
+        [
+          -144.0,
+          1280.0,
+          0.0
+        ],
+        [
+          -144.0,
+          1568.0,
+          0.0
+        ],
+        [
+          -256.0,
+          1568.0,
+          0.0
+        ]
+      ],
+      "Elevation": 0,
+      "Height": 128
+    },
+    {
+      "Id": "0930abe2-56db-5e07-a05f-a739fa3fcb88",
+      "Kind": "Obstacle",
+      "Points": [
+        [
+          64.0,
+          1312.0,
+          0.0
+        ],
+        [
+          240.0,
+          1312.0,
+          0.0
+        ],
+        [
+          240.0,
+          1392.0,
+          0.0
+        ],
+        [
+          64.0,
+          1392.0,
+          0.0
+        ]
+      ],
+      "Elevation": 0,
+      "Height": 56
+    },
+    {
+      "Id": "3248dc57-b789-5754-a1ea-0889dfec3faa",
+      "Kind": "Obstacle",
+      "Points": [
+        [
+          0.0,
+          1536.0,
+          0.0
+        ],
+        [
+          80.0,
+          1536.0,
+          0.0
+        ],
+        [
+          80.0,
+          1712.0,
+          0.0
+        ],
+        [
+          0.0,
+          1712.0,
+          0.0
+        ]
+      ],
+      "Elevation": 0,
+      "Height": 56
+    },
+    {
+      "Id": "e52e7b2f-00cd-5c02-ae29-28b3be0a6781",
+      "Kind": "Obstacle",
+      "Points": [
+        [
+          400.0,
+          1392.0,
+          0.0
+        ],
+        [
+          592.0,
+          1392.0,
+          0.0
+        ],
+        [
+          592.0,
+          1488.0,
+          0.0
+        ],
+        [
+          400.0,
+          1488.0,
+          0.0
+        ]
+      ],
+      "Elevation": 0,
+      "Height": 96
+    },
+    {
+      "Id": "92d7981d-200d-53b0-a75a-f8e24a17738e",
+      "Kind": "Obstacle",
+      "Points": [
+        [
+          224.0,
+          1104.0,
+          0.0
+        ],
+        [
+          288.0,
+          1104.0,
+          0.0
+        ],
+        [
+          288.0,
+          1152.0,
+          0.0
+        ],
+        [
+          224.0,
+          1152.0,
+          0.0
+        ]
+      ],
+      "Elevation": 0,
+      "Height": 56
+    },
+    {
+      "Id": "d5b4600d-9e30-5170-accb-baeee368547a",
+      "Kind": "Obstacle",
+      "Points": [
+        [
+          -576.0,
+          1680.0,
+          0.0
+        ],
+        [
+          -384.0,
+          1680.0,
+          0.0
+        ],
+        [
+          -384.0,
+          1792.0,
+          0.0
+        ],
+        [
+          -576.0,
+          1792.0,
+          0.0
+        ]
+      ],
+      "Elevation": 0,
+      "Height": 96
+    },
+    {
+      "Id": "1fcb5ad8-a17e-5067-adce-f621bc86964b",
+      "Kind": "Floor",
+      "Points": [
+        [
+          896.0,
+          2048.0,
+          0.0
+        ],
+        [
+          1216.0,
+          2048.0,
+          0.0
+        ],
+        [
+          1216.0,
+          2368.0,
+          0.0
+        ],
+        [
+          896.0,
+          2368.0,
+          0.0
+        ]
+      ],
+      "Elevation": 0,
+      "Height": 128
+    },
+    {
+      "Id": "5d24dadb-a871-5828-8e3b-bb5efd42634f",
+      "Kind": "Obstacle",
+      "Points": [
+        [
+          1072.0,
+          1840.0,
+          0.0
+        ],
+        [
+          1136.0,
+          1840.0,
+          0.0
+        ],
+        [
+          1136.0,
+          1936.0,
+          0.0
+        ],
+        [
+          1072.0,
+          1936.0,
+          0.0
+        ]
+      ],
+      "Elevation": 0,
+      "Height": 64
+    },
+    {
+      "Id": "57d6908b-85ef-5b7d-b4cd-f417a00f4a78",
+      "Kind": "Obstacle",
+      "Points": [
+        [
+          864.0,
+          1520.0,
+          0.0
+        ],
+        [
+          928.0,
+          1520.0,
+          0.0
+        ],
+        [
+          928.0,
+          1584.0,
+          0.0
+        ],
+        [
+          864.0,
+          1584.0,
+          0.0
+        ]
+      ],
+      "Elevation": 0,
+      "Height": 48
+    }
+  ],
+  "Spawns": [
+    {
+      "Id": "82973e09-ab59-5736-ade0-f4871051ac05",
+      "Team": "T",
+      "Position": [
+        -192.0,
+        -1696.0,
+        0.0
+      ],
+      "Yaw": 90.0
+    },
+    {
+      "Id": "04c87b21-7dab-58c0-88a4-3d748bb2e468",
+      "Team": "T",
+      "Position": [
+        -96.0,
+        -1696.0,
+        0.0
+      ],
+      "Yaw": 90.0
+    },
+    {
+      "Id": "c246e14c-26f4-5883-ac87-398b2d7edaaf",
+      "Team": "T",
+      "Position": [
+        0.0,
+        -1696.0,
+        0.0
+      ],
+      "Yaw": 90.0
+    },
+    {
+      "Id": "c58680bf-70e4-54ef-9d18-b51fa02b478d",
+      "Team": "T",
+      "Position": [
+        96.0,
+        -1696.0,
+        0.0
+      ],
+      "Yaw": 90.0
+    },
+    {
+      "Id": "bae06315-e69a-57ef-8818-eef8afe1c24d",
+      "Team": "T",
+      "Position": [
+        192.0,
+        -1696.0,
+        0.0
+      ],
+      "Yaw": 90.0
+    },
+    {
+      "Id": "7e3f5f2f-5542-5f6a-aeb5-1bdfb7290301",
+      "Team": "CT",
+      "Position": [
+        976.0,
+        2288.0,
+        0.0
+      ],
+      "Yaw": 270.0
+    },
+    {
+      "Id": "f368b4ef-59e3-52f1-a9cf-caa282ac55f1",
+      "Team": "CT",
+      "Position": [
+        1056.0,
+        2288.0,
+        0.0
+      ],
+      "Yaw": 270.0
+    },
+    {
+      "Id": "adbde18a-d949-5111-8a76-f28b2307f6aa",
+      "Team": "CT",
+      "Position": [
+        1136.0,
+        2288.0,
+        0.0
+      ],
+      "Yaw": 270.0
+    },
+    {
+      "Id": "972bfd2d-c526-5f49-9f5f-262f66f7e986",
+      "Team": "CT",
+      "Position": [
+        1016.0,
+        2192.0,
+        0.0
+      ],
+      "Yaw": 270.0
+    },
+    {
+      "Id": "f53b9d0f-1231-577b-a4a7-e7b3276c32fa",
+      "Team": "CT",
+      "Position": [
+        1096.0,
+        2192.0,
+        0.0
+      ],
+      "Yaw": 270.0
+    }
+  ],
+  "Build": {
+    "FloorThickness": 16,
+    "PerimeterWalls": true,
+    "WallHeight": 320,
+    "WallThickness": 16,
+    "ObstacleUnjumpableHeight": 65
+  },
+  "Plugins": {
+    "concept-sketch": {
+      "Theme": "Times Square, New York City, Manhattan at dusk, giant LED billboards, neon signs, brick and glass buildings, asphalt streets, yellow taxis",
+      "Style": "video game level concept art, detailed environment, highly detailed",
+      "Negative": "people, text, watermark, signature, blurry, lowres, deformed, cartoon",
+      "Views": 6,
+      "Seed": 4242,
+      "Overview": true,
+      "Steps": 30,
+      "Guidance": 7.0,
+      "ControlScale": 1.0,
+      "SegScale": 0.5,
+      "PerView": 1,
+      "TextureViews": 32,
+      "TexelSize": 0,
+      "Labels": {
+        "977fe108-c08d-5f5b-8393-a284d4e1f49c": "loading dock yard behind a theatre, roll-up doors",
+        "cfa2e307-b24a-574b-b99a-12675b229017": "Manhattan avenue, asphalt street with lane markings, shop fronts",
+        "2ea44087-00ad-5003-a1e0-0f9155ae9a26": "Manhattan avenue, asphalt street with lane markings, theatre marquees",
+        "c554e3b5-6d1e-5953-ace4-f36eddb4b360": "Broadway, asphalt street with lane markings, neon billboards",
+        "7308907f-e148-5077-b70d-63c5e6bfcd88": "white city garbage truck",
+        "6a644f4c-70d6-5d9d-951b-5ed8ce2d440d": "parked yellow taxi cab",
+        "74c5638c-af8e-5706-a928-db126f28013e": "concrete jersey barrier",
+        "a8ff5613-d44b-597e-8ff2-6ac0852bcf00": "broken down blue and white city bus",
+        "0e5d6ce1-949f-5adf-8896-2166e040b6c3": "red FDNY fire engine, chrome details",
+        "ccc046a0-c427-5f47-b847-2fb1397a7221": "top of a red FDNY fire engine, diamond plate",
+        "86829629-9819-58fa-85ec-33b927eba3e7": "fire engine aerial ladder, steel rungs",
+        "2a32b0c7-76f4-5df5-a4d1-921119417631": "fire engine ladder turntable",
+        "781dbf29-cf2c-5c64-b6b4-1627270ea4ee": "subway station entrance stairs, green railings, white tiled walls",
+        "77f06d24-46c7-5230-8639-a52cbcd78156": "subway station platform, white ceramic tiles, fluorescent lights",
+        "58d9a1c2-18e8-5a2f-8b46-d69a6bab2611": "subway station exit stairs, green railings, white tiled walls",
+        "3dcd8694-9b2b-5a12-88b2-fa4f7d2dc944": "steel subway column, riveted I-beam",
+        "eada9728-1252-5552-9c9d-2e408b59df4a": "steel subway column, riveted I-beam",
+        "9d45a3ac-62ba-513a-80e1-06416d5c2851": "steel subway column, riveted I-beam",
+        "a6a5565c-f41f-51de-9cf5-3453f89f7a12": "steel subway column, riveted I-beam",
+        "a0fdb9f6-21a7-5cf2-b3c8-46f67dc4e9c5": "steel subway column, riveted I-beam",
+        "9d088bca-d9f1-5623-9c57-9c980e6c7034": "steel subway column, riveted I-beam",
+        "2264b6b0-c2bf-5b32-a2a5-8fee1c24b8fa": "steel subway column, riveted I-beam",
+        "073b3dd4-010d-571b-8899-52a569f39a92": "steel subway column, riveted I-beam",
+        "55db3d82-262b-5378-bb6d-6b2fc803960e": "wooden subway bench",
+        "4e453dac-e16b-5533-8936-ffee6ce1f117": "Times Square plaza, red asphalt, giant LED billboards, neon signs",
+        "62e4614a-d95f-558c-ae0b-8b8ab0353176": "red double-decker tour bus",
+        "a9fc4764-4fc7-5005-93da-5cf9c30683bc": "yellow taxi cab",
+        "78e5c66b-8e8b-58f0-a7d3-ff917fa0c5b5": "yellow taxi cab",
+        "1d9d4927-cdd2-51f3-a916-0f5cb700178c": "yellow taxi cab",
+        "97ceff68-61ee-5efa-9f85-034bd84cddc6": "white delivery box truck",
+        "0930abe2-56db-5e07-a05f-a739fa3fcb88": "yellow taxi cab",
+        "3248dc57-b789-5754-a1ea-0889dfec3faa": "yellow taxi cab",
+        "e52e7b2f-00cd-5c02-ae29-28b3be0a6781": "NYPD police van, blue and white",
+        "92d7981d-200d-53b0-a75a-f8e24a17738e": "hot dog cart with umbrella",
+        "d5b4600d-9e30-5170-accb-baeee368547a": "red glass bleacher steps",
+        "1fcb5ad8-a17e-5067-adce-f621bc86964b": "narrow back alley courtyard, fire escapes, brick walls",
+        "0fc469fc-aa0f-50e4-b72f-8810fffc8e5a": "narrow back alley, fire escapes, graffiti, trash bags",
+        "5d24dadb-a871-5828-8e3b-bb5efd42634f": "green metal dumpster",
+        "57d6908b-85ef-5b7d-b4cd-f417a00f4a78": "stack of wooden pallets"
+      }
+    }
+  }
+}
