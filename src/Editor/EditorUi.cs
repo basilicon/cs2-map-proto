@@ -4,7 +4,7 @@ using Godot;
 
 namespace Cs2MapProto.Editor;
 
-public enum Tool { Select, Path, Floor, Obstacle, Pit, Ceiling, SpawnT, SpawnCT, Surface }
+public enum Tool { Select, Path, Floor, Obstacle, Pit, Ceiling, SpawnT, SpawnCT, Surface, Prop }
 
 /// <summary>The build's default materials, as the inspector's Build section lists them.</summary>
 public enum BuildMaterial { Floor, Wall, Obstacle, Ceiling }
@@ -29,6 +29,7 @@ public partial class EditorUi : Control
     [Export] public FileDialog SaveDialog { get; set; }
     [Export] public FileDialog ExportDialog { get; set; }
     [Export] public MaterialBrowser MaterialBrowser { get; set; }
+    [Export] public PropBrowser PropBrowser { get; set; }
 
     [ExportGroup("Tool rail")]
     [Export] public Button SelectTool { get; set; }
@@ -38,6 +39,7 @@ public partial class EditorUi : Control
     [Export] public Button PitTool { get; set; }
     [Export] public Button CeilingTool { get; set; }
     [Export] public Button SurfaceTool { get; set; }
+    [Export] public Button PropTool { get; set; }
     [Export] public Button SpawnTTool { get; set; }
     [Export] public Button SpawnCTTool { get; set; }
 
@@ -65,6 +67,13 @@ public partial class EditorUi : Control
     /// <summary>Surface regions only: the CS2 material, shown with its thumbnail; pressing opens the browser.</summary>
     [Export] public Control MaterialRow { get; set; }
     [Export] public Button MaterialPick { get; set; }
+    /// <summary>Props: the CS2 model (thumbnail and name); pressing opens the prop browser. With nothing
+    /// selected it shows the model the Prop tool places.</summary>
+    [Export] public Control PropModelRow { get; set; }
+    [Export] public Label PropModelLabel { get; set; }
+    [Export] public Button PropModelPick { get; set; }
+    [Export] public Control ScaleRow { get; set; }
+    [Export] public SpinBox PropScale { get; set; }
     [Export] public Control ZRow { get; set; }
     [Export] public Label ZLabel { get; set; }
     [Export] public SpinBox PointZ { get; set; }
@@ -137,7 +146,7 @@ public partial class EditorUi : Control
     public event Action<string> OpenChosen, SaveChosen;
     public event Action PropertiesEdited;   // any selection property control changed
     public event Action SettingsEdited;     // build/export/grid controls changed
-    public event Action WallProfileRequested, MaterialPickRequested;
+    public event Action WallProfileRequested, MaterialPickRequested, PropModelPickRequested;
     /// <summary>A build material field was clicked (pick) or right-clicked (reset).</summary>
     public event Action<BuildMaterial> BuildMaterialPickRequested, BuildMaterialResetRequested;
     public event Action ProfileKindChanged, ProfileResetRequested, ProfileEditStarted, ProfileChanged;
@@ -166,6 +175,7 @@ public partial class EditorUi : Control
         BindTool(PitTool, Tool.Pit);
         BindTool(CeilingTool, Tool.Ceiling);
         BindTool(SurfaceTool, Tool.Surface);
+        BindTool(PropTool, Tool.Prop);
         BindTool(SpawnTTool, Tool.SpawnT);
         BindTool(SpawnCTTool, Tool.SpawnCT);
 
@@ -249,13 +259,14 @@ public partial class EditorUi : Control
             BombSite.AddItem("B", 2);
         }
 
-        foreach (var s in new[] { PathWidth, EndpointDepth, PointZ, RegionHeight, SpawnYaw, WallLeftHeight, WallRightHeight, PathCeilingHeight })
+        foreach (var s in new[] { PathWidth, EndpointDepth, PointZ, RegionHeight, SpawnYaw, PropScale, WallLeftHeight, WallRightHeight, PathCeilingHeight })
             s.ValueChanged += _ => { if (!_silent) PropertiesEdited?.Invoke(); };
         WallLeftOn.Toggled += _ => { if (!_silent) PropertiesEdited?.Invoke(); };
         WallRightOn.Toggled += _ => { if (!_silent) PropertiesEdited?.Invoke(); };
         PathCeilingOn.Toggled += _ => { if (!_silent) PropertiesEdited?.Invoke(); };
         WallProfile.Pressed += () => WallProfileRequested?.Invoke();
         MaterialPick.Pressed += () => MaterialPickRequested?.Invoke();
+        PropModelPick.Pressed += () => PropModelPickRequested?.Invoke();
         foreach (var (b, which) in BuildMaterialButtons())
         {
             b.Pressed += () => BuildMaterialPickRequested?.Invoke(which);
@@ -336,7 +347,7 @@ public partial class EditorUi : Control
     Button ToolButton(Tool t) => t switch
     {
         Tool.Select => SelectTool, Tool.Path => PathTool, Tool.Floor => FloorTool, Tool.Obstacle => ObstacleTool,
-        Tool.Pit => PitTool, Tool.Ceiling => CeilingTool, Tool.Surface => SurfaceTool, Tool.SpawnT => SpawnTTool, _ => SpawnCTTool,
+        Tool.Pit => PitTool, Tool.Ceiling => CeilingTool, Tool.Surface => SurfaceTool, Tool.Prop => PropTool, Tool.SpawnT => SpawnTTool, _ => SpawnCTTool,
     };
 
     /// <summary>SetPressedNoSignal doesn't release the rest of a ButtonGroup, so release them here.</summary>
@@ -431,6 +442,26 @@ public partial class EditorUi : Control
     {
         ShowMaterial(MaterialPick, material);
         MaterialPick.TooltipText = string.IsNullOrEmpty(material) ? "Choose a CS2 material for this surface." : material + "\nClick to choose another.";
+    }
+
+    string _propShown;
+
+    /// <summary>Prop model field: the model's name and rendered thumbnail, or a prompt to choose one.</summary>
+    public void SetPropModel(string model)
+    {
+        PropModelPick.TooltipText = string.IsNullOrEmpty(model) ? "Choose a CS2 model." : model + "\nClick to choose another.";
+        if (_propShown == model) return;
+        _propShown = model;
+        PropModelPick.Text = string.IsNullOrEmpty(model) ? "Choose model..." : ModelPreviews.ShortName(model);
+        PropModelPick.Icon = null;
+        if (string.IsNullOrEmpty(model)) return;
+        ModelPreviews.Instance?.RequestThumbnail(model, t =>
+        {
+            if (_propShown != model || t == null) return;
+            var img = t.GetImage();
+            img.Resize(32, 32, Image.Interpolation.Bilinear);
+            PropModelPick.Icon = ImageTexture.CreateFromImage(img);
+        });
     }
 
     /// <summary>A build material field (floor, wall, obstacle, ceiling).</summary>

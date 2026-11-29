@@ -26,6 +26,19 @@ public static class Source2Resource
         return (size, blocks);
     }
 
+    /// <summary>The blocks in file order (embedded meshes refer to them by index), each as type, absolute
+    /// offset and size.</summary>
+    public static List<(string type, int offset, int size)> BlockList(byte[] b)
+    {
+        uint blockOffset = BitConverter.ToUInt32(b, 8);
+        uint blockCount = BitConverter.ToUInt32(b, 12);
+        var list = new List<(string, int, int)>((int)blockCount);
+        int p = 8 + (int)blockOffset;
+        for (int i = 0; i < blockCount; i++, p += 12)
+            list.Add((Encoding.ASCII.GetString(b, p, 4), p + 4 + (int)BitConverter.ToUInt32(b, p + 4), (int)BitConverter.ToUInt32(b, p + 8)));
+        return list;
+    }
+
     /// <summary>Paths of the resources this one references (for a material: its textures), without "_c".</summary>
     public static List<string> ExternalReferences(byte[] b)
     {
@@ -140,18 +153,27 @@ public static class Source2Resource
     }
 }
 
-/// <summary>LZ4 block format decoder (no frame header), as used for compressed texture mips.</summary>
+/// <summary>LZ4 block format decoder (no frame header), as used for compressed texture mips and KV3 buffers.</summary>
 static class Lz4
 {
     public static byte[] DecodeBlock(byte[] src, int start, int length, int outputLength)
     {
         var dst = new byte[outputLength];
-        int i = start, end = start + length, o = 0;
+        DecodeInto(src, start, length, dst, 0, outputLength);
+        return dst;
+    }
+
+    /// <summary>Decodes one block into dst at dstOffset (at most maxOutput bytes) and returns the bytes written.
+    /// Matches may reach back before dstOffset, so chained blocks decode correctly when written end to end.</summary>
+    public static int DecodeInto(byte[] src, int start, int length, byte[] dst, int dstOffset, int maxOutput)
+    {
+        int i = start, end = start + length, o = dstOffset, limit = dstOffset + maxOutput;
         while (i < end)
         {
             int token = src[i++];
             int lit = token >> 4;
             if (lit == 15) { int x; do { x = src[i++]; lit += x; } while (x == 255); }
+            if (o + lit > limit || i + lit > end) throw new InvalidOperationException("Corrupt LZ4 block");
             Buffer.BlockCopy(src, i, dst, o, lit);
             i += lit; o += lit;
             if (i >= end) break;
@@ -161,9 +183,9 @@ static class Lz4
             if (match == 15) { int x; do { x = src[i++]; match += x; } while (x == 255); }
             match += 4;
             int from = o - offset;
-            if (from < 0 || o + match > dst.Length) throw new InvalidOperationException("Corrupt LZ4 block");
+            if (offset == 0 || from < 0 || o + match > limit) throw new InvalidOperationException("Corrupt LZ4 block");
             for (int k = 0; k < match; k++) dst[o++] = dst[from + k]; // may overlap
         }
-        return dst;
+        return o - dstOffset;
     }
 }

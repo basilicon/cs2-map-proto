@@ -26,6 +26,8 @@
 [ext_resource type="Texture2D" path="res://ui/icons/ceiling.svg" id="24_x"]
 [ext_resource type="Texture2D" path="res://ui/icons/surface.svg" id="25_x"]
 [ext_resource type="Script" path="res://src/Editor/MaterialBrowser.cs" id="26_x"]
+[ext_resource type="Texture2D" path="res://ui/icons/prop.svg" id="27_x"]
+[ext_resource type="Script" path="res://src/Editor/PropBrowser.cs" id="28_x"]
 
 [sub_resource type="Environment" id="Env"]
 background_mode = 1
@@ -68,7 +70,7 @@ script = ExtResource("4_x")
 
 [node name="UI" type="CanvasLayer" parent="."]
 
-[node name="Root" type="Control" parent="UI" node_paths=PackedStringArray("DocName", "DirtyChip", "UndoButton", "RedoButton", "TopViewButton", "FreeViewButton", "FileMenu", "ToolsMenu", "ExportButton", "SelectTool", "PathTool", "FloorTool", "ObstacleTool", "PitTool", "CeilingTool", "SurfaceTool", "SpawnTTool", "SpawnCTTool", "ToolInfo", "SurfaceModeBar", "SurfacePaint", "SurfaceClip", "WarningButton", "WarningsPopover", "WarningsClose", "Warnings", "ProfilePanel", "ProfileKind", "ProfileEnabled", "ProfileReset", "ProfileEditor", "SelectionIcon", "SelectionLabel", "SelectionSub", "PropsSection", "KindRow", "RegionKind", "BombSiteRow", "BombSite", "MaterialRow", "MaterialPick", "ZRow", "ZLabel", "PointZ", "HeightRow", "HeightLabel", "RegionHeight", "WidthRow", "WidthLabel", "PathWidth", "CornerRow", "CornerSharp", "CornerBevel", "CornerRound", "CornerSmooth", "EndpointRow", "EndpointDepth", "WallsRow", "WallLeftOn", "WallLeftHeight", "WallRightOn", "WallRightHeight", "WallProfile", "PathCeilingOn", "PathCeilingHeight", "WallsSection", "YawRow", "YawLabel", "SpawnYaw", "WorkElevation", "GridSize", "PerimeterWalls", "WallHeight", "FloorThickness", "FloorMaterialPick", "WallMaterialPick", "ObstacleMaterialPick", "CeilingMaterialPick", "VmapPath", "BrowseVmap", "ConvertBinary", "CompileAfter", "Status", "LastExport", "CursorLabel", "OpenDialog", "SaveDialog", "ExportDialog", "MaterialBrowser")]
+[node name="Root" type="Control" parent="UI" node_paths=PackedStringArray("DocName", "DirtyChip", "UndoButton", "RedoButton", "TopViewButton", "FreeViewButton", "FileMenu", "ToolsMenu", "ExportButton", "SelectTool", "PathTool", "FloorTool", "ObstacleTool", "PitTool", "CeilingTool", "SurfaceTool", "PropTool", "SpawnTTool", "SpawnCTTool", "ToolInfo", "SurfaceModeBar", "SurfacePaint", "SurfaceClip", "WarningButton", "WarningsPopover", "WarningsClose", "Warnings", "ProfilePanel", "ProfileKind", "ProfileEnabled", "ProfileReset", "ProfileEditor", "SelectionIcon", "SelectionLabel", "SelectionSub", "PropsSection", "KindRow", "RegionKind", "BombSiteRow", "BombSite", "MaterialRow", "MaterialPick", "PropModelRow", "PropModelLabel", "PropModelPick", "ZRow", "ZLabel", "PointZ", "HeightRow", "HeightLabel", "RegionHeight", "WidthRow", "WidthLabel", "PathWidth", "CornerRow", "CornerSharp", "CornerBevel", "CornerRound", "CornerSmooth", "EndpointRow", "EndpointDepth", "WallsRow", "WallLeftOn", "WallLeftHeight", "WallRightOn", "WallRightHeight", "WallProfile", "PathCeilingOn", "PathCeilingHeight", "WallsSection", "YawRow", "YawLabel", "SpawnYaw", "ScaleRow", "PropScale", "WorkElevation", "GridSize", "PerimeterWalls", "WallHeight", "FloorThickness", "FloorMaterialPick", "WallMaterialPick", "ObstacleMaterialPick", "CeilingMaterialPick", "VmapPath", "BrowseVmap", "ConvertBinary", "CompileAfter", "Status", "LastExport", "CursorLabel", "OpenDialog", "SaveDialog", "ExportDialog", "MaterialBrowser", "PropBrowser")]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -93,6 +95,7 @@ ObstacleTool = NodePath("%ObstacleTool")
 PitTool = NodePath("%PitTool")
 CeilingTool = NodePath("%CeilingTool")
 SurfaceTool = NodePath("%SurfaceTool")
+PropTool = NodePath("%PropTool")
 SpawnTTool = NodePath("%SpawnTTool")
 SpawnCTTool = NodePath("%SpawnCTTool")
 ToolInfo = NodePath("%ToolInfo")
@@ -118,6 +121,9 @@ BombSiteRow = NodePath("%BombSiteRow")
 BombSite = NodePath("%BombSite")
 MaterialRow = NodePath("%MaterialRow")
 MaterialPick = NodePath("%MaterialPick")
+PropModelRow = NodePath("%PropModelRow")
+PropModelLabel = NodePath("%PropModelLabel")
+PropModelPick = NodePath("%PropModelPick")
 ZRow = NodePath("%ZRow")
 ZLabel = NodePath("%ZLabel")
 PointZ = NodePath("%PointZ")
@@ -146,6 +152,8 @@ WallsSection = NodePath("%WallsSection")
 YawRow = NodePath("%YawRow")
 YawLabel = NodePath("%YawLabel")
 SpawnYaw = NodePath("%SpawnYaw")
+ScaleRow = NodePath("%ScaleRow")
+PropScale = NodePath("%PropScale")
 WorkElevation = NodePath("%WorkElevation")
 GridSize = NodePath("%GridSize")
 PerimeterWalls = NodePath("%PerimeterWalls")
@@ -166,6 +174,7 @@ OpenDialog = NodePath("%OpenDialog")
 SaveDialog = NodePath("%SaveDialog")
 ExportDialog = NodePath("%ExportDialog")
 MaterialBrowser = NodePath("%MaterialBrowser")
+PropBrowser = NodePath("%PropBrowser")
 
 [node name="Layout" type="VBoxContainer" parent="UI/Root"]
 mouse_filter = 2
@@ -530,6 +539,40 @@ grow_vertical = 0
 mouse_filter = 2
 theme_type_variation = &"KeyHint"
 text = "9"
+horizontal_alignment = 2
+
+[node name="PropTool" type="Button" parent="UI/Root/Layout/Body/Rail/VBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(40, 40)
+layout_mode = 2
+focus_mode = 0
+tooltip_text = "Prop (0): place CS2 models (prop_static). The first click opens the prop browser; R rotates."
+theme_type_variation = &"RailButton"
+toggle_mode = true
+icon = ExtResource("27_x")
+icon_alignment = 1
+theme_override_colors/icon_normal_color = Color(0.5, 0.88, 0.72, 1.0)
+theme_override_colors/icon_hover_color = Color(0.5, 0.88, 0.72, 1.0)
+theme_override_colors/icon_pressed_color = Color(0.5, 0.88, 0.72, 1.0)
+theme_override_colors/icon_hover_pressed_color = Color(0.5, 0.88, 0.72, 1.0)
+theme_override_colors/icon_focus_color = Color(0.5, 0.88, 0.72, 1.0)
+
+[node name="Key" type="Label" parent="UI/Root/Layout/Body/Rail/VBox/PropTool"]
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -11.0
+offset_top = -15.0
+offset_right = -3.0
+offset_bottom = -1.0
+grow_horizontal = 0
+grow_vertical = 0
+mouse_filter = 2
+theme_type_variation = &"KeyHint"
+text = "0"
 horizontal_alignment = 2
 
 [node name="Sep" type="HSeparator" parent="UI/Root/Layout/Body/Rail/VBox"]
@@ -901,6 +944,31 @@ clip_text = true
 alignment = 0
 expand_icon = false
 
+[node name="PropModelRow" type="HBoxContainer" parent="UI/Root/Layout/Body/Inspector/Scroll/VBox/PropsSection/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="PropModelLabel" type="Label" parent="UI/Root/Layout/Body/Inspector/Scroll/VBox/PropsSection/Rows/PropModelRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(96, 0)
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+text = "Model"
+
+[node name="PropModelPick" type="Button" parent="UI/Root/Layout/Body/Inspector/Scroll/VBox/PropsSection/Rows/PropModelRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+tooltip_text = "Choose a CS2 model."
+text = "Choose model..."
+text_overrun_behavior = 3
+clip_text = true
+alignment = 0
+expand_icon = false
+
 [node name="ZRow" type="HBoxContainer" parent="UI/Root/Layout/Body/Inspector/Scroll/VBox/PropsSection/Rows"]
 unique_name_in_owner = true
 layout_mode = 2
@@ -1067,6 +1135,29 @@ min_value = -360.0
 max_value = 360.0
 step = 15.0
 suffix = "°"
+
+[node name="ScaleRow" type="HBoxContainer" parent="UI/Root/Layout/Body/Inspector/Scroll/VBox/PropsSection/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Label" type="Label" parent="UI/Root/Layout/Body/Inspector/Scroll/VBox/PropsSection/Rows/ScaleRow"]
+custom_minimum_size = Vector2(96, 0)
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+text = "Scale"
+
+[node name="PropScale" type="SpinBox" parent="UI/Root/Layout/Body/Inspector/Scroll/VBox/PropsSection/Rows/ScaleRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+min_value = 0.05
+max_value = 16.0
+step = 0.05
+value = 1.0
+tooltip_text = "Uniform scale of the model (Hammer's transform scale)."
+allow_greater = true
+suffix = "x"
 
 [node name="WallsSection" type="FoldableContainer" parent="UI/Root/Layout/Body/Inspector/Scroll/VBox"]
 unique_name_in_owner = true
@@ -1549,3 +1640,84 @@ text = "Cancel"
 layout_mode = 2
 theme_type_variation = &"PrimaryButton"
 text = "Use material"
+
+[node name="PropBrowser" type="Window" parent="UI/Root" node_paths=PackedStringArray("Search", "Folder", "List", "Info", "UseButton", "CancelButton")]
+unique_name_in_owner = true
+title = "CS2 props"
+initial_position = 2
+size = Vector2i(900, 680)
+visible = false
+transient = true
+exclusive = true
+min_size = Vector2i(480, 360)
+script = ExtResource("28_x")
+Search = NodePath("Panel/Margin/VBox/Top/Search")
+Folder = NodePath("Panel/Margin/VBox/Top/Folder")
+List = NodePath("Panel/Margin/VBox/List")
+Info = NodePath("Panel/Margin/VBox/Bottom/Info")
+UseButton = NodePath("Panel/Margin/VBox/Bottom/Use")
+CancelButton = NodePath("Panel/Margin/VBox/Bottom/Cancel")
+
+[node name="Panel" type="PanelContainer" parent="UI/Root/PropBrowser"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_type_variation = &"InspectorPanel"
+
+[node name="Margin" type="MarginContainer" parent="UI/Root/PropBrowser/Panel"]
+layout_mode = 2
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 12
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 12
+
+[node name="VBox" type="VBoxContainer" parent="UI/Root/PropBrowser/Panel/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Top" type="HBoxContainer" parent="UI/Root/PropBrowser/Panel/Margin/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Search" type="LineEdit" parent="UI/Root/PropBrowser/Panel/Margin/VBox/Top"]
+layout_mode = 2
+size_flags_horizontal = 3
+placeholder_text = "Search, e.g. \"crate\", \"barrel\" or \"dust car\""
+clear_button_enabled = true
+
+[node name="Folder" type="OptionButton" parent="UI/Root/PropBrowser/Panel/Margin/VBox/Top"]
+custom_minimum_size = Vector2(200, 0)
+layout_mode = 2
+focus_mode = 0
+
+[node name="List" type="ItemList" parent="UI/Root/PropBrowser/Panel/Margin/VBox"]
+layout_mode = 2
+size_flags_vertical = 3
+max_columns = 0
+same_column_width = true
+fixed_column_width = 136
+icon_mode = 0
+fixed_icon_size = Vector2i(128, 128)
+max_text_lines = 2
+text_overrun_behavior = 3
+
+[node name="Bottom" type="HBoxContainer" parent="UI/Root/PropBrowser/Panel/Margin/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Info" type="Label" parent="UI/Root/PropBrowser/Panel/Margin/VBox/Bottom"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"MutedLabel"
+text_overrun_behavior = 3
+
+[node name="Cancel" type="Button" parent="UI/Root/PropBrowser/Panel/Margin/VBox/Bottom"]
+layout_mode = 2
+text = "Cancel"
+
+[node name="Use" type="Button" parent="UI/Root/PropBrowser/Panel/Margin/VBox/Bottom"]
+layout_mode = 2
+theme_type_variation = &"PrimaryButton"
+text = "Use model"

@@ -9,7 +9,7 @@ using Cs2MapProto.Model;
 
 namespace Cs2MapProto.Editor;
 
-public enum HandleType { None, PathPoint, RegionPoint, Spawn, TangentOut, TangentIn }
+public enum HandleType { None, PathPoint, RegionPoint, Spawn, TangentOut, TangentIn, Prop }
 
 /// <summary>Something the user can pick. Point = -1 on a PathPoint/RegionPoint handle means the whole shape.</summary>
 public readonly record struct Handle(HandleType Type, int Shape, int Point)
@@ -82,6 +82,13 @@ public partial class EditorRoot : Node3D
     public bool SurfaceClipMode { get; private set; }
     Vector2 _clipPress; // where the clip line's first point was pressed (screen), to tell a drag from a click
 
+    /// <summary>Model the Prop tool places: the one last picked or placed.</summary>
+    string _propModel;
+    /// <summary>Yaw of the next prop placed (R rotates it while the Prop tool is active).</summary>
+    float _propYaw;
+    PropRenderer _props;
+    public int SelectedProp => Selected.Type == HandleType.Prop ? Selected.Shape : -1;
+
     public override void _Ready()
     {
         if (TryRunCli()) return;
@@ -90,6 +97,9 @@ public partial class EditorRoot : Node3D
         AddChild(previews);
         previews.OpenLibrary(Doc.Export.VmapPath);
         VmapExporter.TextureWidth = m => previews.Library?.TextureWidth(m);
+        AddChild(new ModelPreviews { Name = "ModelPreviews" });
+        _props = new PropRenderer { Name = "Props" };
+        Preview.AddChild(_props);
 
         // The capture copies of the preview are only for SceneCapture's camera.
         Rig.Camera.CullMask &= ~(PreviewRenderer.SemanticLayer | PreviewRenderer.DepthLayer);
@@ -125,6 +135,7 @@ public partial class EditorRoot : Node3D
         Ui.SurfaceModeChosen += SetSurfaceClipMode;
         Ui.BuildMaterialPickRequested += PickBuildMaterial;
         Ui.BuildMaterialResetRequested += which => SetBuildMaterial(which, BuildMaterialOf(new BuildSettings(), which));
+        Ui.PropModelPickRequested += PickPropModel;
         // Default materials from CS2 show their textures once the paks are open, so rebuild the preview then.
         previews.LibraryOpened += () => { _dirtyGeometry = true; SyncSettingsToUi(); };
 
@@ -256,6 +267,7 @@ public partial class EditorRoot : Node3D
         {
             Built = MapBuilder.Build(Doc);
             Preview.Show(Built);
+            _props?.Sync(Doc);
             Ui.SetWarnings(Built.Warnings.Distinct().ToList());
             Rebuilt?.Invoke();
         }
@@ -326,6 +338,7 @@ public partial class EditorRoot : Node3D
             for (int p = 0; p < Doc.Regions[s].Points.Count; p++) yield return new Handle(HandleType.RegionPoint, s, p);
         }
         for (int s = 0; s < Doc.Spawns.Count; s++) yield return new Handle(HandleType.Spawn, s, 0);
+        for (int s = 0; s < Doc.Props.Count; s++) yield return new Handle(HandleType.Prop, s, 0);
     }
 
     /// <summary>Bezier handles of the selected path's curved points.</summary>
@@ -348,6 +361,7 @@ public partial class EditorRoot : Node3D
             h.Shape < Doc.Paths.Count && h.Point < Doc.Paths[h.Shape].Points.Count && (h.Point >= 0 || h.Type == HandleType.PathPoint),
         HandleType.RegionPoint => h.Shape < Doc.Regions.Count && h.Point < Doc.Regions[h.Shape].Points.Count,
         HandleType.Spawn => h.Shape < Doc.Spawns.Count,
+        HandleType.Prop => h.Shape < Doc.Props.Count,
         _ => false,
     };
 
@@ -361,6 +375,7 @@ public partial class EditorRoot : Node3D
                 var r = Doc.Regions[h.Shape];
                 return new Vec3(r.Points[pi].X, r.Points[pi].Y, r.Elevation);
             case HandleType.Spawn: return Doc.Spawns[h.Shape].Position;
+            case HandleType.Prop: return Doc.Props[h.Shape].Position;
             case HandleType.TangentOut or HandleType.TangentIn:
                 var path = Doc.Paths[h.Shape];
                 var p = path.Points[h.Point]; var t = path.TangentAt(h.Point);
@@ -381,6 +396,7 @@ public partial class EditorRoot : Node3D
                 Doc.Regions[h.Shape].Elevation = v.Z; // a region is flat: vertical moves shift the whole region
                 break;
             case HandleType.Spawn: Doc.Spawns[h.Shape].Position = v; break;
+            case HandleType.Prop: Doc.Props[h.Shape].Position = v; break;
             case HandleType.TangentOut or HandleType.TangentIn:
                 var path = Doc.Paths[h.Shape];
                 var p = path.Points[h.Point];
@@ -552,6 +568,9 @@ public partial class EditorRoot : Node3D
             case Key.Key7: SetTool(Tool.SpawnT); break;
             case Key.Key8: SetTool(Tool.SpawnCT); break;
             case Key.Key9: SetTool(Tool.Surface); break;
+            case Key.Key0: SetTool(Tool.Prop); break;
+            case Key.R when !ctrl: Rotate(k.ShiftPressed ? -15f : 15f); break;
+            case Key.D when ctrl: DuplicateProp(); break;
             case Key.X when !ctrl && CurrentTool == Tool.Surface: SetSurfaceClipMode(!SurfaceClipMode); break;
             case Key.Enter or Key.KpEnter: CommitDraft(); break;
             case Key.Escape:
@@ -560,7 +579,7 @@ public partial class EditorRoot : Node3D
                 break;
             case Key.Backspace when Draft.Count > 0: Draft.RemoveAt(Draft.Count - 1); break;
             case Key.Delete or Key.Backspace:
-                if (k.ShiftPressed && !Selected.IsNone && !Selected.IsTangent && Selected.Type != HandleType.Spawn)
+                if (k.ShiftPressed && !Selected.IsNone && !Selected.IsTangent && Selected.Type is not (HandleType.Spawn or HandleType.Prop))
                     Delete(new Handle(Selected.Type, Selected.Shape, -1));
                 else Delete(Selected);
                 break;
@@ -658,6 +677,7 @@ public partial class EditorRoot : Node3D
                     else FinishClip(SnapXY(cp));
                 }
                 break;
+            case Tool.Prop: PlaceProp(mb.Position); break;
             case Tool.SpawnT or Tool.SpawnCT:
                 if (PickPlane(mb.Position, WorkZ) is Vector3 h)
                 {
@@ -694,13 +714,58 @@ public partial class EditorRoot : Node3D
     }
 
     /// <summary>The shape a handle belongs to (its points, curve handles and the whole shape count as one).</summary>
-    static (int kind, int shape) ShapeOf(Handle h) => (h.Type switch { HandleType.RegionPoint => 1, HandleType.Spawn => 2, _ => 0 }, h.Shape);
+    static (int kind, int shape) ShapeOf(Handle h) => (h.Type switch { HandleType.RegionPoint => 1, HandleType.Spawn => 2, HandleType.Prop => 3, _ => 0 }, h.Shape);
 
     /// <summary>The shapes a click here could select, best first, each by its best hit: a marker if one is under
     /// the cursor, otherwise the whole shape by its edge.</summary>
     List<Handle> ClickCandidates(Vector2 mouse) =>
-        PickHandles(mouse).Concat(PickEdges(mouse).Select(e => new Handle(e.type, e.shape, -1)))
+        PickHandles(mouse).Concat(PickProps(mouse).Select(i => new Handle(HandleType.Prop, i, 0)))
+            .Concat(PickEdges(mouse).Select(e => new Handle(e.type, e.shape, -1)))
             .GroupBy(ShapeOf).Select(g => g.First()).ToList();
+
+    /// <summary>Props whose model (its bounding box, as placed) the mouse ray passes through, nearest first, those
+    /// on the working level before the rest.</summary>
+    List<int> PickProps(Vector2 mouse)
+    {
+        var cam = Rig.Camera;
+        var o = cam.ProjectRayOrigin(mouse);
+        var d = cam.ProjectRayNormal(mouse);
+        var hits = new List<(int i, bool off, float t)>();
+        for (int i = 0; i < Doc.Props.Count; i++)
+        {
+            var p = Doc.Props[i];
+            var (min, max) = PropBounds(p.Model);
+            // Into the prop's own (Godot-axis) space, where its box is axis aligned.
+            var inv = PropRenderer.TransformOf(p.Position, p.Yaw, p.Scale).AffineInverse();
+            var lo = inv * o; var ld = inv.Basis * d;
+            var box = new Aabb(Space.ToGodot(min), Vector3.Zero).Expand(Space.ToGodot(max));
+            if (RayBox(lo, ld, box) is float t) hits.Add((i, OffLevel(p.Position.Z), t));
+        }
+        return hits.OrderBy(h => h.off).ThenBy(h => h.t).Select(h => h.i).ToList();
+    }
+
+    /// <summary>Where along the ray (in units of dir) it enters the box, or null when it misses.</summary>
+    static float? RayBox(Vector3 o, Vector3 d, Aabb box)
+    {
+        float t0 = 0, t1 = float.MaxValue;
+        for (int a = 0; a < 3; a++)
+        {
+            float lo = box.Position[a], hi = box.End[a];
+            if (Mathf.Abs(d[a]) < 1e-9f) { if (o[a] < lo || o[a] > hi) return null; continue; }
+            float n = (lo - o[a]) / d[a], f = (hi - o[a]) / d[a];
+            if (n > f) (n, f) = (f, n);
+            t0 = Mathf.Max(t0, n); t1 = Mathf.Min(t1, f);
+            if (t0 > t1) return null;
+        }
+        return t0;
+    }
+
+    /// <summary>A prop's bounds in its own Hammer space: the model's once loaded, else a 32u placeholder box.</summary>
+    public static (System.Numerics.Vector3 min, System.Numerics.Vector3 max) PropBounds(string model)
+    {
+        var v = ModelPreviews.Instance?.Loaded(model);
+        return v != null ? (v.Min, v.Max) : (new System.Numerics.Vector3(-16, -16, 0), new System.Numerics.Vector3(16, 16, 32));
+    }
 
     /// <summary>A click (without dragging) on the selection where shapes overlap selects the next one: at a bridge
     /// over a corridor, click again to get the shape on the other level.</summary>
@@ -727,7 +792,7 @@ public partial class EditorRoot : Node3D
             var markers = PickHandles(mb.Position);
             bool otherMarkerOfSelection = markers.Count > 0 && markers[0] != Selected && ShapeOf(markers[0]) == ShapeOf(Selected);
             // A selected marker must itself be under the cursor; a whole shape anywhere along it.
-            bool onSelection = Selected.IsWhole ? c.Any(h => ShapeOf(h) == ShapeOf(Selected)) : markers.Contains(Selected);
+            bool onSelection = Selected.IsWhole || Selected.Type == HandleType.Prop ? c.Any(h => ShapeOf(h) == ShapeOf(Selected)) : markers.Contains(Selected);
             if (onSelection && !otherMarkerOfSelection)
             {
                 _cycleOnRelease = c.Count > 1;
@@ -737,12 +802,14 @@ public partial class EditorRoot : Node3D
         }
 
         var hit = PickHandle(mb.Position);
+        if (hit.IsNone && PickProps(mb.Position) is { Count: > 0 } props) hit = new Handle(HandleType.Prop, props[0], 0);
         if (!hit.IsNone)
         {
             Selected = hit;
             RefreshSelectionUi();
             BeginDrag(mb.Position, pushedUndo: false, detach: ctrl);
             if (ClickCandidates(mb.Position).Count > 1) Ui.SetStatus("Others overlap here; click again for the next.");
+            else if (hit.Type == HandleType.Prop) Ui.SetStatus("Prop selected: drag to move (Shift = vertical), R / Shift+R rotates, Ctrl+D duplicates, Del deletes.");
             return;
         }
 
@@ -806,7 +873,8 @@ public partial class EditorRoot : Node3D
         {
             Hovered = CurrentTool switch
             {
-                Tool.Select => PickHandle(mm.Position),
+                Tool.Select => PickHandle(mm.Position) is { IsNone: false } hh ? hh
+                    : PickProps(mm.Position) is { Count: > 0 } hp ? new Handle(HandleType.Prop, hp[0], 0) : Handle.None,
                 Tool.Path => PickHandle(mm.Position, false, h => h.Type == HandleType.PathPoint), // branch targets
                 _ => Handle.None,
             };
@@ -863,6 +931,7 @@ public partial class EditorRoot : Node3D
                 else r.Points.RemoveAt(h.Point);
                 break;
             case HandleType.Spawn: Doc.Spawns.RemoveAt(h.Shape); break;
+            case HandleType.Prop: Doc.Props.RemoveAt(h.Shape); break;
             case HandleType.TangentOut or HandleType.TangentIn:
                 Doc.Paths[h.Shape].SetTangent(h.Point, default); // removing a curve handle makes the point sharp
                 Selected = new Handle(HandleType.PathPoint, h.Shape, h.Point);
@@ -1205,8 +1274,80 @@ public partial class EditorRoot : Node3D
             Tool.Pit => "Pit: outline a hole in the floor at the working elevation.",
             Tool.Ceiling => "Ceiling: outline a roof over the floor at the working elevation; Height sets the clearance. Shown in the free camera only.",
             Tool.Surface => SurfaceHint(),
+            Tool.Prop => PropHint(),
             _ => "Spawn: click to place.",
         });
+    }
+
+    // ------------------------------------------------------------------ props
+
+    string PropHint() => _propModel == null
+        ? "Prop: click to place a CS2 model at the working elevation; the first click asks which."
+        : $"Prop: click to place {ModelPreviews.ShortName(_propModel)} (R / Shift+R rotates it, the inspector's Prop field changes it).";
+
+    /// <summary>Prop tool click: places the current model on the working elevation (the first click asks which).</summary>
+    void PlaceProp(Vector2 mouse)
+    {
+        if (_propModel == null)
+        {
+            Ui.PropBrowser.Open(null, m => { _propModel = m; RefreshSelectionUi(); PlaceProp(mouse); });
+            return;
+        }
+        if (PickPlane(mouse, WorkZ) is not Vector3 h) return;
+        PushUndo();
+        Doc.Props.Add(new PropInstance { Model = _propModel, Position = SnapXY(h), Yaw = _propYaw });
+        Selected = new Handle(HandleType.Prop, Doc.Props.Count - 1, 0);
+        AfterEdit();
+        Ui.SetStatus($"Placed {ModelPreviews.ShortName(_propModel)}. Click again for another; R rotates the next one.");
+    }
+
+    /// <summary>The inspector's model field: changes the selected prop's model, or the one the Prop tool places.</summary>
+    void PickPropModel()
+    {
+        int sel = SelectedProp;
+        var target = sel >= 0 ? Doc.Props[sel] : null;
+        Ui.PropBrowser.Open(target?.Model ?? _propModel, m =>
+        {
+            _propModel = m;
+            // Undo / redo replace the document, so only a prop that's still there gets the model.
+            if (target != null && sel < Doc.Props.Count && Doc.Props[sel] == target && target.Model != m)
+            {
+                PushUndo();
+                target.Model = m;
+                AfterEdit();
+            }
+            else RefreshSelectionUi();
+            Ui.SetStatus($"Prop model: {m}");
+        });
+    }
+
+    /// <summary>R / Shift+R: turns the selected prop or spawn by 15 degrees (with the Prop tool and nothing
+    /// selected, the next prop to place).</summary>
+    void Rotate(float degrees)
+    {
+        if (Selected.Type is HandleType.Prop or HandleType.Spawn)
+        {
+            PushUndo();
+            if (Selected.Type == HandleType.Prop) { var p = Doc.Props[Selected.Shape]; p.Yaw = Wrap(p.Yaw + degrees); _propYaw = p.Yaw; }
+            else { var s = Doc.Spawns[Selected.Shape]; s.Yaw = Wrap(s.Yaw + degrees); }
+            AfterEdit();
+            return;
+        }
+        if (CurrentTool == Tool.Prop) { _propYaw = Wrap(_propYaw + degrees); Ui.SetStatus($"Next prop yaw {_propYaw:0}°"); }
+        static float Wrap(float a) => ((a % 360f) + 360f) % 360f;
+    }
+
+    /// <summary>Ctrl+D: a copy of the selected prop, one grid step over, selected.</summary>
+    void DuplicateProp()
+    {
+        if (SelectedProp < 0) { Ui.SetStatus("Select a prop first, then Ctrl+D duplicates it."); return; }
+        PushUndo();
+        var p = Doc.Props[SelectedProp];
+        float step = StepZ();
+        Doc.Props.Add(new PropInstance { Model = p.Model, Position = new Vec3(p.Position.X + step, p.Position.Y + step, p.Position.Z), Yaw = p.Yaw, Scale = p.Scale });
+        Selected = new Handle(HandleType.Prop, Doc.Props.Count - 1, 0);
+        AfterEdit();
+        Ui.SetStatus("Duplicated; drag it into place.");
     }
 
     // ------------------------------------------------------------------ properties panel
@@ -1218,6 +1359,7 @@ public partial class EditorRoot : Node3D
             // Only the rows that apply to the selection are shown.
             Ui.KindRow.Visible = Ui.BombSiteRow.Visible = Ui.MaterialRow.Visible = Ui.ZRow.Visible = Ui.HeightRow.Visible = Ui.WidthRow.Visible = false;
             Ui.CornerRow.Visible = Ui.EndpointRow.Visible = Ui.YawRow.Visible = Ui.WallsRow.Visible = false;
+            Ui.PropModelRow.Visible = Ui.ScaleRow.Visible = false;
             Ui.PropsSection.Title = "Properties";
             Ui.WidthLabel.Text = "Width";
             Ui.YawLabel.Text = "Yaw";
@@ -1295,11 +1437,23 @@ public partial class EditorRoot : Node3D
                     Ui.YawRow.Visible = true; Ui.SpawnYaw.Value = s.Yaw;
                     break;
                 }
+                case HandleType.Prop:
+                {
+                    var pr = Doc.Props[Selected.Shape];
+                    Ui.SetSelectionHeader(Tool.Prop, ModelPreviews.ShortName(pr.Model), $"Prop {Selected.Shape} · x {pr.Position.X:0}  y {pr.Position.Y:0}");
+                    Ui.PropsSection.Title = "Prop";
+                    Ui.PropModelRow.Visible = true; Ui.PropModelLabel.Text = "Model"; Ui.SetPropModel(pr.Model);
+                    Ui.ZRow.Visible = true; Ui.ZLabel.Text = "Z"; Ui.PointZ.Value = pr.Position.Z;
+                    Ui.YawRow.Visible = true; Ui.SpawnYaw.Value = pr.Yaw;
+                    Ui.ScaleRow.Visible = true; Ui.PropScale.Value = pr.Scale;
+                    break;
+                }
                 default:
                     Ui.SetSelectionHeader(null, "Nothing selected", "Click a point to edit it, or a line to pick the whole shape.");
                     Ui.PropsSection.Title = "New shapes";
                     Ui.WidthRow.Visible = true; Ui.WidthLabel.Text = "Path width";
                     Ui.YawRow.Visible = true; Ui.YawLabel.Text = "Spawn yaw";
+                    Ui.PropModelRow.Visible = true; Ui.PropModelLabel.Text = "Prop"; Ui.SetPropModel(_propModel);
                     break;
             }
         });
@@ -1440,6 +1594,13 @@ public partial class EditorRoot : Node3D
                 s.Position = new Vec3(s.Position.X, s.Position.Y, (float)Ui.PointZ.Value);
                 s.Yaw = (float)Ui.SpawnYaw.Value;
                 break;
+            case HandleType.Prop:
+                var pr = Doc.Props[Selected.Shape];
+                pr.Position = new Vec3(pr.Position.X, pr.Position.Y, (float)Ui.PointZ.Value);
+                pr.Yaw = (float)Ui.SpawnYaw.Value;
+                pr.Scale = Mathf.Max(0.01f, (float)Ui.PropScale.Value);
+                _propYaw = pr.Yaw;
+                break;
         }
         AfterEdit();
     }
@@ -1482,6 +1643,9 @@ public partial class EditorRoot : Node3D
         // Top view: meshes that start a level or more above the working elevation (a bridge over the corridor
         // being edited) would hide it, so they're left out; the free camera shows everything.
         Preview.HideAbove = Rig.IsTopDown ? WorkZ + LevelGap - MathF.Max(1f, Doc.Build.FloorThickness) : float.PositiveInfinity;
+        ModelPreviews.Instance?.SetHideAbove(float.IsInfinity(Preview.HideAbove) ? 1e9f : Preview.HideAbove);
+        _props?.SetGhost(CurrentTool == Tool.Prop && CursorHammer is Vector3 && !_dragging ? _propModel : null,
+            CursorHammer is Vector3 gp ? new Vec3(gp.X, gp.Y, WorkZ) : default, _propYaw, 1f);
         if (_frames == 2)
         {
             var args = OS.GetCmdlineUserArgs();
@@ -1505,6 +1669,23 @@ public partial class EditorRoot : Node3D
                 Ui.MaterialBrowser.Open(null, _ => { });
                 Ui.MaterialBrowser.Search.Text = args[mb + 1];
                 Ui.MaterialBrowser.Search.EmitSignal(LineEdit.SignalName.TextChanged, args[mb + 1]);
+            }
+            // --prop-browser <search>: open the CS2 prop browser with that search.
+            int pb = Array.IndexOf(args, "--prop-browser");
+            if (pb >= 0 && pb + 1 < args.Length)
+            {
+                Ui.PropBrowser.Open(null, _ => { });
+                Ui.PropBrowser.Search.Text = args[pb + 1];
+                Ui.PropBrowser.Search.EmitSignal(LineEdit.SignalName.TextChanged, args[pb + 1]);
+            }
+            // --place-prop x y z <model> [yaw] (repeatable): add a prop.
+            for (int a = Array.IndexOf(args, "--place-prop"); a >= 0 && a + 4 < args.Length; a = Array.IndexOf(args, "--place-prop", a + 1))
+            {
+                var inv = System.Globalization.CultureInfo.InvariantCulture;
+                float yaw = a + 5 < args.Length && float.TryParse(args[a + 5], System.Globalization.NumberStyles.Float, inv, out var y) ? y : 0;
+                _propModel = args[a + 4];
+                Doc.Props.Add(new PropInstance { Model = args[a + 4], Position = new Vec3(float.Parse(args[a + 1], inv), float.Parse(args[a + 2], inv), float.Parse(args[a + 3], inv)), Yaw = yaw });
+                _dirtyGeometry = true;
             }
             // --fill x y: the Surface tool's fill at that point (Hammer x, y; floor nearest the working elevation).
             int fi = Array.IndexOf(args, "--fill");
@@ -1555,6 +1736,12 @@ public partial class EditorRoot : Node3D
                 Selected = Handle.WholeRegion(regionIdx);
                 RefreshSelectionUi();
             }
+            int sq = Array.IndexOf(args, "--select-prop");
+            if (sq >= 0 && sq + 1 < args.Length && int.TryParse(args[sq + 1], out int propIdx) && propIdx < Doc.Props.Count)
+            {
+                Selected = new Handle(HandleType.Prop, propIdx, 0);
+                RefreshSelectionUi();
+            }
             int sp = Array.IndexOf(args, "--select-path");
             if (sp >= 0 && sp + 1 < args.Length && int.TryParse(args[sp + 1], out int pathIdx) && pathIdx < Doc.Paths.Count)
             {
@@ -1565,7 +1752,7 @@ public partial class EditorRoot : Node3D
             }
         }
         // Screenshots wait (up to ~10 s) for CS2 textures that are still loading.
-        if (_frames == 30 && MaterialPreviews.Instance is { Busy: true } && _shotWait++ < 600) _frames = 29;
+        if (_frames == 30 && (MaterialPreviews.Instance is { Busy: true } || ModelPreviews.Instance is { Busy: true }) && _shotWait++ < 600) _frames = 29;
         if (_frames == 30)
         {
             var args = OS.GetCmdlineUserArgs();
@@ -1588,7 +1775,7 @@ public partial class EditorRoot : Node3D
     void UpdateHud()
     {
         Ui.SetViewMode(Rig.IsTopDown);
-        string tool = CurrentTool switch { Tool.SpawnT => "T spawn", Tool.SpawnCT => "CT spawn", var t => t.ToString() };
+        string tool = CurrentTool switch { Tool.SpawnT => "T spawn", Tool.SpawnCT => "CT spawn", Tool.Prop when _propModel != null => $"Prop: {ModelPreviews.ShortName(_propModel)}", var t => t.ToString() };
         string info = $"{tool}  ·  Z {WorkZ:0}u  ·  grid {Doc.GridSize:0}u";
         if (Draft.Count > 0) info += $"  ·  {Draft.Count} point{(Draft.Count == 1 ? "" : "s")}";
         Ui.SetToolInfo(info);

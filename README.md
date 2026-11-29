@@ -16,6 +16,7 @@ Open the folder in Godot 4.7.2 mono and press Play (F5). Everything is C#; the o
 | **Ceiling** | Roof slab over the floor at its elevation. Height = clearance up to its underside. Warns below 72u (can't stand). |
 | **Area** | Builds nothing; marks a volume from its elevation up by Height. Set **Bomb site** to A or B to export it as a `func_bomb_target` trigger (A is written first, which is how CS2 names the sites). |
 | **Surface** | Builds nothing of its own; paints the floors inside it with a CS2 material (see [Surfaces](#surfaces-cs2-materials)). |
+| **Prop** | A CS2 model placed in the map, exported as a `prop_static` (see [Props](#props-cs2-models)). |
 | **Spawns** | `info_player_terrorist` / `info_player_counterterrorist`. |
 
 Perimeter walls are generated around everything walkable. Each wall takes its height from the floor next to it
@@ -82,6 +83,24 @@ The **Build** section also has the map's default materials: **Floor**, **Wall**,
 Click one to choose a CS2 material in the same browser (the viewport shows its texture on everything built with it);
 right-click resets it to the dev default. Surfaces still paint over the floor material.
 
+### Props (CS2 models)
+
+The **Prop** tool (0) places real CS2 models, read from the same paks as the materials (about 13,000 models: crates,
+barrels, cars, doors, foliage, each map's set pieces...; weapons, characters and UI models are left out).
+
+- **Click** to place the current model at the working elevation (snapped to the grid). The first click opens the
+  **prop browser**: search by words of the path (`crate`, `dust barrel`, `car`), narrow by folder (`props/de_dust`,
+  `de_inferno`...), double-click or **Use model**. Thumbnails are rendered from the models themselves as they load.
+  A ghost of the model follows the cursor; **R** / **Shift+R** turns it by 15°.
+- With the Select tool, **click a prop's model** to select it (its box is outlined), drag to move it (Shift+drag or
+  PgUp/PgDn for height), **R** / **Shift+R** to rotate it, **Ctrl+D** to duplicate it, Del to delete it. The inspector
+  has its **Model** (click to swap it for another), Z, Yaw and Scale.
+- With nothing selected, the inspector's **Prop** field shows (and changes) the model the Prop tool places.
+
+The viewport shows each model's highest level of detail with its colour textures. The export writes a `prop_static`
+per prop (`model`, yaw as `angles`, scale as the transform's `scales`), and a compile bakes them into the map like
+Hammer does. Without a CS2 install the browser is empty and props show as boxes, but props in a layout file still export.
+
 ### Path profiles
 
 With a path selected, the **Path profile** panel under the viewport edits a curve over the path's length (left = first point,
@@ -99,7 +118,7 @@ checkbox toggles it and Reset flattens it. Curves are saved in the layout file.
 ## Layout
 
 - **Top bar**: file name (with an *unsaved* marker), undo/redo, Top/Free camera switch, the File menu (new, open, save, save as) and **Export .vmap**.
-- **Tool rail** (left): the nine tools, coloured like their shapes in the viewport, with their hotkeys.
+- **Tool rail** (left): the ten tools, coloured like their shapes in the viewport, with their hotkeys.
 - **Inspector** (right): a card naming the selection, then only the properties that apply to it; Drawing, Build and Export sections fold away.
 - **Viewport chips**: current tool, working elevation and grid (top left); build warnings (top right, click for the list; hidden when there are none).
 - **Status bar**: hints and results, last export time, cursor position (and Δz while dragging vertically).
@@ -108,7 +127,10 @@ checkbox toggles it and Reset flattens it. Curves are saved in the layout file.
 
 | Key | Action |
 |---|---|
-| 1-9 | Select, Path, Floor, Obstacle, Pit, Ceiling, T spawn, CT spawn, Surface |
+| 1-9, 0 | Select, Path, Floor, Obstacle, Pit, Ceiling, T spawn, CT spawn, Surface, Prop |
+| Prop tool: click | Place the current model (the first click opens the prop browser) |
+| R / Shift+R | Rotate the selected prop or spawn (or the next prop to place) by 15° |
+| Ctrl+D | Duplicate the selected prop |
 | Surface tool: click a floor | Paint it (or the clipped part of it) with the current material |
 | Surface tool: X, then drag across a floor | Clip: split the floor in two along the line |
 | Tab | Toggle top-down (ortho) / free fly camera |
@@ -172,7 +194,7 @@ in the layout file.
 
 - `src/Model` – the document (JSON-serialisable).
 - `src/Geometry` – `MapBuilder` turns the document into closed meshes (Clipper2 for 2D booleans, hole bridging + ear clipping, convex face merge).
-- `src/Cs2` – read-only access to CS2's assets: VPK reader, compiled material / texture (`.vmat_c`, `.vtex_c`) decoding, the world material list.
+- `src/Cs2` – read-only access to CS2's assets: VPK reader, compiled material / texture (`.vmat_c`, `.vtex_c`) decoding, the world material list; compiled models (`.vmdl_c`): binary KV3, meshoptimizer vertex / index decoding, the prop model list.
 - `src/Export` – DMX keyvalues2 writer, `.vmap` (CMapRootElement / CMapMesh / half-edge CDmePolygonMesh) exporter, CS2 tool runner.
 - `src/Plugins` – plugin API (`PluginApi.cs`), loader, and `EditorHost` (the editor side of the API).
 - `src/Editor` – Godot nodes: `EditorRoot` (input, tools, undo), `EditorUi` (`[Export]` bindings to the premade controls in `scenes/Main.tscn`, found by unique name), camera, preview, overlay.

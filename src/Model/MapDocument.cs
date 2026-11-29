@@ -163,6 +163,19 @@ public sealed class SpawnPoint
     public float Yaw { get; set; }
 }
 
+/// <summary>A CS2 model placed in the map (exported as a prop_static), standing on its origin.</summary>
+public sealed class PropInstance
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    /// <summary>The Hammer model path, e.g. "models/props/de_dust/....vmdl".</summary>
+    public string Model { get; set; } = "";
+    public Vec3 Position { get; set; }
+    /// <summary>Rotation about Z in degrees (Hammer's yaw).</summary>
+    public float Yaw { get; set; }
+    /// <summary>Uniform scale (Hammer's transform scale).</summary>
+    public float Scale { get; set; } = 1f;
+}
+
 public sealed class BuildSettings
 {
     public float FloorThickness { get; set; } = 16f;
@@ -193,6 +206,7 @@ public sealed class MapDocument
     public List<PathShape> Paths { get; set; } = new();
     public List<RegionShape> Regions { get; set; } = new();
     public List<SpawnPoint> Spawns { get; set; } = new();
+    public List<PropInstance> Props { get; set; } = new();
     public BuildSettings Build { get; set; } = new();
     public ExportSettings Export { get; set; } = new();
     /// <summary>Add-on data by plugin id (see Plugins.IEditorHost.SetDocumentData). Left out of the file when empty.</summary>
@@ -210,6 +224,7 @@ public sealed class MapDocument
     {
         var d = JsonSerializer.Deserialize<MapDocument>(json, JsonOpts) ?? new MapDocument();
         foreach (var p in d.Paths) p.Normalize(); // older files have no Tangents
+        d.Props ??= new();
         return d;
     }
     public MapDocument Clone() => FromJson(ToJson());

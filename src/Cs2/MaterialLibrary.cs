@@ -21,6 +21,8 @@ public sealed class MaterialLibrary
     /// <summary>All world materials, sorted, as "materials/....vmat".</summary>
     public IReadOnlyList<string> Materials { get; }
     public string GameDir { get; }
+    /// <summary>The game's main pak, for other readers of CS2's assets (models).</summary>
+    public VpkArchive Pak => _pak;
 
     MaterialLibrary(VpkArchive pak, string gameDir)
     {

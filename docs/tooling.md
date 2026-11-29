@@ -58,6 +58,9 @@ These save the editor's own window, for checking how the viewport and UI look:
 | `--fill x y` | Run the Surface tool's fill on the floor at Hammer (x, y) first. |
 | `--clip ax ay bx by` | Then clip along the line from (ax, ay) to (bx, by) at the working elevation. |
 | `--paint x y <material>` | Then a Paint click at (x, y) with that material (top view only). |
+| `--place-prop x y z <model> [yaw]` | Add a prop (repeatable); the last one becomes the Prop tool's model. |
+| `--select-prop N` | Select prop N (0-based) first, to see its box and inspector. |
+| `--prop-browser <search>` | Open the CS2 prop browser with that search (thumbnails render before the shot is taken). |
 | `--save <layout.json>` | Save the layout after those edits, e.g. to export it with `--export`. |
 | `--tool <name> [--clip-mode]` | Start with that tool (`surface`), optionally in Clip mode. |
 | `--material-browser <search>` | Open the CS2 material browser with that search. |

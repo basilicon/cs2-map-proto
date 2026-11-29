@@ -21,6 +21,7 @@ public sealed class BuiltEntity
     public string ClassName;
     public Vector3 Origin;
     public Vector3 Angles; // pitch yaw roll
+    public Vector3 Scales = Vector3.One;
     public Dictionary<string, string> Properties = new();
     /// <summary>Brush entities (triggers): the volume, in world coordinates. Null for point entities.</summary>
     public PolyMesh Solid;
@@ -648,6 +649,21 @@ public static class MapBuilder
                 Properties = { ["enabled"] = "1", ["priority"] = "0" },
             });
         }
+        // Props: CS2 models as prop_static, standing on their origin like Hammer places them.
+        foreach (var pr in doc.Props)
+        {
+            if (string.IsNullOrWhiteSpace(pr.Model)) continue;
+            float scale = pr.Scale > 0 ? pr.Scale : 1f;
+            map.Entities.Add(new BuiltEntity
+            {
+                ClassName = "prop_static",
+                Origin = new Vector3(pr.Position.X, pr.Position.Y, pr.Position.Z),
+                Angles = new Vector3(0, pr.Yaw, 0),
+                Scales = new Vector3(scale),
+                Properties = { ["model"] = pr.Model, ["skin"] = "default", ["solid"] = "6" },
+            });
+        }
+
         // Hammer requires an info_player_start (used for "Run map" / listen-server testing).
         // Put it on the first spawn, else the first path point, else the origin.
         var start = doc.Spawns.FirstOrDefault();

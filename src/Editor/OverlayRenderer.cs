@@ -28,6 +28,7 @@ public partial class OverlayRenderer : Node3D
     static readonly Color CurvedPointColor = new(0.55f, 0.95f, 1f);
     static readonly Color TColor = new(0.95f, 0.65f, 0.2f);
     static readonly Color CTColor = new(0.35f, 0.55f, 1f);
+    static readonly Color PropColor = new(0.5f, 0.88f, 0.72f);
 
     public override void _Ready()
     {
@@ -134,12 +135,16 @@ public partial class OverlayRenderer : Node3D
             if (h == ed.Selected || inWholeSelection) { col = SelectedColor; size = h == ed.Selected ? 7f : 6f; }
             else if (h == ed.Hovered) { col = HoverColor; size = 7f; }
             else if (h.Type == HandleType.Spawn) col = doc.Spawns[h.Shape].Team == Team.T ? TColor : CTColor;
+            else if (h.Type == HandleType.Prop) col = PropColor;
             else if (h.Type == HandleType.PathPoint) col = doc.Paths[h.Shape].IsCurved(h.Point) ? CurvedPointColor : PathColor;
             else col = RegionColor(doc.Regions[h.Shape].Kind);
             bool ofSelection = h.Shape == ed.Selected.Shape && (h.Type == ed.Selected.Type || (h.Type == HandleType.PathPoint && ed.SelectedPath == h.Shape));
             if (h != ed.Hovered && !ofSelection) col = Faded(ed, col, pos.Z);
             Square(ed, Space.ToGodot(Lift(pos)), size, col);
             if (h.Type == HandleType.Spawn) SpawnMarker(ed, doc.Spawns[h.Shape], col);
+            // Props show their model; the box marks the selected / hovered one, or stands in for a model not shown.
+            if (h.Type == HandleType.Prop && (h == ed.Selected || h == ed.Hovered || ModelPreviews.Instance?.Loaded(doc.Props[h.Shape].Model) == null))
+                PropBox(doc.Props[h.Shape], col);
         }
         foreach (var h in ed.TangentHandles())
         {
@@ -194,6 +199,21 @@ public partial class OverlayRenderer : Node3D
             Line(q0, q1, c);
             Line(new Vec3(q0.X, q0.Y, p.Z + 72), new Vec3(q1.X, q1.Y, p.Z + 72), c);
             Line(q0, new Vec3(q0.X, q0.Y, p.Z + 72), c);
+        }
+    }
+
+    /// <summary>The prop's bounding box as placed (yaw and scale applied).</summary>
+    void PropBox(PropInstance p, Color c)
+    {
+        var (min, max) = EditorRoot.PropBounds(p.Model);
+        var xf = PropRenderer.TransformOf(p.Position, p.Yaw, p.Scale);
+        var corners = new Vector3[8];
+        for (int i = 0; i < 8; i++)
+            corners[i] = xf * Space.ToGodot((i & 1) == 0 ? min.X : max.X, (i & 2) == 0 ? min.Y : max.Y, (i & 4) == 0 ? min.Z : max.Z);
+        foreach (var (a, b) in new[] { (0, 1), (2, 3), (4, 5), (6, 7), (0, 2), (1, 3), (4, 6), (5, 7), (0, 4), (1, 5), (2, 6), (3, 7) })
+        {
+            _lines.Add((corners[a], c));
+            _lines.Add((corners[b], c));
         }
     }
 

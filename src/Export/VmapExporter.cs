@@ -50,7 +50,9 @@ public static class VmapExporter
             children.Add(MapEntity(ctx, e));
 
         var materials = map.Meshes.Select(m => m.Mesh).Concat(map.Entities.Where(e => e.Solid != null).Select(e => e.Solid))
-            .SelectMany(m => m.Materials).Distinct().ToList();
+            .SelectMany(m => m.Materials)
+            .Concat(map.Entities.Select(e => e.Properties.GetValueOrDefault("model")).Where(m => !string.IsNullOrEmpty(m)))
+            .Distinct().ToList();
 
         var prefix = new DmElement("$prefix_element$")
             .Strings("map_asset_references", materials);
@@ -184,7 +186,7 @@ public static class VmapExporter
             .Bool("isProceduralEntity", false)
             .Vec3("origin", origin)
             .QAngle("angles", ent.Angles)
-            .Vec3("scales", Vector3.One)
+            .Vec3("scales", ent.Scales)
             .Bool("transformLocked", false)
             .Bool("force_hidden", false)
             .Bool("editorOnly", false);
