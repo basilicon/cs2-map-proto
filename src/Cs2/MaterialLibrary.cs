@@ -60,12 +60,12 @@ public sealed class MaterialLibrary
 
     public bool Contains(string material) => _pak.Contains(material + "_c");
 
-    readonly System.Collections.Concurrent.ConcurrentDictionary<string, int?> _widths = new(StringComparer.OrdinalIgnoreCase);
+    readonly System.Collections.Concurrent.ConcurrentDictionary<string, (int, int)?> _sizes = new(StringComparer.OrdinalIgnoreCase);
 
-    /// <summary>Full-size width of the material's colour texture (cached; reads only the smallest mip), or null
-    /// when unknown. For the exporter's texture coordinates.</summary>
-    public int? TextureWidth(string material) =>
-        string.IsNullOrEmpty(material) ? null : _widths.GetOrAdd(material, m => ColorTexture(m, 1)?.FullWidth);
+    /// <summary>Full-size width and height of the material's colour texture (cached; reads only the smallest mip),
+    /// or null when unknown. For the exporter's texture coordinates.</summary>
+    public (int w, int h)? TextureSize(string material) =>
+        string.IsNullOrEmpty(material) ? null : _sizes.GetOrAdd(material, m => ColorTexture(m, 1) is { } t ? (t.FullWidth, t.FullHeight) : null);
 
     /// <summary>The material's colour texture (largest mip within maxSize), or null when it has none the
     /// preview can show. Reads from disk; call off the main thread.</summary>
@@ -89,7 +89,7 @@ public sealed class MaterialLibrary
             try
             {
                 var mip = Source2Resource.ReadTexture(n => _pak.Read(t + "_c", n), maxSize);
-                if (mip != null) { _widths.TryAdd(material, mip.FullWidth); return mip; }
+                if (mip != null) { _sizes.TryAdd(material, (mip.FullWidth, mip.FullHeight)); return mip; }
             }
             catch (Exception e) when (e is IndexOutOfRangeException or ArgumentException or InvalidOperationException or IOException) { }
         }

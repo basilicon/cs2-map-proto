@@ -29,8 +29,8 @@ public sealed class BuiltEntity
 
 /// <summary>A floor edge segment (2D) with its height, half width and the wall height on its left and right
 /// (seen from A towards B) at both ends. Ceil is the clearance up to the roof over it (NaN = open). Material is
-/// the wall material of the shape it belongs to (null = the build's).</summary>
-public readonly record struct WallRef(Vector2 A, Vector2 B, float ZA, float ZB, float HwA, float HwB, float LeftA, float LeftB, float RightA, float RightB, float Ceil = float.NaN, string Material = null);
+/// the wall material (and texture scale) of the shape it belongs to (null = the build's).</summary>
+public readonly record struct WallRef(Vector2 A, Vector2 B, float ZA, float ZB, float HwA, float HwB, float LeftA, float LeftB, float RightA, float RightB, float Ceil = float.NaN, Mat? Material = null);
 
 public sealed class BuiltMap
 {
@@ -61,6 +61,9 @@ public static class MapBuilder
         var map = new BuiltMap();
         var s = doc.Build;
         float thick = MathF.Max(1f, s.FloorThickness);
+        // The build's default materials with their texture scales.
+        Mat floorMat = new(s.FloorMaterial, Mat.Valid(s.FloorTextureScale)), wallMat = new(s.WallMaterial, Mat.Valid(s.WallTextureScale));
+        Mat obstacleMat = new(s.ObstacleMaterial, Mat.Valid(s.ObstacleTextureScale)), ceilMat = new(s.CeilingMaterial, Mat.Valid(s.CeilingTextureScale));
 
         var levels = new SortedDictionary<int, PathsD>(); // floor height -> footprint polygons
         var footprint = new PathsD();                     // every walkable area, for perimeter walls
@@ -129,7 +132,7 @@ public static class MapBuilder
             if (ceil is float c0 && c0 < PlayerHeight)
                 map.Warnings.Add($"A path's ceiling is only {c0}u above its floor; players need {PlayerHeight}u to stand.");
             for (int i = 0; i + 1 < m; i++)
-                wallRefs.Add(new WallRef(P(i), P(i + 1), Z(i), Z(i + 1), HW(i), HW(i + 1), WallL(i), WallL(i + 1), WallR(i), WallR(i + 1), ceil ?? float.NaN, Blank(path.WallMaterial)));
+                wallRefs.Add(new WallRef(P(i), P(i + 1), Z(i), Z(i + 1), HW(i), HW(i + 1), WallL(i), WallL(i + 1), WallR(i), WallR(i + 1), ceil ?? float.NaN, Own(path.WallMaterial, path.WallTextureScale)));
 
             // Floor pieces of a covered path also make up its roof, one clearance higher (widened over the
             // walls once the level is merged).
@@ -316,7 +319,7 @@ public static class MapBuilder
             for (int i = 0; i < r.Points.Count; i++)
             {
                 var a = r.Points[i]; var b = r.Points[(i + 1) % r.Points.Count];
-                wallRefs.Add(new WallRef(new Vector2(a.X, a.Y), new Vector2(b.X, b.Y), r.Elevation, r.Elevation, 0, 0, s.WallHeight, s.WallHeight, s.WallHeight, s.WallHeight, float.NaN, Blank(r.WallMaterial)));
+                wallRefs.Add(new WallRef(new Vector2(a.X, a.Y), new Vector2(b.X, b.Y), r.Elevation, r.Elevation, 0, 0, s.WallHeight, s.WallHeight, s.WallHeight, s.WallHeight, float.NaN, Own(r.WallMaterial, r.WallTextureScale)));
             }
         }
 
@@ -345,17 +348,17 @@ public static class MapBuilder
             map.FloorAreas.Add((z, area));
 
             // Painted parts become meshes of their own, split exactly along each surface's outline.
-            var pieces = new List<(PathsD area, string material)>();
+            var pieces = new List<(PathsD area, Mat material)>();
             for (int k = paints.Count - 1; k >= 0 && area.Count > 0; k--)
             {
                 if (!Paints(paints[k], z)) continue;
                 var outline = new PathsD { Poly2.Ccw(paints[k].Points.Select(p => new Vector2(p.X, p.Y))) };
                 var inside = Poly2.Intersect(area, outline);
                 if (inside.Count == 0) continue;
-                pieces.Add((inside, paints[k].Material));
+                pieces.Add((inside, PaintOf(paints[k])));
                 area = Poly2.Difference(area, outline);
             }
-            pieces.Add((area, s.FloorMaterial));
+            pieces.Add((area, floorMat));
 
             foreach (var (piece, material) in pieces)
                 foreach (var shape in Poly2.ToShapes(piece))
@@ -382,7 +385,7 @@ public static class MapBuilder
         foreach (var (left, right, zl, zr) in ramps)
         {
             var m = new PolyMesh();
-            Ribbon(m, left, right, zl, zr, thick, s.FloorMaterial);
+            Ribbon(m, left, right, zl, zr, thick, floorMat);
             PaintRamp(m, paints);
             map.Meshes.Add(new BuiltMesh { Name = $"ramp_{n++}", Kind = MeshKind.Ramp, Mesh = m });
         }
@@ -410,7 +413,7 @@ public static class MapBuilder
             foreach (var shape in Poly2.ToShapes(area))
             {
                 var m = new PolyMesh();
-                Prism(m, shape, _ => z + thick, _ => z, s.CeilingMaterial, s.CeilingMaterial);
+                Prism(m, shape, _ => z + thick, _ => z, ceilMat, ceilMat);
                 map.Meshes.Add(new BuiltMesh { Name = $"ceiling_{z}_{n++}", Kind = MeshKind.Ceiling, Mesh = m });
             }
             roofTop = MathF.Max(roofTop, z + thick);
@@ -418,7 +421,7 @@ public static class MapBuilder
         foreach (var (left, right, zl, zr) in ceilRamps)
         {
             var m = new PolyMesh();
-            Ribbon(m, left, right, zl, zr, thick, s.CeilingMaterial);
+            Ribbon(m, left, right, zl, zr, thick, ceilMat);
             map.Meshes.Add(new BuiltMesh { Name = $"ceiling_ramp_{n++}", Kind = MeshKind.Ceiling, Mesh = m });
             roofTop = MathF.Max(roofTop, MathF.Max(zl.Max(), zr.Max()));
         }
@@ -436,7 +439,7 @@ public static class MapBuilder
             foreach (var shape in Poly2.ToShapes(area))
             {
                 var m = new PolyMesh();
-                Prism(m, shape, _ => under + thick, _ => under, s.CeilingMaterial, s.CeilingMaterial);
+                Prism(m, shape, _ => under + thick, _ => under, ceilMat, ceilMat);
                 map.Meshes.Add(new BuiltMesh { Name = $"ceiling_{n++}", Kind = MeshKind.Ceiling, Mesh = m });
             }
             roofTop = MathF.Max(roofTop, under + thick);
@@ -452,14 +455,14 @@ public static class MapBuilder
             foreach (var shape in Poly2.ToShapes(outer))
             {
                 var m = new PolyMesh();
-                Prism(m, shape, _ => bottom, _ => bottom - thick, s.FloorMaterial, s.FloorMaterial);
+                Prism(m, shape, _ => bottom, _ => bottom - thick, floorMat, floorMat);
                 map.Meshes.Add(new BuiltMesh { Name = $"pit_bottom_{n}", Kind = MeshKind.PitBottom, Mesh = m });
             }
             if (pit.Height > thick)
                 foreach (var shape in Poly2.ToShapes(Poly2.Close(Poly2.Difference(outer, poly))))
                 {
                     var m = new PolyMesh();
-                    Prism(m, shape, _ => pit.Elevation - thick, _ => bottom, s.WallMaterial, s.WallMaterial);
+                    Prism(m, shape, _ => pit.Elevation - thick, _ => bottom, wallMat, wallMat);
                     map.Meshes.Add(new BuiltMesh { Name = $"pit_liner_{n}", Kind = MeshKind.PitLiner, Mesh = m });
                 }
             minZ = MathF.Min(minZ, bottom);
@@ -474,7 +477,7 @@ public static class MapBuilder
             foreach (var shape in Poly2.ToShapes(new PathsD { Poly2.Ccw(r.Points.Select(p => new Vector2(p.X, p.Y))) }))
             {
                 var m = new PolyMesh();
-                Prism(m, shape, _ => top, _ => r.Elevation - thick, s.ObstacleMaterial, s.ObstacleMaterial);
+                Prism(m, shape, _ => top, _ => r.Elevation - thick, obstacleMat, obstacleMat);
                 map.Meshes.Add(new BuiltMesh { Name = $"obstacle_{n++}", Kind = MeshKind.Obstacle, Mesh = m });
             }
             if (r.Height < s.ObstacleUnjumpableHeight)
@@ -635,7 +638,7 @@ public static class MapBuilder
                 foreach (var shape in Poly2.ToShapes(area))
                 {
                     var m = new PolyMesh();
-                    Prism(m, shape, top, bottom, s.WallMaterial, s.WallMaterial);
+                    Prism(m, shape, top, bottom, wallMat, wallMat);
                     if (m.Faces.Count == 0) continue;
                     if (ownMaterials)
                         for (int f = 0; f < m.Faces.Count; f++)
@@ -645,11 +648,11 @@ public static class MapBuilder
                             c /= m.Faces[f].Length;
                             var near = Nearest(c, false, nearZ(c));
                             if (near.score == float.MaxValue) near = Nearest(c, false);
-                            if (near.score < float.MaxValue && near.w.Material != null) m.FaceMaterials[f] = m.MaterialIndex(near.w.Material);
+                            if (near.score < float.MaxValue && near.w.Material is Mat own) m.SetFaceMaterial(f, own);
                         }
                     map.Meshes.Add(new BuiltMesh { Name = $"wall_{n++}", Kind = MeshKind.Wall, Mesh = m });
                 }
-            foreach (var w in wallRefs) if (w.Material != null) map.SurfaceMaterials.Add(w.Material);
+            foreach (var w in wallRefs) if (w.Material is Mat own) map.SurfaceMaterials.Add(own.Name);
         }
 
         // ---- Entities.
@@ -781,7 +784,10 @@ public static class MapBuilder
         return string.Join(" ", v);
     }
 
-    static string Blank(string material) => string.IsNullOrWhiteSpace(material) ? null : material;
+    /// <summary>A shape's own material (with its texture scale), or null when it has none.</summary>
+    static Mat? Own(string material, float? scale) => string.IsNullOrWhiteSpace(material) ? null : new Mat(material, Mat.Valid(scale));
+
+    static Mat PaintOf(RegionShape surface) => new(surface.Material, Mat.Valid(surface.TextureScale));
 
     /// <summary>Vertical gap two walkable surfaces need to be separate levels: a standing player plus a floor slab.
     /// Closer than this they're the same level (a step, a ramp meeting a floor) and no wall goes between them.</summary>
@@ -1010,7 +1016,7 @@ public static class MapBuilder
 
     /// <summary>Closed slab along a ribbon: top follows the per-section heights, bottom is thick below.
     /// Non-planar top quads (curved ramps) are split into triangles so every Hammer face is planar.</summary>
-    static void Ribbon(PolyMesh mesh, List<Vector2> left, List<Vector2> right, List<float> zl, List<float> zr, float thick, string material)
+    static void Ribbon(PolyMesh mesh, List<Vector2> left, List<Vector2> right, List<float> zl, List<float> zr, float thick, Mat material)
     {
         int n = left.Count;
         // Points are identified by index: 0..n-1 on the right edge, n..2n-1 on the left (each edge has its own heights).
@@ -1076,14 +1082,14 @@ public static class MapBuilder
             for (int k = paints.Count - 1; k >= 0; k--)
                 if (Paints(paints[k], c.Z) && Clipper.PointInPolygon(new PointD(c.X, c.Y), outlines[k]) != PointInPolygonResult.IsOutside)
                 {
-                    m.FaceMaterials[f] = m.MaterialIndex(paints[k].Material);
+                    m.SetFaceMaterial(f, PaintOf(paints[k]));
                     break;
                 }
         }
     }
 
     /// <summary>Extrudes a polygon-with-holes between two height functions into one closed mesh.</summary>
-    public static void Prism(PolyMesh mesh, Shape2 shape, Func<Vector2, float> top, Func<Vector2, float> bottom, string capMaterial, string sideMaterial)
+    public static void Prism(PolyMesh mesh, Shape2 shape, Func<Vector2, float> top, Func<Vector2, float> bottom, Mat capMaterial, Mat sideMaterial)
     {
         var faces = Triangulator.ConvexFaces(shape, out var pts, out var tris);
         if (faces.Count == 0) return;

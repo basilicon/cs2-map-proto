@@ -68,9 +68,14 @@ public partial class EditorUi : Control
     /// <summary>Surface regions only: the CS2 material, shown with its thumbnail; pressing opens the browser.</summary>
     [Export] public Control MaterialRow { get; set; }
     [Export] public Button MaterialPick { get; set; }
+    /// <summary>Texture scale of the material beside it (Hammer units per texel). Each material field has one.</summary>
+    [Export] public SpinBox SurfaceScale { get; set; }
+    [Export] public Control SurfaceScaleRow { get; set; }
+    [Export] public Control ShapeWallScaleRow { get; set; }
     /// <summary>Paths and floor regions: the material of their walls (empty = the map's wall material).</summary>
     [Export] public Control ShapeWallRow { get; set; }
     [Export] public Button ShapeWallMaterialPick { get; set; }
+    [Export] public SpinBox ShapeWallScale { get; set; }
     /// <summary>Props: the CS2 model (thumbnail and name); pressing opens the prop browser. With nothing
     /// selected it shows the model the Prop tool places.</summary>
     [Export] public Control PropModelRow { get; set; }
@@ -146,6 +151,10 @@ public partial class EditorUi : Control
     [Export] public Button WallMaterialPick { get; set; }
     [Export] public Button ObstacleMaterialPick { get; set; }
     [Export] public Button CeilingMaterialPick { get; set; }
+    [Export] public SpinBox FloorScale { get; set; }
+    [Export] public SpinBox WallScale { get; set; }
+    [Export] public SpinBox ObstacleScale { get; set; }
+    [Export] public SpinBox CeilingScale { get; set; }
 
     [ExportGroup("Inspector: lighting")]
     /// <summary>The sun (light_environment) and skybox (env_sky); map-wide, shown with the other map settings.</summary>
@@ -301,7 +310,7 @@ public partial class EditorUi : Control
             BombSite.AddItem("B", 2);
         }
 
-        foreach (var s in new[] { PathWidth, EndpointDepth, PointZ, RegionHeight, SpawnYaw, PropScale, WallLeftHeight, WallRightHeight, PathCeilingHeight, LightBrightness, LightRange })
+        foreach (var s in new[] { PathWidth, EndpointDepth, PointZ, RegionHeight, SpawnYaw, PropScale, WallLeftHeight, WallRightHeight, PathCeilingHeight, LightBrightness, LightRange, SurfaceScale, ShapeWallScale })
             s.ValueChanged += _ => { if (!_silent) PropertiesEdited?.Invoke(); };
         WallLeftOn.Toggled += _ => { if (!_silent) PropertiesEdited?.Invoke(); };
         WallRightOn.Toggled += _ => { if (!_silent) PropertiesEdited?.Invoke(); };
@@ -349,7 +358,7 @@ public partial class EditorUi : Control
         ProfileEditor.EditStarted += () => ProfileEditStarted?.Invoke();
         ProfileEditor.Changed += () => ProfileChanged?.Invoke();
 
-        foreach (var s in new[] { WallHeight, FloorThickness, GridSize, SunPitch, SunYaw, SunBrightness, AmbientIntensity, SkyBrightness })
+        foreach (var s in new[] { WallHeight, FloorThickness, GridSize, SunPitch, SunYaw, SunBrightness, AmbientIntensity, SkyBrightness, FloorScale, WallScale, ObstacleScale, CeilingScale })
             s.ValueChanged += _ => { if (!_silent) SettingsEdited?.Invoke(); };
         foreach (var c in new[] { SunOn, SunShadows, SkyOn, BakeLighting })
             c.Toggled += _ => { if (!_silent) SettingsEdited?.Invoke(); };
@@ -535,6 +544,9 @@ public partial class EditorUi : Control
     {
         ShowMaterial(ShapeWallMaterialPick, own ?? mapDefault);
         ShapeWallMaterialPick.Modulate = own == null ? new Color(1, 1, 1, 0.55f) : Colors.White;
+        // The scale belongs to the shape's own material; the map's has its own in the Build section.
+        ShapeWallScale.Editable = own != null;
+        ShapeWallScaleRow.Modulate = ShapeWallMaterialPick.Modulate;
         ShapeWallMaterialPick.TooltipText = own == null
             ? $"Map default ({mapDefault})\nClick to give this shape's walls their own CS2 material."
             : $"{own}\nClick to choose another, right-click to go back to the map's wall material.";

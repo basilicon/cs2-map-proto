@@ -18,7 +18,7 @@ public partial class PreviewRenderer : Node3D
     readonly Dictionary<MeshKind, ShaderMaterial> _materials = new();
     /// <summary>CS2 materials (painted by surfaces, or chosen as a build default), textured once MaterialPreviews
     /// loads them. Materials outside CS2's paks (the dev defaults) keep the colour of their mesh kind.</summary>
-    readonly Dictionary<string, ShaderMaterial> _surfaceMaterials = new(System.StringComparer.OrdinalIgnoreCase);
+    readonly Dictionary<(string, float), ShaderMaterial> _surfaceMaterials = new();
     readonly Dictionary<MeshKind, ShaderMaterial> _semanticMaterials = new();
     MeshInstance3D _instance, _semantic, _depth;
     ShaderMaterial _depthMaterial;
@@ -122,18 +122,20 @@ public partial class PreviewRenderer : Node3D
         return m;
     }
 
-    Material SurfaceMaterialFor(string material)
+    Material SurfaceMaterialFor(Mat mat)
     {
-        if (_surfaceMaterials.TryGetValue(material, out var m)) return m;
+        string material = mat.Name;
+        var key = (material.ToLowerInvariant(), mat.Scale);
+        if (_surfaceMaterials.TryGetValue(key, out var m)) return m;
         m = new ShaderMaterial { Shader = PreviewShader };
         m.SetShaderParameter("base_color", MaterialPreviews.FallbackColor(material));
         m.SetShaderParameter("hide_above", float.IsInfinity(_hideAbove) ? 1e9f : _hideAbove);
-        _surfaceMaterials[material] = m;
+        _surfaceMaterials[key] = m;
         MaterialPreviews.Instance?.Request(material, MaterialPreviews.PreviewSize, r =>
         {
             if (r.Texture == null) return;
             m.SetShaderParameter("albedo_texture", r.Texture);
-            m.SetShaderParameter("tex_world_size", r.FullWidth * Export.VmapExporter.TextureScale);
+            m.SetShaderParameter("tex_world_size", new Vector2(r.FullWidth, r.FullHeight) * mat.Scale);
             m.SetShaderParameter("use_texture", true);
         });
         return m;
@@ -146,7 +148,7 @@ public partial class PreviewRenderer : Node3D
         var ceilings = new ArrayMesh();
         // Faces by kind, and by material where it's one of CS2's (textured).
         var library = MaterialPreviews.Instance?.Library;
-        var byKind = new Dictionary<(MeshKind kind, string surface), (List<Vector3> v, List<Vector3> n, List<Vector2> b)>();
+        var byKind = new Dictionary<(MeshKind kind, Mat? surface), (List<Vector3> v, List<Vector3> n, List<Vector2> b)>();
         foreach (var bm in map.Meshes)
         {
             var pm = bm.Mesh;
@@ -156,10 +158,10 @@ public partial class PreviewRenderer : Node3D
             var b = new Vector2(baseZ, 0);
             for (int f = 0; f < pm.Faces.Count; f++)
             {
-                var faceMat = pm.Materials[pm.FaceMaterials[f]];
+                var faceMat = pm.FaceMaterial(f);
                 // CS2 materials get their texture; without a CS2 install, surfaces still get a colour each.
-                bool textured = library != null ? library.Contains(faceMat) : map.SurfaceMaterials.Contains(faceMat);
-                var key = (bm.Kind, textured ? faceMat : null);
+                bool textured = library != null ? library.Contains(faceMat.Name) : map.SurfaceMaterials.Contains(faceMat.Name);
+                var key = (bm.Kind, textured ? faceMat with { Name = faceMat.Name.ToLowerInvariant() } : (Mat?)null);
                 if (!byKind.TryGetValue(key, out var lists)) byKind[key] = lists = (new(), new(), new());
                 var loop = pm.Faces[f];
                 var nrm = Space.ToGodot(pm.FaceNormal(f));
@@ -186,7 +188,7 @@ public partial class PreviewRenderer : Node3D
             foreach (var target in new[] { mesh, kind == MeshKind.Ceiling ? ceilings : preview })
             {
                 target.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays);
-                target.SurfaceSetMaterial(target.GetSurfaceCount() - 1, painted != null ? SurfaceMaterialFor(painted) : MaterialFor(kind));
+                target.SurfaceSetMaterial(target.GetSurfaceCount() - 1, painted is Mat pm ? SurfaceMaterialFor(pm) : MaterialFor(kind));
             }
         }
         _instance.Mesh = preview;

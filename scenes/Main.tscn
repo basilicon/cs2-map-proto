@@ -74,7 +74,7 @@ script = ExtResource("4_x")
 
 [node name="UI" type="CanvasLayer" parent="."]
 
-[node name="Root" type="Control" parent="UI" node_paths=PackedStringArray("DocName", "DirtyChip", "UndoButton", "RedoButton", "TopViewButton", "FreeViewButton", "FileMenu", "ToolsMenu", "ExportButton", "SelectTool", "PathTool", "FloorTool", "ObstacleTool", "PitTool", "CeilingTool", "SurfaceTool", "PropTool", "SpawnTTool", "SpawnCTTool", "ToolInfo", "SurfaceModeBar", "SurfacePaint", "SurfaceClip", "WarningButton", "WarningsPopover", "WarningsClose", "Warnings", "ProfilePanel", "ProfileKind", "ProfileEnabled", "ProfileReset", "ProfileEditor", "SelectionIcon", "SelectionLabel", "SelectionSub", "PropsSection", "KindRow", "RegionKind", "BombSiteRow", "BombSite", "MaterialRow", "MaterialPick", "PropModelRow", "PropModelLabel", "PropModelPick", "ZRow", "ZLabel", "PointZ", "HeightRow", "HeightLabel", "RegionHeight", "WidthRow", "WidthLabel", "PathWidth", "CornerRow", "CornerSharp", "CornerBevel", "CornerRound", "CornerSmooth", "EndpointRow", "EndpointDepth", "WallsRow", "WallLeftOn", "WallLeftHeight", "WallRightOn", "WallRightHeight", "WallProfile", "PathCeilingOn", "PathCeilingHeight", "WallsSection", "YawRow", "YawLabel", "SpawnYaw", "ScaleRow", "PropScale", "WorkElevation", "GridSize", "PerimeterWalls", "WallHeight", "FloorThickness", "FloorMaterialPick", "WallMaterialPick", "ObstacleMaterialPick", "CeilingMaterialPick", "VmapPath", "BrowseVmap", "ConvertBinary", "CompileAfter", "Status", "LastExport", "CursorLabel", "OpenDialog", "SaveDialog", "ExportDialog", "MaterialBrowser", "PropBrowser", "DrawSection", "BuildSection", "ExportSection", "MapWallRow", "LightTool", "LightRow", "LightColor", "LightBrightness", "LightRange", "LightShadows", "LightingSection", "SunOn", "SunPitch", "SunYaw", "SunColor", "SunBrightness", "SunShadows", "AmbientColor", "AmbientIntensity", "SkyOn", "SkyMaterialPick", "SkyBrightness", "BakeLighting", "ShapeWallRow", "ShapeWallMaterialPick")]
+[node name="Root" type="Control" parent="UI" node_paths=PackedStringArray("DocName", "DirtyChip", "UndoButton", "RedoButton", "TopViewButton", "FreeViewButton", "FileMenu", "ToolsMenu", "ExportButton", "SelectTool", "PathTool", "FloorTool", "ObstacleTool", "PitTool", "CeilingTool", "SurfaceTool", "PropTool", "SpawnTTool", "SpawnCTTool", "ToolInfo", "SurfaceModeBar", "SurfacePaint", "SurfaceClip", "WarningButton", "WarningsPopover", "WarningsClose", "Warnings", "ProfilePanel", "ProfileKind", "ProfileEnabled", "ProfileReset", "ProfileEditor", "SelectionIcon", "SelectionLabel", "SelectionSub", "PropsSection", "KindRow", "RegionKind", "BombSiteRow", "BombSite", "MaterialRow", "MaterialPick", "PropModelRow", "PropModelLabel", "PropModelPick", "ZRow", "ZLabel", "PointZ", "HeightRow", "HeightLabel", "RegionHeight", "WidthRow", "WidthLabel", "PathWidth", "CornerRow", "CornerSharp", "CornerBevel", "CornerRound", "CornerSmooth", "EndpointRow", "EndpointDepth", "WallsRow", "WallLeftOn", "WallLeftHeight", "WallRightOn", "WallRightHeight", "WallProfile", "PathCeilingOn", "PathCeilingHeight", "WallsSection", "YawRow", "YawLabel", "SpawnYaw", "ScaleRow", "PropScale", "WorkElevation", "GridSize", "PerimeterWalls", "WallHeight", "FloorThickness", "FloorMaterialPick", "WallMaterialPick", "ObstacleMaterialPick", "CeilingMaterialPick", "VmapPath", "BrowseVmap", "ConvertBinary", "CompileAfter", "Status", "LastExport", "CursorLabel", "OpenDialog", "SaveDialog", "ExportDialog", "MaterialBrowser", "PropBrowser", "DrawSection", "BuildSection", "ExportSection", "MapWallRow", "LightTool", "LightRow", "LightColor", "LightBrightness", "LightRange", "LightShadows", "LightingSection", "SunOn", "SunPitch", "SunYaw", "SunColor", "SunBrightness", "SunShadows", "AmbientColor", "AmbientIntensity", "SkyOn", "SkyMaterialPick", "SkyBrightness", "BakeLighting", "ShapeWallRow", "ShapeWallMaterialPick", "SurfaceScale", "ShapeWallScale", "FloorScale", "WallScale", "ObstacleScale", "CeilingScale", "SurfaceScaleRow", "ShapeWallScaleRow")]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -183,6 +183,14 @@ DrawSection = NodePath("%DrawSection")
 BuildSection = NodePath("%BuildSection")
 ExportSection = NodePath("%ExportSection")
 MapWallRow = NodePath("%WallRow")
+SurfaceScale = NodePath("%SurfaceScale")
+ShapeWallScale = NodePath("%ShapeWallScale")
+FloorScale = NodePath("%FloorScale")
+WallScale = NodePath("%WallScale")
+ObstacleScale = NodePath("%ObstacleScale")
+CeilingScale = NodePath("%CeilingScale")
+SurfaceScaleRow = NodePath("%SurfaceScaleRow")
+ShapeWallScaleRow = NodePath("%ShapeWallScaleRow")
 ShapeWallRow = NodePath("%ShapeWallRow")
 ShapeWallMaterialPick = NodePath("%ShapeWallMaterialPick")
 LightTool = NodePath("%LightTool")
@@ -1007,6 +1015,29 @@ clip_text = true
 alignment = 0
 expand_icon = false
 
+[node name="SurfaceScaleRow" type="HBoxContainer" parent="UI/Root/Layout/Body/Inspector/Scroll/VBox/PropsSection/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Label" type="Label" parent="UI/Root/Layout/Body/Inspector/Scroll/VBox/PropsSection/Rows/SurfaceScaleRow"]
+custom_minimum_size = Vector2(96, 0)
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+text = "Texture scale"
+
+[node name="SurfaceScale" type="SpinBox" parent="UI/Root/Layout/Body/Inspector/Scroll/VBox/PropsSection/Rows/SurfaceScaleRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+min_value = 0.01
+max_value = 16
+step = 0.01
+value = 0.25
+tooltip_text = "Texture scale: Hammer units per texel. 0.25 is Hammer's default; 0.5 makes the texture twice as big, 0.125 half."
+custom_arrow_step = 0.05
+allow_greater = true
+
 [node name="ShapeWallRow" type="HBoxContainer" parent="UI/Root/Layout/Body/Inspector/Scroll/VBox/PropsSection/Rows"]
 unique_name_in_owner = true
 layout_mode = 2
@@ -1029,6 +1060,29 @@ text = "Choose..."
 text_overrun_behavior = 3
 clip_text = true
 alignment = 0
+
+[node name="ShapeWallScaleRow" type="HBoxContainer" parent="UI/Root/Layout/Body/Inspector/Scroll/VBox/PropsSection/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Label" type="Label" parent="UI/Root/Layout/Body/Inspector/Scroll/VBox/PropsSection/Rows/ShapeWallScaleRow"]
+custom_minimum_size = Vector2(96, 0)
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+text = "Wall tex. scale"
+
+[node name="ShapeWallScale" type="SpinBox" parent="UI/Root/Layout/Body/Inspector/Scroll/VBox/PropsSection/Rows/ShapeWallScaleRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+min_value = 0.01
+max_value = 16
+step = 0.01
+value = 0.25
+tooltip_text = "Texture scale: Hammer units per texel. 0.25 is Hammer's default; 0.5 makes the texture twice as big, 0.125 half."
+custom_arrow_step = 0.05
+allow_greater = true
 
 [node name="PropModelRow" type="HBoxContainer" parent="UI/Root/Layout/Body/Inspector/Scroll/VBox/PropsSection/Rows"]
 unique_name_in_owner = true
@@ -1558,6 +1612,28 @@ text_overrun_behavior = 3
 clip_text = true
 alignment = 0
 
+[node name="FloorScaleRow" type="HBoxContainer" parent="UI/Root/Layout/Body/Inspector/Scroll/VBox/BuildSection/Rows"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Label" type="Label" parent="UI/Root/Layout/Body/Inspector/Scroll/VBox/BuildSection/Rows/FloorScaleRow"]
+custom_minimum_size = Vector2(96, 0)
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+text = "Floor tex. scale"
+
+[node name="FloorScale" type="SpinBox" parent="UI/Root/Layout/Body/Inspector/Scroll/VBox/BuildSection/Rows/FloorScaleRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+min_value = 0.01
+max_value = 16
+step = 0.01
+value = 0.25
+tooltip_text = "Texture scale: Hammer units per texel. 0.25 is Hammer's default; 0.5 makes the texture twice as big, 0.125 half."
+custom_arrow_step = 0.05
+allow_greater = true
+
 [node name="WallMaterialRow" type="HBoxContainer" parent="UI/Root/Layout/Body/Inspector/Scroll/VBox/BuildSection/Rows"]
 layout_mode = 2
 theme_override_constants/separation = 10
@@ -1579,6 +1655,28 @@ text = "Choose..."
 text_overrun_behavior = 3
 clip_text = true
 alignment = 0
+
+[node name="WallScaleRow" type="HBoxContainer" parent="UI/Root/Layout/Body/Inspector/Scroll/VBox/BuildSection/Rows"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Label" type="Label" parent="UI/Root/Layout/Body/Inspector/Scroll/VBox/BuildSection/Rows/WallScaleRow"]
+custom_minimum_size = Vector2(96, 0)
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+text = "Wall tex. scale"
+
+[node name="WallScale" type="SpinBox" parent="UI/Root/Layout/Body/Inspector/Scroll/VBox/BuildSection/Rows/WallScaleRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+min_value = 0.01
+max_value = 16
+step = 0.01
+value = 0.25
+tooltip_text = "Texture scale: Hammer units per texel. 0.25 is Hammer's default; 0.5 makes the texture twice as big, 0.125 half."
+custom_arrow_step = 0.05
+allow_greater = true
 
 [node name="ObstacleMaterialRow" type="HBoxContainer" parent="UI/Root/Layout/Body/Inspector/Scroll/VBox/BuildSection/Rows"]
 layout_mode = 2
@@ -1602,6 +1700,28 @@ text_overrun_behavior = 3
 clip_text = true
 alignment = 0
 
+[node name="ObstacleScaleRow" type="HBoxContainer" parent="UI/Root/Layout/Body/Inspector/Scroll/VBox/BuildSection/Rows"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Label" type="Label" parent="UI/Root/Layout/Body/Inspector/Scroll/VBox/BuildSection/Rows/ObstacleScaleRow"]
+custom_minimum_size = Vector2(96, 0)
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+text = "Obstacle tex. scale"
+
+[node name="ObstacleScale" type="SpinBox" parent="UI/Root/Layout/Body/Inspector/Scroll/VBox/BuildSection/Rows/ObstacleScaleRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+min_value = 0.01
+max_value = 16
+step = 0.01
+value = 0.25
+tooltip_text = "Texture scale: Hammer units per texel. 0.25 is Hammer's default; 0.5 makes the texture twice as big, 0.125 half."
+custom_arrow_step = 0.05
+allow_greater = true
+
 [node name="CeilingMaterialRow" type="HBoxContainer" parent="UI/Root/Layout/Body/Inspector/Scroll/VBox/BuildSection/Rows"]
 layout_mode = 2
 theme_override_constants/separation = 10
@@ -1623,6 +1743,28 @@ text = "Choose..."
 text_overrun_behavior = 3
 clip_text = true
 alignment = 0
+
+[node name="CeilingScaleRow" type="HBoxContainer" parent="UI/Root/Layout/Body/Inspector/Scroll/VBox/BuildSection/Rows"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Label" type="Label" parent="UI/Root/Layout/Body/Inspector/Scroll/VBox/BuildSection/Rows/CeilingScaleRow"]
+custom_minimum_size = Vector2(96, 0)
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+text = "Ceiling tex. scale"
+
+[node name="CeilingScale" type="SpinBox" parent="UI/Root/Layout/Body/Inspector/Scroll/VBox/BuildSection/Rows/CeilingScaleRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+min_value = 0.01
+max_value = 16
+step = 0.01
+value = 0.25
+tooltip_text = "Texture scale: Hammer units per texel. 0.25 is Hammer's default; 0.5 makes the texture twice as big, 0.125 half."
+custom_arrow_step = 0.05
+allow_greater = true
 
 [node name="LightingSection" type="FoldableContainer" parent="UI/Root/Layout/Body/Inspector/Scroll/VBox"]
 unique_name_in_owner = true

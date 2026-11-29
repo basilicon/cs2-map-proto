@@ -79,8 +79,9 @@ public partial class EditorRoot : Node3D
     bool _cycleOnRelease;
     const float WeldEpsilon = 0.5f;
 
-    /// <summary>Material for new Surface regions: the one last picked or used.</summary>
+    /// <summary>Material for new Surface regions: the one last picked or used, and its texture scale.</summary>
     string _surfaceMaterial;
+    float _surfaceScale = Mat.DefaultScale;
     /// <summary>Surface tool mode: false = paint (click a floor), true = clip (drag a line to split a surface).</summary>
     public bool SurfaceClipMode { get; private set; }
     Vector2 _clipPress; // where the clip line's first point was pressed (screen), to tell a drag from a click
@@ -104,7 +105,7 @@ public partial class EditorRoot : Node3D
         var previews = new MaterialPreviews { Name = "MaterialPreviews" };
         AddChild(previews);
         previews.OpenLibrary(Doc.Export.VmapPath);
-        VmapExporter.TextureWidth = m => previews.Library?.TextureWidth(m);
+        VmapExporter.TextureSize = m => previews.Library?.TextureSize(m);
         AddChild(new ModelPreviews { Name = "ModelPreviews" });
         _props = new PropRenderer { Name = "Props" };
         Preview.AddChild(_props);
@@ -181,7 +182,7 @@ public partial class EditorRoot : Node3D
         {
             var doc = args[i + 1] == "demo" ? MapDocument.CreateDemo() : MapDocument.Load(args[i + 1]);
             var library = Cs2.MaterialLibrary.Open(args[i + 2]);
-            VmapExporter.TextureWidth = m => library?.TextureWidth(m);
+            VmapExporter.TextureSize = m => library?.TextureSize(m);
             var map = MapBuilder.Build(doc);
             foreach (var w in map.Warnings) GD.Print("warning: " + w);
             GD.Print(VmapExporter.Export(map, args[i + 2]));
@@ -1100,7 +1101,7 @@ public partial class EditorRoot : Node3D
         {
             var r = Doc.Regions[hit];
             Selected = Handle.WholeRegion(hit);
-            if (r.Material != _surfaceMaterial) { PushUndo(); r.Material = _surfaceMaterial; }
+            if (r.Material != _surfaceMaterial || Mat.Valid(r.TextureScale) != _surfaceScale) { PushUndo(); r.Material = _surfaceMaterial; r.TextureScale = ScaleOrNull(_surfaceScale); }
             AfterEdit();
             Ui.SetStatus($"Painted with {MaterialPreviews.ShortName(_surfaceMaterial)}.");
             return;
@@ -1170,13 +1171,13 @@ public partial class EditorRoot : Node3D
             var r = Doc.Regions[index];
             r.Points = Pts(pieces[0]);
             for (int k = 1; k < pieces.Count; k++)
-                Doc.Regions.Insert(index + k, new RegionShape { Kind = r.Kind, Elevation = r.Elevation, Height = r.Height, Material = r.Material, Points = Pts(pieces[k]) });
+                Doc.Regions.Insert(index + k, new RegionShape { Kind = r.Kind, Elevation = r.Elevation, Height = r.Height, Material = r.Material, TextureScale = r.TextureScale, Points = Pts(pieces[k]) });
             parts += pieces.Count;
         }
         foreach (var (z, pieces) in bare)
             foreach (var piece in pieces)
             {
-                Doc.Regions.Add(new RegionShape { Kind = Model.RegionKind.Surface, Elevation = z, Height = 0, Material = Doc.Build.FloorMaterial, Points = Pts(piece) });
+                Doc.Regions.Add(new RegionShape { Kind = Model.RegionKind.Surface, Elevation = z, Height = 0, Material = Doc.Build.FloorMaterial, TextureScale = ScaleOrNull(Doc.Build.FloorTextureScale), Points = Pts(piece) });
                 parts++;
             }
         Selected = Handle.None;
@@ -1198,12 +1199,16 @@ public partial class EditorRoot : Node3D
             Kind = Model.RegionKind.Surface, Elevation = z, Height = 0,
             Points = shape.Outer.Select(p => new Vec3(MathF.Round(p.X, 2), MathF.Round(p.Y, 2), 0)).ToList(),
             Material = _surfaceMaterial,
+            TextureScale = ScaleOrNull(_surfaceScale),
         });
         Selected = Handle.WholeRegion(Doc.Regions.Count - 1);
         SetWorkZ(z);
         AfterEdit();
         return true;
     }
+
+    /// <summary>A texture scale as stored on a shape: null for Hammer's default, so layout files stay lean.</summary>
+    static float? ScaleOrNull(float scale) => MathF.Abs(scale - Mat.DefaultScale) < 1e-4f ? null : scale;
 
     static string BuildMaterialOf(BuildSettings b, BuildMaterial which) => which switch
     {
@@ -1424,8 +1429,8 @@ public partial class EditorRoot : Node3D
         if (SelectedWallOwner() is not { } owner || owner.material == material) return;
         PushUndo();
         // Undo replaced the document's objects: look the selection up again.
-        if (SelectedPath >= 0) Doc.Paths[SelectedPath].WallMaterial = material;
-        else if (SelectedRegion >= 0) Doc.Regions[SelectedRegion].WallMaterial = material;
+        if (SelectedPath >= 0) { Doc.Paths[SelectedPath].WallMaterial = material; if (material == null) Doc.Paths[SelectedPath].WallTextureScale = null; }
+        else if (SelectedRegion >= 0) { Doc.Regions[SelectedRegion].WallMaterial = material; if (material == null) Doc.Regions[SelectedRegion].WallTextureScale = null; }
         AfterEdit();
         Ui.SetStatus(material == null ? "Walls back to the map's wall material." : $"Wall material: {material}");
     }
@@ -1491,6 +1496,7 @@ public partial class EditorRoot : Node3D
                     Ui.WidthRow.Visible = true; Ui.PathWidth.Value = p.Width;
                     Ui.ShapeWallRow.Visible = Doc.Build.PerimeterWalls;
                     Ui.SetShapeWallMaterial(p.WallMaterial, Doc.Build.WallMaterial);
+                    Ui.ShapeWallScale.Value = p.WallMaterial != null ? Mat.Valid(p.WallTextureScale) : Doc.Build.WallTextureScale;
                     Ui.ZRow.Visible = true; Ui.ZLabel.Text = Selected.IsWhole ? "Z (first point)" : "Z";
                     Ui.PointZ.Value = p.Points[pi].Z;
                     Ui.CornerRow.Visible = true;
@@ -1526,8 +1532,13 @@ public partial class EditorRoot : Node3D
                     Ui.PropsSection.Title = r.Kind.ToString();
                     Ui.KindRow.Visible = true; Ui.RegionKind.Selected = (int)r.Kind;
                     if (r.Kind == Model.RegionKind.Area) { Ui.BombSiteRow.Visible = true; Ui.BombSite.Selected = (int)r.BombSite; }
-                    if (r.Kind == Model.RegionKind.Surface) { Ui.MaterialRow.Visible = true; Ui.SetMaterial(r.Material); }
-                    if (r.Kind == Model.RegionKind.Floor && Doc.Build.PerimeterWalls) { Ui.ShapeWallRow.Visible = true; Ui.SetShapeWallMaterial(r.WallMaterial, Doc.Build.WallMaterial); }
+                    if (r.Kind == Model.RegionKind.Surface) { Ui.MaterialRow.Visible = true; Ui.SetMaterial(r.Material); Ui.SurfaceScale.Value = Mat.Valid(r.TextureScale); }
+                    if (r.Kind == Model.RegionKind.Floor && Doc.Build.PerimeterWalls)
+                    {
+                        Ui.ShapeWallRow.Visible = true;
+                        Ui.SetShapeWallMaterial(r.WallMaterial, Doc.Build.WallMaterial);
+                        Ui.ShapeWallScale.Value = r.WallMaterial != null ? Mat.Valid(r.WallTextureScale) : Doc.Build.WallTextureScale;
+                    }
                     Ui.ZRow.Visible = true; Ui.ZLabel.Text = "Elevation"; Ui.PointZ.Value = r.Elevation;
                     if (r.Kind != Model.RegionKind.Floor)
                     {
@@ -1585,7 +1596,7 @@ public partial class EditorRoot : Node3D
                             Ui.PropModelRow.Visible = true; Ui.PropModelLabel.Text = "Model"; Ui.SetPropModel(_propModel);
                             break;
                         case Tool.Surface:
-                            Ui.MaterialRow.Visible = true; Ui.SetMaterial(_surfaceMaterial);
+                            Ui.MaterialRow.Visible = true; Ui.SetMaterial(_surfaceMaterial); Ui.SurfaceScale.Value = _surfaceScale;
                             break;
                         case Tool.Light:
                             Ui.ZRow.Visible = true; Ui.ZLabel.Text = "Height"; Ui.PointZ.Value = _lightTemplate.Position.Z;
@@ -1603,6 +1614,9 @@ public partial class EditorRoot : Node3D
             // Sections: the selection's (or the tool's) properties; the map-wide settings only with nothing selected
             // and the Select tool; walls also for a selected path (its own walls only). Drawing (working elevation,
             // grid) applies to placing and dragging alike, so it stays.
+            // Texture scales sit under their material fields.
+            Ui.SurfaceScaleRow.Visible = Ui.MaterialRow.Visible;
+            Ui.ShapeWallScaleRow.Visible = Ui.ShapeWallRow.Visible;
             bool mapSettings = Selected.IsNone && CurrentTool == Tool.Select;
             Ui.PropsSection.Visible = !Selected.IsNone || Ui.WidthRow.Visible || Ui.YawRow.Visible || Ui.PropModelRow.Visible || Ui.MaterialRow.Visible || Ui.LightRow.Visible;
             Ui.WallsSection.Visible = mapSettings || Ui.WallsRow.Visible;
@@ -1691,7 +1705,8 @@ public partial class EditorRoot : Node3D
     {
         if (Selected.IsNone)
         {
-            // The Light tool's settings for the next light: nothing in the document changes, so no undo.
+            // The tool's settings for the next one placed: nothing in the document changes, so no undo.
+            if (CurrentTool == Tool.Surface) _surfaceScale = Mat.Valid((float)Ui.SurfaceScale.Value);
             if (CurrentTool == Tool.Light)
             {
                 ReadLight(_lightTemplate);
@@ -1715,6 +1730,7 @@ public partial class EditorRoot : Node3D
                 if (MathF.Abs(wl - (p.WallHeightLeft ?? Doc.Build.WallHeight)) > 0.01f) p.WallHeightLeft = wl;
                 if (MathF.Abs(wr - (p.WallHeightRight ?? Doc.Build.WallHeight)) > 0.01f) p.WallHeightRight = wr;
                 p.CeilingHeight = Ui.PathCeilingOn.ButtonPressed ? (float)Ui.PathCeilingHeight.Value : null;
+                if (p.WallMaterial != null) p.WallTextureScale = ScaleOrNull((float)Ui.ShapeWallScale.Value);
                 float newZ = (float)Ui.PointZ.Value;
                 if (Selected.IsWhole)
                 {
@@ -1752,6 +1768,13 @@ public partial class EditorRoot : Node3D
                 // A region turned into a surface takes the current material; one that stops being a surface drops it.
                 if (kind == Model.RegionKind.Surface && r.Kind != kind) { r.Material ??= _surfaceMaterial; r.Height = 0; }
                 else if (kind != Model.RegionKind.Surface) r.Material = null;
+                if (kind == Model.RegionKind.Surface && r.Kind == kind)
+                {
+                    r.TextureScale = ScaleOrNull((float)Ui.SurfaceScale.Value);
+                    _surfaceScale = Mat.Valid(r.TextureScale);
+                }
+                else if (kind != Model.RegionKind.Surface) r.TextureScale = null;
+                if (kind == Model.RegionKind.Floor && r.Kind == kind && r.WallMaterial != null) r.WallTextureScale = ScaleOrNull((float)Ui.ShapeWallScale.Value);
                 r.Kind = kind;
                 break;
             case HandleType.Spawn:
@@ -1785,6 +1808,10 @@ public partial class EditorRoot : Node3D
             Ui.WallHeight.Value = Doc.Build.WallHeight;
             Ui.FloorThickness.Value = Doc.Build.FloorThickness;
             foreach (var which in Enum.GetValues<BuildMaterial>()) Ui.SetBuildMaterial(which, BuildMaterialOf(Doc.Build, which));
+            Ui.FloorScale.Value = Mat.Valid(Doc.Build.FloorTextureScale);
+            Ui.WallScale.Value = Mat.Valid(Doc.Build.WallTextureScale);
+            Ui.ObstacleScale.Value = Mat.Valid(Doc.Build.ObstacleTextureScale);
+            Ui.CeilingScale.Value = Mat.Valid(Doc.Build.CeilingTextureScale);
             Ui.VmapPath.Text = Doc.Export.VmapPath;
             Ui.ConvertBinary.ButtonPressed = Doc.Export.ConvertToBinary;
             Ui.CompileAfter.ButtonPressed = Doc.Export.CompileAfterExport;
@@ -1810,6 +1837,10 @@ public partial class EditorRoot : Node3D
         Doc.Build.PerimeterWalls = Ui.PerimeterWalls.ButtonPressed;
         Doc.Build.WallHeight = (float)Ui.WallHeight.Value;
         Doc.Build.FloorThickness = (float)Ui.FloorThickness.Value;
+        Doc.Build.FloorTextureScale = Mat.Valid((float)Ui.FloorScale.Value);
+        Doc.Build.WallTextureScale = Mat.Valid((float)Ui.WallScale.Value);
+        Doc.Build.ObstacleTextureScale = Mat.Valid((float)Ui.ObstacleScale.Value);
+        Doc.Build.CeilingTextureScale = Mat.Valid((float)Ui.CeilingScale.Value);
         Doc.Export.VmapPath = Ui.VmapPath.Text.Trim();
         Doc.Export.ConvertToBinary = Ui.ConvertBinary.ButtonPressed;
         Doc.Export.CompileAfterExport = Ui.CompileAfter.ButtonPressed;

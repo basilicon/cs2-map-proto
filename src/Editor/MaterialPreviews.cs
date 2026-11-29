@@ -31,13 +31,13 @@ public partial class MaterialPreviews : Node
     public sealed class Result
     {
         public Texture2D Texture;   // null when the material has no colour texture the preview can show
-        public int FullWidth;       // the full-size texture's width (Hammer's texture scale is relative to it)
+        public int FullWidth, FullHeight; // the full-size texture's size (Hammer's texture scale is relative to it)
     }
 
     readonly Dictionary<(string, int), Result> _done = new();
     // Written on the main thread only; workers just check whether a request is still wanted.
     readonly ConcurrentDictionary<(string, int), List<Action<Result>>> _waiting = new();
-    readonly ConcurrentQueue<((string, int) key, Image image, int fullWidth)> _decoded = new();
+    readonly ConcurrentQueue<((string, int) key, Image image, int fullWidth, int fullHeight)> _decoded = new();
     readonly SemaphoreSlim _workers = new(Math.Clamp(System.Environment.ProcessorCount / 2, 1, 4));
     volatile bool _libraryEventPending;
 
@@ -93,7 +93,7 @@ public partial class MaterialPreviews : Node
     {
         var (material, maxSize) = key;
         var lib = _library;
-        if (lib == null) { Finish(key, null, 0); return; }
+        if (lib == null) { Finish(key, null, 0, 0); return; }
         Task.Run(async () =>
         {
             await _workers.WaitAsync();
@@ -103,12 +103,12 @@ public partial class MaterialPreviews : Node
                 if (_closing || !_waiting.ContainsKey(key)) return; // forgotten meanwhile (the browser moved on)
                 var mip = lib.ColorTexture(material, maxSize);
                 var image = mip != null ? ToImage(mip, mipmaps: maxSize > ThumbSize) : null;
-                _decoded.Enqueue((key, image, mip?.FullWidth ?? 0));
+                _decoded.Enqueue((key, image, mip?.FullWidth ?? 0, mip?.FullHeight ?? 0));
             }
             catch (Exception e)
             {
                 GD.PrintErr($"CS2 material {material}: {e.Message}");
-                _decoded.Enqueue((key, null, 0));
+                _decoded.Enqueue((key, null, 0, 0));
             }
             finally { Interlocked.Decrement(ref _inFlight); _workers.Release(); }
         });
@@ -128,12 +128,12 @@ public partial class MaterialPreviews : Node
         }
         // A few per frame keeps the browser responsive while thumbnails stream in.
         for (int i = 0; i < 24 && _decoded.TryDequeue(out var d); i++)
-            Finish(d.key, d.image, d.fullWidth);
+            Finish(d.key, d.image, d.fullWidth, d.fullHeight);
     }
 
-    void Finish((string, int) key, Image image, int fullWidth)
+    void Finish((string, int) key, Image image, int fullWidth, int fullHeight)
     {
-        var r = new Result { Texture = image != null ? ImageTexture.CreateFromImage(image) : null, FullWidth = fullWidth };
+        var r = new Result { Texture = image != null ? ImageTexture.CreateFromImage(image) : null, FullWidth = fullWidth, FullHeight = fullHeight > 0 ? fullHeight : fullWidth };
         _done[key] = r;
         if (!_waiting.TryRemove(key, out var list)) return;
         foreach (var cb in list) cb(r);

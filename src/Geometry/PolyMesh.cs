@@ -4,6 +4,16 @@ using System.Numerics;
 
 namespace Cs2MapProto.Geometry;
 
+/// <summary>A material as a face carries it: the Hammer material path and its texture scale (Hammer units per
+/// texel; 0.25 is Hammer's default, so a 512 px texture tiles every 128u). A plain path converts to the default scale.</summary>
+public readonly record struct Mat(string Name, float Scale = Mat.DefaultScale)
+{
+    public const float DefaultScale = 0.25f;
+    public static implicit operator Mat(string name) => new(name, DefaultScale);
+    /// <summary>The scale, or the default when it's unset / not positive.</summary>
+    public static float Valid(float? scale) => scale is float s && s > 0.001f ? s : DefaultScale;
+}
+
 /// <summary>Indexed polygon mesh in Hammer space. Faces are vertex loops, counter-clockwise when
 /// seen from outside (the convention Hammer's CDmePolygonMesh uses). Vertices are welded on insert.</summary>
 public sealed class PolyMesh
@@ -11,6 +21,8 @@ public sealed class PolyMesh
     public readonly List<Vector3> Vertices = new();
     public readonly List<int[]> Faces = new();
     public readonly List<int> FaceMaterials = new();
+    /// <summary>Texture scale of each face (see Mat).</summary>
+    public readonly List<float> FaceScales = new();
     public readonly List<string> Materials = new();
 
     readonly Dictionary<(long, long, long), int> _weld = new();
@@ -34,7 +46,7 @@ public sealed class PolyMesh
         return Materials.Count - 1;
     }
 
-    public void AddFace(IReadOnlyList<int> loop, string material)
+    public void AddFace(IReadOnlyList<int> loop, Mat material)
     {
         var clean = new List<int>(loop.Count);
         foreach (int v in loop)
@@ -43,7 +55,16 @@ public sealed class PolyMesh
         if (clean.Count < 3) return;
         if (new HashSet<int>(clean).Count != clean.Count) return; // degenerate loop
         Faces.Add(clean.ToArray());
-        FaceMaterials.Add(MaterialIndex(material));
+        FaceMaterials.Add(MaterialIndex(material.Name));
+        FaceScales.Add(Mat.Valid(material.Scale));
+    }
+
+    public Mat FaceMaterial(int f) => new(Materials[FaceMaterials[f]], FaceScales[f]);
+
+    public void SetFaceMaterial(int f, Mat material)
+    {
+        FaceMaterials[f] = MaterialIndex(material.Name);
+        FaceScales[f] = Mat.Valid(material.Scale);
     }
 
     public Vector3 FaceNormal(int f)

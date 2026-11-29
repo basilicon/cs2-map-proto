@@ -13,12 +13,11 @@ namespace Cs2MapProto.Export;
 /// CS2 Hammer saves (format "vmap" version 40, editorversion 400).</summary>
 public static class VmapExporter
 {
-    public const float TextureScale = 0.25f;
     const float AssumedTextureSize = 512f;
 
-    /// <summary>Width in pixels of a material's texture, when known (the editor reads it from CS2's paks). Texture
+    /// <summary>Size in pixels of a material's texture, when known (the editor reads it from CS2's paks). Texture
     /// coordinates are written for that size, so they match what Hammer computes from the scale; otherwise 512.</summary>
-    public static Func<string, int?> TextureWidth { get; set; }
+    public static Func<string, (int w, int h)?> TextureSize { get; set; }
 
     sealed class Ctx
     {
@@ -330,9 +329,13 @@ public static class VmapExporter
             axisV[f] = new Vector4(w, 0);
         }
 
-        var texSize = new float[faceCount];
+        // One texture repeat spans scale * size units on each axis (u: the texture's width, v: its height).
+        var tile = new Vector2[faceCount];
         for (int f = 0; f < faceCount; f++)
-            texSize[f] = TextureWidth?.Invoke(mesh.Materials[mesh.FaceMaterials[f]]) is int w && w > 0 ? w : AssumedTextureSize;
+        {
+            var size = TextureSize?.Invoke(mesh.Materials[mesh.FaceMaterials[f]]) is (int w, int h) && w > 0 && h > 0 ? new Vector2(w, h) : new Vector2(AssumedTextureSize);
+            tile[f] = size * mesh.FaceScales[f];
+        }
 
         var texcoords = new Vector2[heCount];
         var normals = new Vector3[heCount];
@@ -344,7 +347,7 @@ public static class VmapExporter
             var p = mesh.Vertices[heTo[he]];
             var u = new Vector3(axisU[f].X, axisU[f].Y, axisU[f].Z);
             var v = new Vector3(axisV[f].X, axisV[f].Y, axisV[f].Z);
-            texcoords[he] = new Vector2(Vector3.Dot(p, u), Vector3.Dot(p, v)) / (TextureScale * texSize[f]);
+            texcoords[he] = new Vector2(Vector3.Dot(p, u), Vector3.Dot(p, v)) / tile[f];
             normals[he] = faceNormals[f];
             tangents[he] = new Vector4(u, -1);
         }
@@ -373,7 +376,7 @@ public static class VmapExporter
             .Element("edgeData", DataArray(heCount / 2,
                 Stream("flags", "int_array", 3, new int[heCount / 2])))
             .Element("faceData", DataArray(faceCount,
-                Stream("textureScale", "vector2_array", 0, Enumerable.Repeat(new Vector2(TextureScale), faceCount).ToList()),
+                Stream("textureScale", "vector2_array", 0, mesh.FaceScales.Select(sc => new Vector2(sc)).ToList()),
                 Stream("textureAxisU", "vector4_array", 0, axisU),
                 Stream("textureAxisV", "vector4_array", 0, axisV),
                 Stream("materialindex", "int_array", 8, mesh.FaceMaterials),
@@ -393,7 +396,7 @@ public static class VmapExporter
         for (int f = 0; f < src.Faces.Count; f++)
         {
             var loop = src.Faces[f].Select(v => remap.TryGetValue(v, out int r) ? r : remap[v] = dst.AddVertex(src.Vertices[v])).ToArray();
-            dst.AddFace(loop, src.Materials[src.FaceMaterials[f]]);
+            dst.AddFace(loop, src.FaceMaterial(f));
         }
         return dst;
     }

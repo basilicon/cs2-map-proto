@@ -8,10 +8,10 @@ uniform float major = 512.0;
 // Meshes whose lowest point (UV2.x, Hammer Z) is at or above this aren't drawn (top view of a lower level).
 uniform float hide_above = 1e9;
 // Surface materials: CS2's colour texture, projected like Hammer's world-aligned default (tex_world_size units
-// per tile = texture width * texture scale).
+// per tile = texture size * texture scale, on each axis).
 uniform bool use_texture = false;
 uniform sampler2D albedo_texture : source_color, filter_linear_mipmap, repeat_enable;
-uniform float tex_world_size = 256.0;
+uniform vec2 tex_world_size = vec2(256.0);
 
 varying vec3 world_pos;
 varying vec3 world_nrm;

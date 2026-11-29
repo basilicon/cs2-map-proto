@@ -66,6 +66,9 @@ public sealed class PathShape
     /// <summary>Material of the walls along this path; null = the build's wall material.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string WallMaterial { get; set; }
+    /// <summary>Texture scale of WallMaterial; null = Hammer's default (0.25).</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public float? WallTextureScale { get; set; }
 
     public bool AnyProfile => WidthCurve.Enabled || ElevationCurve.Enabled || WallCurve.Enabled;
 
@@ -152,9 +155,14 @@ public sealed class RegionShape
     /// <summary>Surface regions only: the Hammer material path, e.g. "materials/de_dust/....vmat".</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string Material { get; set; }
+    /// <summary>Texture scale of Material (Hammer units per texel); null = Hammer's default (0.25).</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public float? TextureScale { get; set; }
     /// <summary>Floor regions only: material of the walls along its edges; null = the build's wall material.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string WallMaterial { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public float? WallTextureScale { get; set; }
 }
 
 public enum BombSite { None, A, B }
@@ -228,6 +236,11 @@ public sealed class BuildSettings
     public string WallMaterial { get; set; } = "materials/dev/dev_measuregeneric01.vmat";
     public string ObstacleMaterial { get; set; } = "materials/dev/dev_measuregeneric01.vmat";
     public string CeilingMaterial { get; set; } = "materials/dev/dev_measuregeneric01.vmat";
+    /// <summary>Texture scales of the materials above (Hammer units per texel; 0.25 is Hammer's default).</summary>
+    public float FloorTextureScale { get; set; } = 0.25f;
+    public float WallTextureScale { get; set; } = 0.25f;
+    public float ObstacleTextureScale { get; set; } = 0.25f;
+    public float CeilingTextureScale { get; set; } = 0.25f;
 }
 
 public sealed class ExportSettings
