@@ -1218,6 +1218,7 @@ public partial class EditorRoot : Node3D
                 target.Material = m;
                 AfterEdit();
             }
+            else RefreshSelectionUi();
             Ui.SetStatus($"Surface material: {m}");
         });
     }
@@ -1265,6 +1266,7 @@ public partial class EditorRoot : Node3D
         CurrentTool = t;
         Ui.SetTool(t);
         Ui.SetSurfaceMode(t == Tool.Surface, SurfaceClipMode);
+        RefreshSelectionUi(); // with nothing selected the inspector shows this tool's settings
         Ui.SetStatus(t switch
         {
             Tool.Select => "Select: drag points (Shift = vertical, Ctrl = unweld), click a line to select the whole shape, Ctrl+click a line inserts a point, right-click deletes, C curves, B branches.",
@@ -1449,13 +1451,43 @@ public partial class EditorRoot : Node3D
                     break;
                 }
                 default:
-                    Ui.SetSelectionHeader(null, "Nothing selected", "Click a point to edit it, or a line to pick the whole shape.");
-                    Ui.PropsSection.Title = "New shapes";
-                    Ui.WidthRow.Visible = true; Ui.WidthLabel.Text = "Path width";
-                    Ui.YawRow.Visible = true; Ui.YawLabel.Text = "Spawn yaw";
-                    Ui.PropModelRow.Visible = true; Ui.PropModelLabel.Text = "Prop"; Ui.SetPropModel(_propModel);
+                    // Nothing selected: the active tool's settings for what it places next (none for the Select
+                    // tool, whose inspector is the map's own settings below).
+                    switch (CurrentTool)
+                    {
+                        case Tool.Select:
+                            Ui.SetSelectionHeader(null, "Nothing selected", "Map settings. Click a point to edit it, or a line to pick the whole shape.");
+                            break;
+                        case Tool.Path:
+                            Ui.WidthRow.Visible = true; Ui.WidthLabel.Text = "Width";
+                            break;
+                        case Tool.SpawnT or Tool.SpawnCT:
+                            Ui.YawRow.Visible = true;
+                            break;
+                        case Tool.Prop:
+                            Ui.PropModelRow.Visible = true; Ui.PropModelLabel.Text = "Model"; Ui.SetPropModel(_propModel);
+                            break;
+                        case Tool.Surface:
+                            Ui.MaterialRow.Visible = true; Ui.SetMaterial(_surfaceMaterial);
+                            break;
+                    }
+                    if (CurrentTool != Tool.Select)
+                    {
+                        string name = CurrentTool switch { Tool.SpawnT => "T spawn", Tool.SpawnCT => "CT spawn", var t => t.ToString() };
+                        Ui.SetSelectionHeader(CurrentTool, $"{name} tool", "Nothing selected. Settings for the next one placed:");
+                        Ui.PropsSection.Title = $"New {name.ToLowerInvariant()}";
+                    }
                     break;
             }
+            // Sections: the selection's (or the tool's) properties; the map-wide settings only with nothing selected
+            // and the Select tool; walls also for a selected path (its own walls only). Drawing (working elevation,
+            // grid) applies to placing and dragging alike, so it stays.
+            bool mapSettings = Selected.IsNone && CurrentTool == Tool.Select;
+            Ui.PropsSection.Visible = !Selected.IsNone || Ui.WidthRow.Visible || Ui.YawRow.Visible || Ui.PropModelRow.Visible || Ui.MaterialRow.Visible;
+            Ui.WallsSection.Visible = mapSettings || Ui.WallsRow.Visible;
+            Ui.WallsSection.Title = Ui.WallsRow.Visible ? "Path walls" : "Walls";
+            Ui.PerimeterWalls.Visible = Ui.MapWallRow.Visible = mapSettings;
+            Ui.BuildSection.Visible = Ui.ExportSection.Visible = mapSettings;
         });
         Ui.SetPathWallsEnabled(Doc.Build.PerimeterWalls);
         RefreshProfileUi();

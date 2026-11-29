@@ -70,7 +70,7 @@ script = ExtResource("4_x")
 
 [node name="UI" type="CanvasLayer" parent="."]
 
-[node name="Root" type="Control" parent="UI" node_paths=PackedStringArray("DocName", "DirtyChip", "UndoButton", "RedoButton", "TopViewButton", "FreeViewButton", "FileMenu", "ToolsMenu", "ExportButton", "SelectTool", "PathTool", "FloorTool", "ObstacleTool", "PitTool", "CeilingTool", "SurfaceTool", "PropTool", "SpawnTTool", "SpawnCTTool", "ToolInfo", "SurfaceModeBar", "SurfacePaint", "SurfaceClip", "WarningButton", "WarningsPopover", "WarningsClose", "Warnings", "ProfilePanel", "ProfileKind", "ProfileEnabled", "ProfileReset", "ProfileEditor", "SelectionIcon", "SelectionLabel", "SelectionSub", "PropsSection", "KindRow", "RegionKind", "BombSiteRow", "BombSite", "MaterialRow", "MaterialPick", "PropModelRow", "PropModelLabel", "PropModelPick", "ZRow", "ZLabel", "PointZ", "HeightRow", "HeightLabel", "RegionHeight", "WidthRow", "WidthLabel", "PathWidth", "CornerRow", "CornerSharp", "CornerBevel", "CornerRound", "CornerSmooth", "EndpointRow", "EndpointDepth", "WallsRow", "WallLeftOn", "WallLeftHeight", "WallRightOn", "WallRightHeight", "WallProfile", "PathCeilingOn", "PathCeilingHeight", "WallsSection", "YawRow", "YawLabel", "SpawnYaw", "ScaleRow", "PropScale", "WorkElevation", "GridSize", "PerimeterWalls", "WallHeight", "FloorThickness", "FloorMaterialPick", "WallMaterialPick", "ObstacleMaterialPick", "CeilingMaterialPick", "VmapPath", "BrowseVmap", "ConvertBinary", "CompileAfter", "Status", "LastExport", "CursorLabel", "OpenDialog", "SaveDialog", "ExportDialog", "MaterialBrowser", "PropBrowser")]
+[node name="Root" type="Control" parent="UI" node_paths=PackedStringArray("DocName", "DirtyChip", "UndoButton", "RedoButton", "TopViewButton", "FreeViewButton", "FileMenu", "ToolsMenu", "ExportButton", "SelectTool", "PathTool", "FloorTool", "ObstacleTool", "PitTool", "CeilingTool", "SurfaceTool", "PropTool", "SpawnTTool", "SpawnCTTool", "ToolInfo", "SurfaceModeBar", "SurfacePaint", "SurfaceClip", "WarningButton", "WarningsPopover", "WarningsClose", "Warnings", "ProfilePanel", "ProfileKind", "ProfileEnabled", "ProfileReset", "ProfileEditor", "SelectionIcon", "SelectionLabel", "SelectionSub", "PropsSection", "KindRow", "RegionKind", "BombSiteRow", "BombSite", "MaterialRow", "MaterialPick", "PropModelRow", "PropModelLabel", "PropModelPick", "ZRow", "ZLabel", "PointZ", "HeightRow", "HeightLabel", "RegionHeight", "WidthRow", "WidthLabel", "PathWidth", "CornerRow", "CornerSharp", "CornerBevel", "CornerRound", "CornerSmooth", "EndpointRow", "EndpointDepth", "WallsRow", "WallLeftOn", "WallLeftHeight", "WallRightOn", "WallRightHeight", "WallProfile", "PathCeilingOn", "PathCeilingHeight", "WallsSection", "YawRow", "YawLabel", "SpawnYaw", "ScaleRow", "PropScale", "WorkElevation", "GridSize", "PerimeterWalls", "WallHeight", "FloorThickness", "FloorMaterialPick", "WallMaterialPick", "ObstacleMaterialPick", "CeilingMaterialPick", "VmapPath", "BrowseVmap", "ConvertBinary", "CompileAfter", "Status", "LastExport", "CursorLabel", "OpenDialog", "SaveDialog", "ExportDialog", "MaterialBrowser", "PropBrowser", "DrawSection", "BuildSection", "ExportSection", "MapWallRow")]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -175,6 +175,10 @@ SaveDialog = NodePath("%SaveDialog")
 ExportDialog = NodePath("%ExportDialog")
 MaterialBrowser = NodePath("%MaterialBrowser")
 PropBrowser = NodePath("%PropBrowser")
+DrawSection = NodePath("%DrawSection")
+BuildSection = NodePath("%BuildSection")
+ExportSection = NodePath("%ExportSection")
+MapWallRow = NodePath("%WallRow")
 
 [node name="Layout" type="VBoxContainer" parent="UI/Root"]
 mouse_filter = 2
@@ -1179,6 +1183,7 @@ text = "Build walls"
 tooltip_text = "Walls around every walkable area. Off = no walls anywhere."
 
 [node name="WallRow" type="HBoxContainer" parent="UI/Root/Layout/Body/Inspector/Scroll/VBox/WallsSection/Rows"]
+unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = 10
 
@@ -1203,9 +1208,6 @@ tooltip_text = "Wall height above the floor, for floors and every path side with
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = 6
-
-[node name="Sep" type="HSeparator" parent="UI/Root/Layout/Body/Inspector/Scroll/VBox/WallsSection/Rows/WallsRow"]
-layout_mode = 2
 
 [node name="Label" type="Label" parent="UI/Root/Layout/Body/Inspector/Scroll/VBox/WallsSection/Rows/WallsRow"]
 layout_mode = 2
@@ -1294,6 +1296,7 @@ tooltip_text = "Open the wall height curve, which scales both sides along the pa
 text = "Height along path…"
 
 [node name="DrawSection" type="FoldableContainer" parent="UI/Root/Layout/Body/Inspector/Scroll/VBox"]
+unique_name_in_owner = true
 layout_mode = 2
 focus_mode = 0
 folded = false
@@ -1344,6 +1347,7 @@ suffix = "u"
 tooltip_text = "Snap size. Hold Alt to place off-grid."
 
 [node name="BuildSection" type="FoldableContainer" parent="UI/Root/Layout/Body/Inspector/Scroll/VBox"]
+unique_name_in_owner = true
 layout_mode = 2
 focus_mode = 0
 folded = false
@@ -1462,6 +1466,7 @@ clip_text = true
 alignment = 0
 
 [node name="ExportSection" type="FoldableContainer" parent="UI/Root/Layout/Body/Inspector/Scroll/VBox"]
+unique_name_in_owner = true
 layout_mode = 2
 focus_mode = 0
 folded = true

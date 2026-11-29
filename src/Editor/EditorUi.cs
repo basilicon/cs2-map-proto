@@ -94,6 +94,14 @@ public partial class EditorUi : Control
     [Export] public Label YawLabel { get; set; }
     [Export] public SpinBox SpawnYaw { get; set; }
 
+    [ExportGroup("Inspector: sections")]
+    /// <summary>Map-wide sections, shown only when nothing is selected and the Select tool is active (Walls holds
+    /// both the map's wall settings, MapWallRow and PerimeterWalls, and the selected path's WallsRow).</summary>
+    [Export] public FoldableContainer DrawSection { get; set; }
+    [Export] public FoldableContainer BuildSection { get; set; }
+    [Export] public FoldableContainer ExportSection { get; set; }
+    [Export] public Control MapWallRow { get; set; }
+
     [ExportGroup("Inspector: drawing")]
     [Export] public SpinBox WorkElevation { get; set; }
     [Export] public SpinBox GridSize { get; set; }

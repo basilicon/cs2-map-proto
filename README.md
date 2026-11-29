@@ -95,7 +95,7 @@ barrels, cars, doors, foliage, each map's set pieces...; weapons, characters and
 - With the Select tool, **click a prop's model** to select it (its box is outlined), drag to move it (Shift+drag or
   PgUp/PgDn for height), **R** / **Shift+R** to rotate it, **Ctrl+D** to duplicate it, Del to delete it. The inspector
   has its **Model** (click to swap it for another), Z, Yaw and Scale.
-- With nothing selected, the inspector's **Prop** field shows (and changes) the model the Prop tool places.
+- With the Prop tool active and nothing selected, the inspector's **Model** field shows (and changes) the model it places.
 
 The viewport shows each model's highest level of detail with its colour textures. The export writes a `prop_static`
 per prop (`model`, yaw as `angles`, scale as the transform's `scales`), and a compile bakes them into the map like
@@ -119,7 +119,9 @@ checkbox toggles it and Reset flattens it. Curves are saved in the layout file.
 
 - **Top bar**: file name (with an *unsaved* marker), undo/redo, Top/Free camera switch, the File menu (new, open, save, save as) and **Export .vmap**.
 - **Tool rail** (left): the ten tools, coloured like their shapes in the viewport, with their hotkeys.
-- **Inspector** (right): a card naming the selection, then only the properties that apply to it; Drawing, Build and Export sections fold away.
+- **Inspector** (right): a card naming the selection, then only the properties that apply to it. With nothing selected it shows the
+  active tool's settings for what it places next (path width, spawn yaw, prop model, surface material); the map's own
+  settings (Walls, Build, Export) only with the Select tool. Drawing (working elevation, grid) always shows. Sections fold away.
 - **Viewport chips**: current tool, working elevation and grid (top left); build warnings (top right, click for the list; hidden when there are none).
 - **Status bar**: hints and results, last export time, cursor position (and Δz while dragging vertically).
 
