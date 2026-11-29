@@ -24,6 +24,8 @@
 [ext_resource type="Texture2D" path="res://ui/icons/warning.svg" id="21_x"]
 [ext_resource type="Texture2D" path="res://ui/icons/close.svg" id="22_x"]
 [ext_resource type="Texture2D" path="res://ui/icons/ceiling.svg" id="24_x"]
+[ext_resource type="Texture2D" path="res://ui/icons/surface.svg" id="25_x"]
+[ext_resource type="Script" path="res://src/Editor/MaterialBrowser.cs" id="26_x"]
 
 [sub_resource type="Environment" id="Env"]
 background_mode = 1
@@ -66,7 +68,7 @@ script = ExtResource("4_x")
 
 [node name="UI" type="CanvasLayer" parent="."]
 
-[node name="Root" type="Control" parent="UI" node_paths=PackedStringArray("DocName", "DirtyChip", "UndoButton", "RedoButton", "TopViewButton", "FreeViewButton", "FileMenu", "ToolsMenu", "ExportButton", "SelectTool", "PathTool", "FloorTool", "ObstacleTool", "PitTool", "CeilingTool", "SpawnTTool", "SpawnCTTool", "ToolInfo", "WarningButton", "WarningsPopover", "WarningsClose", "Warnings", "ProfilePanel", "ProfileKind", "ProfileEnabled", "ProfileReset", "ProfileEditor", "SelectionIcon", "SelectionLabel", "SelectionSub", "PropsSection", "KindRow", "RegionKind", "BombSiteRow", "BombSite", "ZRow", "ZLabel", "PointZ", "HeightRow", "HeightLabel", "RegionHeight", "WidthRow", "WidthLabel", "PathWidth", "CornerRow", "CornerSharp", "CornerBevel", "CornerRound", "CornerSmooth", "EndpointRow", "EndpointDepth", "WallsRow", "WallLeftOn", "WallLeftHeight", "WallRightOn", "WallRightHeight", "WallProfile", "PathCeilingOn", "PathCeilingHeight", "WallsSection", "YawRow", "YawLabel", "SpawnYaw", "WorkElevation", "GridSize", "PerimeterWalls", "WallHeight", "FloorThickness", "VmapPath", "BrowseVmap", "ConvertBinary", "CompileAfter", "Status", "LastExport", "CursorLabel", "OpenDialog", "SaveDialog", "ExportDialog")]
+[node name="Root" type="Control" parent="UI" node_paths=PackedStringArray("DocName", "DirtyChip", "UndoButton", "RedoButton", "TopViewButton", "FreeViewButton", "FileMenu", "ToolsMenu", "ExportButton", "SelectTool", "PathTool", "FloorTool", "ObstacleTool", "PitTool", "CeilingTool", "SurfaceTool", "SpawnTTool", "SpawnCTTool", "ToolInfo", "WarningButton", "WarningsPopover", "WarningsClose", "Warnings", "ProfilePanel", "ProfileKind", "ProfileEnabled", "ProfileReset", "ProfileEditor", "SelectionIcon", "SelectionLabel", "SelectionSub", "PropsSection", "KindRow", "RegionKind", "BombSiteRow", "BombSite", "MaterialRow", "MaterialPick", "ZRow", "ZLabel", "PointZ", "HeightRow", "HeightLabel", "RegionHeight", "WidthRow", "WidthLabel", "PathWidth", "CornerRow", "CornerSharp", "CornerBevel", "CornerRound", "CornerSmooth", "EndpointRow", "EndpointDepth", "WallsRow", "WallLeftOn", "WallLeftHeight", "WallRightOn", "WallRightHeight", "WallProfile", "PathCeilingOn", "PathCeilingHeight", "WallsSection", "YawRow", "YawLabel", "SpawnYaw", "WorkElevation", "GridSize", "PerimeterWalls", "WallHeight", "FloorThickness", "VmapPath", "BrowseVmap", "ConvertBinary", "CompileAfter", "Status", "LastExport", "CursorLabel", "OpenDialog", "SaveDialog", "ExportDialog", "MaterialBrowser")]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -90,6 +92,7 @@ FloorTool = NodePath("%FloorTool")
 ObstacleTool = NodePath("%ObstacleTool")
 PitTool = NodePath("%PitTool")
 CeilingTool = NodePath("%CeilingTool")
+SurfaceTool = NodePath("%SurfaceTool")
 SpawnTTool = NodePath("%SpawnTTool")
 SpawnCTTool = NodePath("%SpawnCTTool")
 ToolInfo = NodePath("%ToolInfo")
@@ -110,6 +113,8 @@ KindRow = NodePath("%KindRow")
 RegionKind = NodePath("%RegionKind")
 BombSiteRow = NodePath("%BombSiteRow")
 BombSite = NodePath("%BombSite")
+MaterialRow = NodePath("%MaterialRow")
+MaterialPick = NodePath("%MaterialPick")
 ZRow = NodePath("%ZRow")
 ZLabel = NodePath("%ZLabel")
 PointZ = NodePath("%PointZ")
@@ -153,6 +158,7 @@ CursorLabel = NodePath("%CursorLabel")
 OpenDialog = NodePath("%OpenDialog")
 SaveDialog = NodePath("%SaveDialog")
 ExportDialog = NodePath("%ExportDialog")
+MaterialBrowser = NodePath("%MaterialBrowser")
 
 [node name="Layout" type="VBoxContainer" parent="UI/Root"]
 mouse_filter = 2
@@ -485,6 +491,40 @@ theme_type_variation = &"KeyHint"
 text = "6"
 horizontal_alignment = 2
 
+[node name="SurfaceTool" type="Button" parent="UI/Root/Layout/Body/Rail/VBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(40, 40)
+layout_mode = 2
+focus_mode = 0
+tooltip_text = "Surface (9): paint a CS2 material on the floors inside an outline. Double-click a floor to paint all of it."
+theme_type_variation = &"RailButton"
+toggle_mode = true
+icon = ExtResource("25_x")
+icon_alignment = 1
+theme_override_colors/icon_normal_color = Color(0.85, 0.9, 0.35, 1.0)
+theme_override_colors/icon_hover_color = Color(0.85, 0.9, 0.35, 1.0)
+theme_override_colors/icon_pressed_color = Color(0.85, 0.9, 0.35, 1.0)
+theme_override_colors/icon_hover_pressed_color = Color(0.85, 0.9, 0.35, 1.0)
+theme_override_colors/icon_focus_color = Color(0.85, 0.9, 0.35, 1.0)
+
+[node name="Key" type="Label" parent="UI/Root/Layout/Body/Rail/VBox/SurfaceTool"]
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -11.0
+offset_top = -15.0
+offset_right = -3.0
+offset_bottom = -1.0
+grow_horizontal = 0
+grow_vertical = 0
+mouse_filter = 2
+theme_type_variation = &"KeyHint"
+text = "9"
+horizontal_alignment = 2
+
 [node name="Sep" type="HSeparator" parent="UI/Root/Layout/Body/Rail/VBox"]
 layout_mode = 2
 
@@ -797,6 +837,30 @@ unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 focus_mode = 0
+
+[node name="MaterialRow" type="HBoxContainer" parent="UI/Root/Layout/Body/Inspector/Scroll/VBox/PropsSection/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Label" type="Label" parent="UI/Root/Layout/Body/Inspector/Scroll/VBox/PropsSection/Rows/MaterialRow"]
+custom_minimum_size = Vector2(96, 0)
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+text = "Material"
+
+[node name="MaterialPick" type="Button" parent="UI/Root/Layout/Body/Inspector/Scroll/VBox/PropsSection/Rows/MaterialRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+tooltip_text = "Choose a CS2 material for this surface."
+text = "Choose..."
+text_overrun_behavior = 3
+clip_text = true
+alignment = 0
+expand_icon = false
 
 [node name="ZRow" type="HBoxContainer" parent="UI/Root/Layout/Body/Inspector/Scroll/VBox/PropsSection/Rows"]
 unique_name_in_owner = true
@@ -1277,3 +1341,84 @@ file_mode = 4
 access = 2
 filters = PackedStringArray("*.vmap ; Hammer map")
 use_native_dialog = true
+
+[node name="MaterialBrowser" type="Window" parent="UI/Root" node_paths=PackedStringArray("Search", "Folder", "List", "Info", "UseButton", "CancelButton")]
+unique_name_in_owner = true
+title = "CS2 materials"
+initial_position = 2
+size = Vector2i(860, 640)
+visible = false
+transient = true
+exclusive = true
+min_size = Vector2i(480, 360)
+script = ExtResource("26_x")
+Search = NodePath("Panel/Margin/VBox/Top/Search")
+Folder = NodePath("Panel/Margin/VBox/Top/Folder")
+List = NodePath("Panel/Margin/VBox/List")
+Info = NodePath("Panel/Margin/VBox/Bottom/Info")
+UseButton = NodePath("Panel/Margin/VBox/Bottom/Use")
+CancelButton = NodePath("Panel/Margin/VBox/Bottom/Cancel")
+
+[node name="Panel" type="PanelContainer" parent="UI/Root/MaterialBrowser"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_type_variation = &"InspectorPanel"
+
+[node name="Margin" type="MarginContainer" parent="UI/Root/MaterialBrowser/Panel"]
+layout_mode = 2
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 12
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 12
+
+[node name="VBox" type="VBoxContainer" parent="UI/Root/MaterialBrowser/Panel/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Top" type="HBoxContainer" parent="UI/Root/MaterialBrowser/Panel/Margin/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Search" type="LineEdit" parent="UI/Root/MaterialBrowser/Panel/Margin/VBox/Top"]
+layout_mode = 2
+size_flags_horizontal = 3
+placeholder_text = "Search, e.g. \"dust floor\" or \"concrete\""
+clear_button_enabled = true
+
+[node name="Folder" type="OptionButton" parent="UI/Root/MaterialBrowser/Panel/Margin/VBox/Top"]
+custom_minimum_size = Vector2(200, 0)
+layout_mode = 2
+focus_mode = 0
+
+[node name="List" type="ItemList" parent="UI/Root/MaterialBrowser/Panel/Margin/VBox"]
+layout_mode = 2
+size_flags_vertical = 3
+max_columns = 0
+same_column_width = true
+fixed_column_width = 112
+icon_mode = 0
+fixed_icon_size = Vector2i(96, 96)
+max_text_lines = 2
+text_overrun_behavior = 3
+
+[node name="Bottom" type="HBoxContainer" parent="UI/Root/MaterialBrowser/Panel/Margin/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Info" type="Label" parent="UI/Root/MaterialBrowser/Panel/Margin/VBox/Bottom"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"MutedLabel"
+text_overrun_behavior = 3
+
+[node name="Cancel" type="Button" parent="UI/Root/MaterialBrowser/Panel/Margin/VBox/Bottom"]
+layout_mode = 2
+text = "Cancel"
+
+[node name="Use" type="Button" parent="UI/Root/MaterialBrowser/Panel/Margin/VBox/Bottom"]
+layout_mode = 2
+theme_type_variation = &"PrimaryButton"
+text = "Use material"

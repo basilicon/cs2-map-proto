@@ -16,6 +16,8 @@ public partial class PreviewRenderer : Node3D
     public const uint PreviewLayer = 1, OverlayLayer = 1 << 1, SemanticLayer = 1 << 18, DepthLayer = 1 << 19;
 
     readonly Dictionary<MeshKind, ShaderMaterial> _materials = new();
+    /// <summary>Surface materials (CS2 materials painted on floors), textured once MaterialPreviews loads them.</summary>
+    readonly Dictionary<string, ShaderMaterial> _surfaceMaterials = new(System.StringComparer.OrdinalIgnoreCase);
     readonly Dictionary<MeshKind, ShaderMaterial> _semanticMaterials = new();
     MeshInstance3D _instance, _semantic, _depth;
     ShaderMaterial _depthMaterial;
@@ -46,6 +48,7 @@ public partial class PreviewRenderer : Node3D
             if (value == _hideAbove) return;
             _hideAbove = value;
             foreach (var m in _materials.Values) m.SetShaderParameter("hide_above", float.IsInfinity(value) ? 1e9f : value);
+            foreach (var m in _surfaceMaterials.Values) m.SetShaderParameter("hide_above", float.IsInfinity(value) ? 1e9f : value);
         }
     }
 
@@ -118,15 +121,32 @@ public partial class PreviewRenderer : Node3D
         return m;
     }
 
+    Material SurfaceMaterialFor(string material)
+    {
+        if (_surfaceMaterials.TryGetValue(material, out var m)) return m;
+        m = new ShaderMaterial { Shader = PreviewShader };
+        m.SetShaderParameter("base_color", MaterialPreviews.FallbackColor(material));
+        m.SetShaderParameter("hide_above", float.IsInfinity(_hideAbove) ? 1e9f : _hideAbove);
+        _surfaceMaterials[material] = m;
+        MaterialPreviews.Instance?.Request(material, MaterialPreviews.PreviewSize, r =>
+        {
+            if (r.Texture == null) return;
+            m.SetShaderParameter("albedo_texture", r.Texture);
+            m.SetShaderParameter("tex_world_size", r.FullWidth * Export.VmapExporter.TextureScale);
+            m.SetShaderParameter("use_texture", true);
+        });
+        return m;
+    }
+
     public void Show(BuiltMap map)
     {
         var mesh = new ArrayMesh();      // everything (capture copies)
         var preview = new ArrayMesh();   // everything but ceilings
         var ceilings = new ArrayMesh();
-        var byKind = new Dictionary<MeshKind, (List<Vector3> v, List<Vector3> n, List<Vector2> b)>();
+        // Faces by kind, and by material where a Surface region painted them.
+        var byKind = new Dictionary<(MeshKind kind, string surface), (List<Vector3> v, List<Vector3> n, List<Vector2> b)>();
         foreach (var bm in map.Meshes)
         {
-            if (!byKind.TryGetValue(bm.Kind, out var lists)) byKind[bm.Kind] = lists = (new(), new(), new());
             var pm = bm.Mesh;
             // Every vertex carries its mesh's lowest height (UV2.x), so the shader can hide whole meshes by level.
             float baseZ = float.MaxValue;
@@ -134,6 +154,9 @@ public partial class PreviewRenderer : Node3D
             var b = new Vector2(baseZ, 0);
             for (int f = 0; f < pm.Faces.Count; f++)
             {
+                var faceMat = pm.Materials[pm.FaceMaterials[f]];
+                var key = (bm.Kind, map.SurfaceMaterials.Contains(faceMat) ? faceMat : null);
+                if (!byKind.TryGetValue(key, out var lists)) byKind[key] = lists = (new(), new(), new());
                 var loop = pm.Faces[f];
                 var nrm = Space.ToGodot(pm.FaceNormal(f));
                 // Godot treats clockwise triangles as front-facing; our loops are counter-clockwise, so fan in reverse.
@@ -148,7 +171,7 @@ public partial class PreviewRenderer : Node3D
             }
         }
 
-        foreach (var (kind, (v, n, b)) in byKind)
+        foreach (var ((kind, painted), (v, n, b)) in byKind)
         {
             if (v.Count == 0) continue;
             var arrays = new Godot.Collections.Array();
@@ -159,7 +182,7 @@ public partial class PreviewRenderer : Node3D
             foreach (var target in new[] { mesh, kind == MeshKind.Ceiling ? ceilings : preview })
             {
                 target.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays);
-                target.SurfaceSetMaterial(target.GetSurfaceCount() - 1, MaterialFor(kind));
+                target.SurfaceSetMaterial(target.GetSurfaceCount() - 1, painted != null ? SurfaceMaterialFor(painted) : MaterialFor(kind));
             }
         }
         _instance.Mesh = preview;
@@ -168,7 +191,7 @@ public partial class PreviewRenderer : Node3D
         // The capture copies share the mesh; the semantic one swaps each kind's surface for its flat colour.
         _semantic.Mesh = _depth.Mesh = mesh;
         int surface = 0;
-        foreach (var (kind, (v, _, _)) in byKind)
+        foreach (var ((kind, _), (v, _, _)) in byKind)
             if (v.Count > 0) _semantic.SetSurfaceOverrideMaterial(surface++, SemanticMaterialFor(kind));
     }
 }

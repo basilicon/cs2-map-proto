@@ -4,7 +4,7 @@ using Godot;
 
 namespace Cs2MapProto.Editor;
 
-public enum Tool { Select, Path, Floor, Obstacle, Pit, Ceiling, SpawnT, SpawnCT }
+public enum Tool { Select, Path, Floor, Obstacle, Pit, Ceiling, SpawnT, SpawnCT, Surface }
 
 /// <summary>Thin binding layer over the scene's premade controls. Every control is an [Export] so the
 /// layout can be rearranged freely in the Godot editor (the scene binds them by unique name, %Name);
@@ -25,6 +25,7 @@ public partial class EditorUi : Control
     [Export] public FileDialog OpenDialog { get; set; }
     [Export] public FileDialog SaveDialog { get; set; }
     [Export] public FileDialog ExportDialog { get; set; }
+    [Export] public MaterialBrowser MaterialBrowser { get; set; }
 
     [ExportGroup("Tool rail")]
     [Export] public Button SelectTool { get; set; }
@@ -33,6 +34,7 @@ public partial class EditorUi : Control
     [Export] public Button ObstacleTool { get; set; }
     [Export] public Button PitTool { get; set; }
     [Export] public Button CeilingTool { get; set; }
+    [Export] public Button SurfaceTool { get; set; }
     [Export] public Button SpawnTTool { get; set; }
     [Export] public Button SpawnCTTool { get; set; }
 
@@ -53,6 +55,9 @@ public partial class EditorUi : Control
     /// <summary>Area regions only: which bomb site the volume is (none, A, B). Index matches Model.BombSite.</summary>
     [Export] public Control BombSiteRow { get; set; }
     [Export] public OptionButton BombSite { get; set; }
+    /// <summary>Surface regions only: the CS2 material, shown with its thumbnail; pressing opens the browser.</summary>
+    [Export] public Control MaterialRow { get; set; }
+    [Export] public Button MaterialPick { get; set; }
     [Export] public Control ZRow { get; set; }
     [Export] public Label ZLabel { get; set; }
     [Export] public SpinBox PointZ { get; set; }
@@ -119,7 +124,7 @@ public partial class EditorUi : Control
     public event Action<string> OpenChosen, SaveChosen;
     public event Action PropertiesEdited;   // any selection property control changed
     public event Action SettingsEdited;     // build/export/grid controls changed
-    public event Action WallProfileRequested;
+    public event Action WallProfileRequested, MaterialPickRequested;
     public event Action ProfileKindChanged, ProfileResetRequested, ProfileEditStarted, ProfileChanged;
     public event Action<bool> ProfileEnabledToggled;
 
@@ -145,6 +150,7 @@ public partial class EditorUi : Control
         BindTool(ObstacleTool, Tool.Obstacle);
         BindTool(PitTool, Tool.Pit);
         BindTool(CeilingTool, Tool.Ceiling);
+        BindTool(SurfaceTool, Tool.Surface);
         BindTool(SpawnTTool, Tool.SpawnT);
         BindTool(SpawnCTTool, Tool.SpawnCT);
 
@@ -212,6 +218,7 @@ public partial class EditorUi : Control
             RegionKind.AddItem("Pit", 2);
             RegionKind.AddItem("Ceiling", 3);
             RegionKind.AddItem("Area (builds nothing)", 4);
+            RegionKind.AddItem("Surface (paints floors)", 5);
         }
         if (BombSite != null && BombSite.ItemCount == 0)
         {
@@ -226,6 +233,7 @@ public partial class EditorUi : Control
         WallRightOn.Toggled += _ => { if (!_silent) PropertiesEdited?.Invoke(); };
         PathCeilingOn.Toggled += _ => { if (!_silent) PropertiesEdited?.Invoke(); };
         WallProfile.Pressed += () => WallProfileRequested?.Invoke();
+        MaterialPick.Pressed += () => MaterialPickRequested?.Invoke();
         RegionKind.ItemSelected += _ => { if (!_silent) PropertiesEdited?.Invoke(); };
         BombSite.ItemSelected += _ => { if (!_silent) PropertiesEdited?.Invoke(); };
 
@@ -294,7 +302,7 @@ public partial class EditorUi : Control
     Button ToolButton(Tool t) => t switch
     {
         Tool.Select => SelectTool, Tool.Path => PathTool, Tool.Floor => FloorTool, Tool.Obstacle => ObstacleTool,
-        Tool.Pit => PitTool, Tool.Ceiling => CeilingTool, Tool.SpawnT => SpawnTTool, _ => SpawnCTTool,
+        Tool.Pit => PitTool, Tool.Ceiling => CeilingTool, Tool.Surface => SurfaceTool, Tool.SpawnT => SpawnTTool, _ => SpawnCTTool,
     };
 
     /// <summary>SetPressedNoSignal doesn't release the rest of a ButtonGroup, so release them here.</summary>
@@ -369,6 +377,26 @@ public partial class EditorUi : Control
         WallRightHeight.Editable = walls && WallRightOn.ButtonPressed;
         PathCeilingHeight.Editable = PathCeilingOn.ButtonPressed;
         WallHeight.Editable = walls;
+    }
+
+    string _materialShown;
+
+    /// <summary>Material row: the material's name and thumbnail (once loaded), or a prompt to choose one.</summary>
+    public void SetMaterial(string material)
+    {
+        MaterialPick.TooltipText = string.IsNullOrEmpty(material) ? "Choose a CS2 material for this surface." : material + "\nClick to choose another.";
+        if (material == _materialShown) return;
+        _materialShown = material;
+        MaterialPick.Text = string.IsNullOrEmpty(material) ? "Choose material..." : MaterialPreviews.ShortName(material);
+        MaterialPick.Icon = null;
+        if (string.IsNullOrEmpty(material)) return;
+        MaterialPreviews.Instance?.Request(material, MaterialPreviews.ThumbSize, r =>
+        {
+            if (material != _materialShown || r.Texture == null) return;
+            var img = r.Texture.GetImage();
+            img.Resize(32, 32, Image.Interpolation.Bilinear);
+            MaterialPick.Icon = ImageTexture.CreateFromImage(img);
+        });
     }
 
     /// <summary>Selected corner option (0 Sharp, 1 Bevel, 2 Round, 3 Smooth), or -1 when none / mixed.</summary>

@@ -130,6 +130,9 @@ public enum RegionKind
     /// <summary>Builds nothing: marks the space from Elevation up by Height, e.g. for plugins to attach meaning to
     /// ("subway", "market") or as a planning note.</summary>
     Area,
+    /// <summary>Paints the floors it covers with Material: the tops of flat floors and ramps from Elevation up to
+    /// Elevation + Height. Builds no geometry of its own; the floors are split along its outline.</summary>
+    Surface,
 }
 
 /// <summary>A closed flat polygon at one elevation. Points' Z is ignored; Elevation applies to all.</summary>
@@ -143,6 +146,9 @@ public sealed class RegionShape
     /// <summary>Area regions only: exports the volume as a func_bomb_target trigger for that site.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public BombSite BombSite { get; set; }
+    /// <summary>Surface regions only: the Hammer material path, e.g. "materials/de_dust/....vmat".</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string Material { get; set; }
 }
 
 public enum BombSite { None, A, B }

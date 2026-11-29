@@ -20,6 +20,7 @@ public partial class OverlayRenderer : Node3D
     static readonly Color CeilingColor = new(0.7f, 0.62f, 0.95f);
     static readonly Color AreaColor = new(0.35f, 0.85f, 0.95f);
     static readonly Color BombSiteColor = new(1f, 0.45f, 0.2f);
+    static readonly Color SurfaceColor = new(0.85f, 0.9f, 0.35f);
     static readonly Color SelectedColor = new(1f, 1f, 0.2f);
     static readonly Color HoverColor = new(1f, 1f, 1f);
     static readonly Color DraftColor = new(1f, 0.95f, 0.4f);
@@ -64,7 +65,7 @@ public partial class OverlayRenderer : Node3D
 
     static Color RegionColor(RegionKind k) => k switch
     {
-        RegionKind.Floor => FloorColor, RegionKind.Obstacle => ObstacleColor, RegionKind.Ceiling => CeilingColor, RegionKind.Area => AreaColor, _ => PitColor,
+        RegionKind.Floor => FloorColor, RegionKind.Obstacle => ObstacleColor, RegionKind.Ceiling => CeilingColor, RegionKind.Area => AreaColor, RegionKind.Surface => SurfaceColor, _ => PitColor,
     };
 
     public void Draw(EditorRoot ed)

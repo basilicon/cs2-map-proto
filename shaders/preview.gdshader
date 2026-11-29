@@ -7,6 +7,11 @@ uniform float minor = 64.0;
 uniform float major = 512.0;
 // Meshes whose lowest point (UV2.x, Hammer Z) is at or above this aren't drawn (top view of a lower level).
 uniform float hide_above = 1e9;
+// Surface materials: CS2's colour texture, projected like Hammer's world-aligned default (tex_world_size units
+// per tile = texture width * texture scale).
+uniform bool use_texture = false;
+uniform sampler2D albedo_texture : source_color, filter_linear_mipmap, repeat_enable;
+uniform float tex_world_size = 256.0;
 
 varying vec3 world_pos;
 varying vec3 world_nrm;
@@ -31,6 +36,11 @@ void fragment() {
 	float l = max(grid_line(uv, minor) * 0.35, grid_line(uv, major) * 0.8);
 	// Slightly darken steep faces so walls read differently from floors in the top view.
 	vec3 col = base_color * mix(0.8, 1.0, n.y);
+	if (use_texture) {
+		// Godot (x, z) = Hammer (x, -y): the same axes Hammer projects floors on.
+		col = texture(albedo_texture, uv / tex_world_size).rgb * mix(0.8, 1.0, n.y);
+		l *= 0.4; // keep the grid readable without hiding the texture
+	}
 	ALBEDO = mix(col, col * 0.45, l);
 	ROUGHNESS = 0.95;
 }

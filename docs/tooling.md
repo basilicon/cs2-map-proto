@@ -54,6 +54,11 @@ These save the editor's own window, for checking how the viewport and UI look:
 | `--select-path N` | Select path N (0-based) first, which shows its curve handles and the path profile panel. |
 | `--profile K` | With `--select-path`, show profile curve K (0 width, 1 elevation, 2 wall height). |
 | `--curve-demo` | Turn every interior path point into a smooth (Bezier) point first. |
+| `--select-region N` | Select region N (0-based) first, e.g. to see a surface's material in the inspector. |
+| `--fill x y` | Run the Surface tool's fill on the floor at Hammer (x, y) first. |
+| `--material-browser <search>` | Open the CS2 material browser with that search. |
+
+Screenshots wait (up to about 10 seconds) for CS2 textures that are still loading.
 
 ```powershell
 & $godot --path . -- --load maps/test.json --cam 0 -600 200 0 0 0 --screenshot shot.png

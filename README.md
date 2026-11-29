@@ -15,6 +15,7 @@ Open the folder in Godot 4.7.2 mono and press Play (F5). Everything is C#; the o
 | **Pit** | Hole cut from the floor at its elevation. Height = depth of a floor + liner walls below; 0 = bottomless. |
 | **Ceiling** | Roof slab over the floor at its elevation. Height = clearance up to its underside. Warns below 72u (can't stand). |
 | **Area** | Builds nothing; marks a volume from its elevation up by Height. Set **Bomb site** to A or B to export it as a `func_bomb_target` trigger (A is written first, which is how CS2 names the sites). |
+| **Surface** | Builds nothing of its own; paints the floors inside it with a CS2 material (see [Surfaces](#surfaces-cs2-materials)). |
 | **Spawns** | `info_player_terrorist` / `info_player_counterterrorist`. |
 
 Perimeter walls are generated around everything walkable. Each wall takes its height from the floor next to it
@@ -51,6 +52,25 @@ it covers, for example a room or part of a site. Walls under a roof meet it: the
 roof's underside and the roof rests on them, so there's no gap and nothing pokes through. Ceilings show in the free camera only; the top view draws
 just their outlines.
 
+### Surfaces (CS2 materials)
+
+The **Surface** tool (9) puts real CS2 materials on floors, read straight from the game's own paks
+(`game\csgo\pak01_dir.vpk`; any CS2 install Steam knows about, preferring the one the export target is in).
+
+- **Double-click a floor** to paint all of it: the surface takes that floor's outline and height.
+- Or **outline an area** (click points, Enter or click the first point) to paint just the floors inside it. A drawn
+  surface paints from the working elevation up by **Reach up** (64u by default, so a step or a ramp inside it is
+  painted too; 0 = that floor height only).
+- The first surface opens the **material browser**: about 3,000 world materials with thumbnails. Search by words of
+  the path (`dust floor`, `concrete`, `tile`), narrow by folder, double-click or **Use material**. New surfaces use the
+  last material chosen; change a surface's material with the **Material** button in the inspector.
+
+Floors are split exactly along a surface's outline, so each painted part is its own mesh with the material on its
+top face; ramp faces take the material of the surface over their centre. Where surfaces overlap, the one added last
+wins. The viewport shows the material's colour texture at its Hammer scale (texture scale 0.25), and the export writes
+texture coordinates for the real texture size, so Hammer and CS2 tile it the same way. Without a CS2 install the
+browser is empty, but surfaces in a layout file still export.
+
 ### Path profiles
 
 With a path selected, the **Path profile** panel under the viewport edits a curve over the path's length (left = first point,
@@ -68,7 +88,7 @@ checkbox toggles it and Reset flattens it. Curves are saved in the layout file.
 ## Layout
 
 - **Top bar**: file name (with an *unsaved* marker), undo/redo, Top/Free camera switch, the File menu (new, open, save, save as) and **Export .vmap**.
-- **Tool rail** (left): the eight tools, coloured like their shapes in the viewport, with their hotkeys.
+- **Tool rail** (left): the nine tools, coloured like their shapes in the viewport, with their hotkeys.
 - **Inspector** (right): a card naming the selection, then only the properties that apply to it; Drawing, Build and Export sections fold away.
 - **Viewport chips**: current tool, working elevation and grid (top left); build warnings (top right, click for the list; hidden when there are none).
 - **Status bar**: hints and results, last export time, cursor position (and Δz while dragging vertically).
@@ -77,7 +97,8 @@ checkbox toggles it and Reset flattens it. Curves are saved in the layout file.
 
 | Key | Action |
 |---|---|
-| 1-8 | Select, Path, Floor, Obstacle, Pit, Ceiling, T spawn, CT spawn |
+| 1-9 | Select, Path, Floor, Obstacle, Pit, Ceiling, T spawn, CT spawn, Surface |
+| Surface tool: double-click a floor | Paint that whole floor with the current material |
 | Tab | Toggle top-down (ortho) / free fly camera |
 | Middle-drag, Space+drag, WASD | Pan (top-down) / move (free) |
 | Wheel | Zoom (top-down) / move towards the cursor (free) |
@@ -139,6 +160,7 @@ in the layout file.
 
 - `src/Model` – the document (JSON-serialisable).
 - `src/Geometry` – `MapBuilder` turns the document into closed meshes (Clipper2 for 2D booleans, hole bridging + ear clipping, convex face merge).
+- `src/Cs2` – read-only access to CS2's assets: VPK reader, compiled material / texture (`.vmat_c`, `.vtex_c`) decoding, the world material list.
 - `src/Export` – DMX keyvalues2 writer, `.vmap` (CMapRootElement / CMapMesh / half-edge CDmePolygonMesh) exporter, CS2 tool runner.
 - `src/Plugins` – plugin API (`PluginApi.cs`), loader, and `EditorHost` (the editor side of the API).
 - `src/Editor` – Godot nodes: `EditorRoot` (input, tools, undo), `EditorUi` (`[Export]` bindings to the premade controls in `scenes/Main.tscn`, found by unique name), camera, preview, overlay.

@@ -22,9 +22,23 @@ public static class Cs2Tools
         return null;
     }
 
-    /// <summary>content\csgo_addons of a CS2 install that has the Workshop Tools (found via Steam's library list),
-    /// or null. Used as the default folder for the export dialog.</summary>
-    public static string FindAddonsContentDir()
+    /// <summary>CS2 install folders ("...\Counter-Strike Global Offensive"): first the one above hintPath (an export
+    /// target inside it), then those with the Workshop Tools, then the rest Steam knows about.</summary>
+    public static System.Collections.Generic.List<string> FindInstallRoots(string hintPath = null)
+    {
+        var found = SteamLibraries()
+            .Select(lib => Path.Combine(lib, "steamapps", "common", "Counter-Strike Global Offensive"))
+            .Where(Directory.Exists)
+            .OrderBy(r => File.Exists(Path.Combine(r, "game", "bin", "win64", "resourcecompiler.exe")) ? 0 : 1);
+        var roots = new System.Collections.Generic.List<string>();
+        var bin = FindBinDir(hintPath);
+        if (bin != null) roots.Add(Path.GetFullPath(Path.Combine(bin, "..", "..", "..")));
+        foreach (var r in found)
+            if (!roots.Contains(r, StringComparer.OrdinalIgnoreCase)) roots.Add(r);
+        return roots;
+    }
+
+    static System.Collections.Generic.List<string> SteamLibraries()
     {
         var libraries = new System.Collections.Generic.List<string>();
         foreach (var steam in new[] { @"C:\Program Files (x86)\Steam", @"C:\Program Files\Steam" })
@@ -37,16 +51,15 @@ public static class Cs2Tools
                 if (parts.Length >= 3 && parts[0] == "path") libraries.Add(parts[^1].Replace(@"\\", @"\"));
             }
         }
-        string fallback = null;
-        foreach (var lib in libraries)
-        {
-            var root = Path.Combine(lib, "steamapps", "common", "Counter-Strike Global Offensive");
-            var addons = Path.Combine(root, "content", "csgo_addons");
-            if (!Directory.Exists(addons)) continue;
-            if (File.Exists(Path.Combine(root, "game", "bin", "win64", "resourcecompiler.exe"))) return addons;
-            fallback ??= addons;
-        }
-        return fallback;
+        return libraries;
+    }
+
+    /// <summary>content\csgo_addons of a CS2 install that has the Workshop Tools (found via Steam's library list),
+    /// or null. Used as the default folder for the export dialog.</summary>
+    public static string FindAddonsContentDir()
+    {
+        // Installs with the Workshop Tools come first.
+        return FindInstallRoots().Select(r => Path.Combine(r, "content", "csgo_addons")).FirstOrDefault(Directory.Exists);
     }
 
     public static string Tool(string vmapPath, string exe)

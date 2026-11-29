@@ -35,6 +35,11 @@ public sealed class BuiltMap
     public readonly List<BuiltMesh> Meshes = new();
     public readonly List<BuiltEntity> Entities = new();
     public readonly List<string> Warnings = new();
+    /// <summary>Materials that Surface regions put on floors (the editor previews these with their textures).</summary>
+    public readonly HashSet<string> SurfaceMaterials = new(StringComparer.OrdinalIgnoreCase);
+    /// <summary>Walkable flat floor at each height after pits and ramps are cut out, for tools that pick a floor
+    /// (the Surface tool's fill).</summary>
+    public readonly List<(float Z, PathsD Area)> FloorAreas = new();
 }
 
 /// <summary>Turns the high-level document into closed brush-like meshes. The editor preview and the
@@ -314,6 +319,9 @@ public static class MapBuilder
         }
 
         var pits = doc.Regions.Where(r => r.Kind == RegionKind.Pit && r.Points.Count >= 3).ToList();
+        // Surfaces later in the document paint over earlier ones.
+        var paints = doc.Regions.Where(r => r.Kind == RegionKind.Surface && r.Points.Count >= 3 && !string.IsNullOrWhiteSpace(r.Material)).ToList();
+        foreach (var r in paints) map.SurfaceMaterials.Add(r.Material);
 
         // ---- Flat floors, one mesh per connected shape.
         int n = 0;
@@ -332,13 +340,28 @@ public static class MapBuilder
                 cut.Add(Poly2.Ccw(pit.Points.Select(p => new Vector2(p.X, p.Y))));
             if (cut.Count > 0) area = Poly2.Difference(area, cut);
             surfaces.Add(new Surface(area, z, z, -1));
+            map.FloorAreas.Add((z, area));
 
-            foreach (var shape in Poly2.ToShapes(area))
+            // Painted parts become meshes of their own, split exactly along each surface's outline.
+            var pieces = new List<(PathsD area, string material)>();
+            for (int k = paints.Count - 1; k >= 0 && area.Count > 0; k--)
             {
-                var m = new PolyMesh();
-                Prism(m, shape, _ => z, _ => z - thick, s.FloorMaterial, s.FloorMaterial);
-                map.Meshes.Add(new BuiltMesh { Name = $"floor_{z}_{n++}", Kind = MeshKind.Floor, Mesh = m });
+                if (!Paints(paints[k], z)) continue;
+                var outline = new PathsD { Poly2.Ccw(paints[k].Points.Select(p => new Vector2(p.X, p.Y))) };
+                var inside = Poly2.Intersect(area, outline);
+                if (inside.Count == 0) continue;
+                pieces.Add((inside, paints[k].Material));
+                area = Poly2.Difference(area, outline);
             }
+            pieces.Add((area, s.FloorMaterial));
+
+            foreach (var (piece, material) in pieces)
+                foreach (var shape in Poly2.ToShapes(piece))
+                {
+                    var m = new PolyMesh();
+                    Prism(m, shape, _ => z, _ => z - thick, material, material);
+                    map.Meshes.Add(new BuiltMesh { Name = $"floor_{z}_{n++}", Kind = MeshKind.Floor, Mesh = m });
+                }
         }
 
         // Flat floors on top of each other with less than headroom between them: nobody fits in between.
@@ -358,6 +381,7 @@ public static class MapBuilder
         {
             var m = new PolyMesh();
             Ribbon(m, left, right, zl, zr, thick, s.FloorMaterial);
+            PaintRamp(m, paints);
             map.Meshes.Add(new BuiltMesh { Name = $"ramp_{n++}", Kind = MeshKind.Ramp, Mesh = m });
         }
         if (steep) map.Warnings.Add("A ramp is steeper than ~35 degrees; players may slide.");
@@ -956,6 +980,30 @@ public static class MapBuilder
         float len = nrm.Length();
         if (len < 1e-6f) return false;
         return MathF.Abs(Vector3.Dot(q[3] - q[0], nrm / len)) < 0.05f;
+    }
+
+    /// <summary>Whether a Surface region paints floor at height z: from its elevation up by its height (1u slack below).</summary>
+    static bool Paints(RegionShape r, float z) => z >= r.Elevation - 1f && z <= r.Elevation + MathF.Max(0f, r.Height) + 1f;
+
+    /// <summary>Ramp tops take the material of the last Surface region over each face's centre. The ribbon's
+    /// faces are already small (one per section), so they aren't split along the outline.</summary>
+    static void PaintRamp(PolyMesh m, List<RegionShape> paints)
+    {
+        if (paints.Count == 0) return;
+        var outlines = paints.Select(r => Poly2.Ccw(r.Points.Select(p => new Vector2(p.X, p.Y)))).ToList();
+        for (int f = 0; f < m.Faces.Count; f++)
+        {
+            if (m.FaceNormal(f).Z < 0.3f) continue;
+            var c = Vector3.Zero;
+            foreach (int v in m.Faces[f]) c += m.Vertices[v];
+            c /= m.Faces[f].Length;
+            for (int k = paints.Count - 1; k >= 0; k--)
+                if (Paints(paints[k], c.Z) && Clipper.PointInPolygon(new PointD(c.X, c.Y), outlines[k]) != PointInPolygonResult.IsOutside)
+                {
+                    m.FaceMaterials[f] = m.MaterialIndex(paints[k].Material);
+                    break;
+                }
+        }
     }
 
     /// <summary>Extrudes a polygon-with-holes between two height functions into one closed mesh.</summary>

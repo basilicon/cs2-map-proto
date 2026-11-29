@@ -76,9 +76,17 @@ public partial class EditorRoot : Node3D
     bool _cycleOnRelease;
     const float WeldEpsilon = 0.5f;
 
+    /// <summary>Material for new Surface regions: the one last picked or used.</summary>
+    string _surfaceMaterial;
+
     public override void _Ready()
     {
         if (TryRunCli()) return;
+
+        var previews = new MaterialPreviews { Name = "MaterialPreviews" };
+        AddChild(previews);
+        previews.OpenLibrary(Doc.Export.VmapPath);
+        VmapExporter.TextureWidth = m => previews.Library?.TextureWidth(m);
 
         // The capture copies of the preview are only for SceneCapture's camera.
         Rig.Camera.CullMask &= ~(PreviewRenderer.SemanticLayer | PreviewRenderer.DepthLayer);
@@ -110,6 +118,7 @@ public partial class EditorRoot : Node3D
         Ui.ProfileChanged += ApplyProfileEdit;
         Ui.ProfileEnabledToggled += SetProfileEnabled;
         Ui.ProfileResetRequested += ResetProfile;
+        Ui.MaterialPickRequested += PickSurfaceMaterial;
 
         // godot -- --load <layout.json> opens a layout at startup.
         var args = OS.GetCmdlineUserArgs();
@@ -119,7 +128,7 @@ public partial class EditorRoot : Node3D
             try { Doc = MapDocument.Load(args[li + 1]); _docPath = args[li + 1]; AfterDocReplaced($"Opened {_docPath}"); return; }
             catch (Exception e) { GD.PrintErr($"--load failed: {e.Message}"); }
         }
-        AfterDocReplaced("Demo layout loaded. 1-8 tools, Tab toggles view, F frames, Ctrl+E exports.");
+        AfterDocReplaced("Demo layout loaded. 1-9 tools, Tab toggles view, F frames, Ctrl+E exports.");
     }
 
     // ------------------------------------------------------------------ CLI (headless testing / scripting)
@@ -133,6 +142,8 @@ public partial class EditorRoot : Node3D
         try
         {
             var doc = args[i + 1] == "demo" ? MapDocument.CreateDemo() : MapDocument.Load(args[i + 1]);
+            var library = Cs2.MaterialLibrary.Open(args[i + 2]);
+            VmapExporter.TextureWidth = m => library?.TextureWidth(m);
             var map = MapBuilder.Build(doc);
             foreach (var w in map.Warnings) GD.Print("warning: " + w);
             GD.Print(VmapExporter.Export(map, args[i + 2]));
@@ -526,6 +537,7 @@ public partial class EditorRoot : Node3D
             case Key.Key6: SetTool(Tool.Ceiling); break;
             case Key.Key7: SetTool(Tool.SpawnT); break;
             case Key.Key8: SetTool(Tool.SpawnCT); break;
+            case Key.Key9: SetTool(Tool.Surface); break;
             case Key.Enter or Key.KpEnter: CommitDraft(); break;
             case Key.Escape:
                 if (Draft.Count > 0) { Draft.Clear(); _branchFrom = Handle.None; Ui.SetStatus("Drawing cancelled"); }
@@ -618,7 +630,7 @@ public partial class EditorRoot : Node3D
         switch (CurrentTool)
         {
             case Tool.Select: SelectClick(mb); break;
-            case Tool.Path or Tool.Floor or Tool.Obstacle or Tool.Pit or Tool.Ceiling: DraftClick(mb); break;
+            case Tool.Path or Tool.Floor or Tool.Obstacle or Tool.Pit or Tool.Ceiling or Tool.Surface: DraftClick(mb); break;
             case Tool.SpawnT or Tool.SpawnCT:
                 if (PickPlane(mb.Position, WorkZ) is Vector3 h)
                 {
@@ -840,6 +852,13 @@ public partial class EditorRoot : Node3D
 
     void DraftClick(InputEventMouseButton mb)
     {
+        // Surface tool: double-clicking a floor (before outlining anything) paints all of that floor.
+        if (CurrentTool == Tool.Surface && mb.DoubleClick && Draft.Count <= 1)
+        {
+            Draft.Clear();
+            FillFloorAt(mb.Position);
+            return;
+        }
         Vec3 p;
         // Path tool: clicking an existing path marker snaps to it exactly, so new paths branch off or join it.
         var hit = CurrentTool == Tool.Path ? PickHandle(mb.Position, false, h => h.Type == HandleType.PathPoint) : Handle.None;
@@ -922,12 +941,13 @@ public partial class EditorRoot : Node3D
         {
             if (Draft.Count < 3) { Ui.SetStatus("A region needs at least 3 points."); return; }
             PushUndo();
-            var kind = CurrentTool switch { Tool.Floor => Model.RegionKind.Floor, Tool.Obstacle => Model.RegionKind.Obstacle, Tool.Ceiling => Model.RegionKind.Ceiling, _ => Model.RegionKind.Pit };
-            float height = kind switch { Model.RegionKind.Obstacle => 128f, Model.RegionKind.Pit => 256f, Model.RegionKind.Ceiling => Doc.Build.WallHeight, _ => 0f };
+            var kind = CurrentTool switch { Tool.Floor => Model.RegionKind.Floor, Tool.Obstacle => Model.RegionKind.Obstacle, Tool.Ceiling => Model.RegionKind.Ceiling, Tool.Surface => Model.RegionKind.Surface, _ => Model.RegionKind.Pit };
+            float height = kind switch { Model.RegionKind.Obstacle => 128f, Model.RegionKind.Pit => 256f, Model.RegionKind.Ceiling => Doc.Build.WallHeight, Model.RegionKind.Surface => SurfaceReach, _ => 0f };
             Doc.Regions.Add(new RegionShape
             {
                 Kind = kind, Elevation = Draft[0].Z, Height = height,
                 Points = Draft.Select(p => new Vec3(p.X, p.Y, 0)).ToList(),
+                Material = kind == Model.RegionKind.Surface ? _surfaceMaterial : null,
             });
             Selected = new Handle(HandleType.RegionPoint, Doc.Regions.Count - 1, 0);
             Ui.SetStatus("Shape added");
@@ -935,6 +955,69 @@ public partial class EditorRoot : Node3D
         Draft.Clear();
         _branchFrom = Handle.None;
         AfterEdit();
+        AfterSurfaceAdded();
+    }
+
+    /// <summary>Drawn surfaces also paint steps and ramps up to this far above their elevation.</summary>
+    const float SurfaceReach = 64f;
+
+    /// <summary>A surface was just added: the first one asks for a material straight away.</summary>
+    void AfterSurfaceAdded()
+    {
+        if (SelectedRegion < 0 || Doc.Regions[SelectedRegion].Kind != Model.RegionKind.Surface) return;
+        if (_surfaceMaterial == null) PickSurfaceMaterial();
+        else Ui.SetStatus($"Surface painted with {MaterialPreviews.ShortName(_surfaceMaterial)}. Change it in the inspector; new surfaces use the last material chosen.");
+    }
+
+    /// <summary>Surface tool fill: a surface covering the whole floor under the cursor (nearest the working
+    /// elevation first), painting just that floor height.</summary>
+    void FillFloorAt(Vector2 mouse)
+    {
+        if (Built == null) return;
+        foreach (var (z, area) in Built.FloorAreas.OrderBy(f => MathF.Abs(f.Z - WorkZ)))
+            if (PickPlane(mouse, z) is Vector3 h && FillFloor(z, area, h.X, h.Y)) return;
+        Ui.SetStatus("No floor under the cursor to fill.");
+    }
+
+    /// <summary>Adds a surface over the connected piece of floor area (at height z) that contains (x, y).</summary>
+    bool FillFloor(float z, Clipper2Lib.PathsD area, double x, double y)
+    {
+        var pt = new Clipper2Lib.PointD(x, y);
+        var shape = Poly2.ToShapes(area).FirstOrDefault(sh =>
+            Clipper2Lib.Clipper.PointInPolygon(pt, Poly2.ToPath(sh.Outer)) != Clipper2Lib.PointInPolygonResult.IsOutside &&
+            sh.Holes.All(hole => Clipper2Lib.Clipper.PointInPolygon(pt, Poly2.ToPath(hole)) == Clipper2Lib.PointInPolygonResult.IsOutside));
+        if (shape == null) return false;
+        PushUndo();
+        Doc.Regions.Add(new RegionShape
+        {
+            Kind = Model.RegionKind.Surface, Elevation = z, Height = 0,
+            Points = shape.Outer.Select(p => new Vec3(MathF.Round(p.X, 2), MathF.Round(p.Y, 2), 0)).ToList(),
+            Material = _surfaceMaterial,
+        });
+        Selected = new Handle(HandleType.RegionPoint, Doc.Regions.Count - 1, 0);
+        SetWorkZ(z);
+        AfterEdit();
+        AfterSurfaceAdded();
+        return true;
+    }
+
+    /// <summary>Opens the CS2 material browser for the selected surface (or for the next one drawn).</summary>
+    void PickSurfaceMaterial()
+    {
+        int region = SelectedRegion;
+        var target = region >= 0 && Doc.Regions[region].Kind == Model.RegionKind.Surface ? Doc.Regions[region] : null;
+        Ui.MaterialBrowser.Open(target?.Material ?? _surfaceMaterial, m =>
+        {
+            _surfaceMaterial = m;
+            // Undo / redo replace the document, so only a region that's still there gets the material.
+            if (target != null && region < Doc.Regions.Count && Doc.Regions[region] == target)
+            {
+                PushUndo();
+                target.Material = m;
+                AfterEdit();
+            }
+            Ui.SetStatus($"Surface material: {m}");
+        });
     }
 
     const int SmoothCornerId = 3; // Corner dropdown: Model.CornerStyle values, then Smooth
@@ -987,6 +1070,8 @@ public partial class EditorRoot : Node3D
             Tool.Obstacle => "Obstacle: click a polygon outline; solid block from the working elevation up.",
             Tool.Pit => "Pit: outline a hole in the floor at the working elevation.",
             Tool.Ceiling => "Ceiling: outline a roof over the floor at the working elevation; Height sets the clearance. Shown in the free camera only.",
+            Tool.Surface => "Surface: double-click a floor to paint all of it, or outline an area (Enter closes) to paint the floors inside. " +
+                            (_surfaceMaterial != null ? $"Material: {MaterialPreviews.ShortName(_surfaceMaterial)}." : "You pick a CS2 material for the first one."),
             _ => "Spawn: click to place.",
         });
     }
@@ -998,7 +1083,7 @@ public partial class EditorRoot : Node3D
         Ui.Silently(() =>
         {
             // Only the rows that apply to the selection are shown.
-            Ui.KindRow.Visible = Ui.BombSiteRow.Visible = Ui.ZRow.Visible = Ui.HeightRow.Visible = Ui.WidthRow.Visible = false;
+            Ui.KindRow.Visible = Ui.BombSiteRow.Visible = Ui.MaterialRow.Visible = Ui.ZRow.Visible = Ui.HeightRow.Visible = Ui.WidthRow.Visible = false;
             Ui.CornerRow.Visible = Ui.EndpointRow.Visible = Ui.YawRow.Visible = Ui.WallsRow.Visible = false;
             Ui.PropsSection.Title = "Properties";
             Ui.WidthLabel.Text = "Width";
@@ -1049,18 +1134,19 @@ public partial class EditorRoot : Node3D
                 case HandleType.RegionPoint:
                 {
                     var r = Doc.Regions[Selected.Shape];
-                    var tool = r.Kind switch { Model.RegionKind.Floor => Tool.Floor, Model.RegionKind.Obstacle => Tool.Obstacle, Model.RegionKind.Ceiling => Tool.Ceiling, Model.RegionKind.Area => Tool.Floor, _ => Tool.Pit };
+                    var tool = r.Kind switch { Model.RegionKind.Floor => Tool.Floor, Model.RegionKind.Obstacle => Tool.Obstacle, Model.RegionKind.Ceiling => Tool.Ceiling, Model.RegionKind.Area => Tool.Floor, Model.RegionKind.Surface => Tool.Surface, _ => Tool.Pit };
                     string name = r.Kind == Model.RegionKind.Area && r.BombSite != Model.BombSite.None ? $"Bomb site {r.BombSite}" : $"{r.Kind} {Selected.Shape}";
                     Ui.SetSelectionHeader(tool, name,
                         Selected.IsWhole ? $"Whole shape · {r.Points.Count} points" : $"Point {Selected.Point} of {r.Points.Count - 1}");
                     Ui.PropsSection.Title = r.Kind.ToString();
                     Ui.KindRow.Visible = true; Ui.RegionKind.Selected = (int)r.Kind;
                     if (r.Kind == Model.RegionKind.Area) { Ui.BombSiteRow.Visible = true; Ui.BombSite.Selected = (int)r.BombSite; }
+                    if (r.Kind == Model.RegionKind.Surface) { Ui.MaterialRow.Visible = true; Ui.SetMaterial(r.Material); }
                     Ui.ZRow.Visible = true; Ui.ZLabel.Text = "Elevation"; Ui.PointZ.Value = r.Elevation;
                     if (r.Kind != Model.RegionKind.Floor)
                     {
                         Ui.HeightRow.Visible = true;
-                        Ui.HeightLabel.Text = r.Kind switch { Model.RegionKind.Pit => "Depth", Model.RegionKind.Ceiling => "Clearance", _ => "Height" };
+                        Ui.HeightLabel.Text = r.Kind switch { Model.RegionKind.Pit => "Depth", Model.RegionKind.Ceiling => "Clearance", Model.RegionKind.Surface => "Reach up", _ => "Height" };
                         Ui.RegionHeight.Value = r.Height;
                     }
                     break;
@@ -1210,6 +1296,9 @@ public partial class EditorRoot : Node3D
                 // The bomb site row only shows for areas; a region that stops being one stops being a site.
                 if (kind == Model.RegionKind.Area && r.Kind == kind) r.BombSite = (Model.BombSite)Math.Max(0, Ui.BombSite.Selected);
                 else if (kind != Model.RegionKind.Area) r.BombSite = Model.BombSite.None;
+                // A region turned into a surface takes the current material; one that stops being a surface drops it.
+                if (kind == Model.RegionKind.Surface && r.Kind != kind) { r.Material ??= _surfaceMaterial; r.Height = 0; }
+                else if (kind != Model.RegionKind.Surface) r.Material = null;
                 r.Kind = kind;
                 break;
             case HandleType.Spawn:
@@ -1248,7 +1337,7 @@ public partial class EditorRoot : Node3D
         _dirtyGeometry = true;
     }
 
-    int _frames;
+    int _frames, _shotWait;
 
     public override void _Process(double delta)
     {
@@ -1274,6 +1363,32 @@ public partial class EditorRoot : Node3D
                 var v = args.Skip(ci + 1).Take(6).Select(a => float.Parse(a, System.Globalization.CultureInfo.InvariantCulture)).ToArray();
                 Rig.LookFrom(Space.ToGodot(v[0], v[1], v[2]), Space.ToGodot(v[3], v[4], v[5]));
             }
+            // --material-browser <search>: open the CS2 material browser with that search.
+            int mb = Array.IndexOf(args, "--material-browser");
+            if (mb >= 0 && mb + 1 < args.Length)
+            {
+                Ui.MaterialBrowser.Open(null, _ => { });
+                Ui.MaterialBrowser.Search.Text = args[mb + 1];
+                Ui.MaterialBrowser.Search.EmitSignal(LineEdit.SignalName.TextChanged, args[mb + 1]);
+            }
+            // --fill x y: the Surface tool's fill at that point (Hammer x, y; floor nearest the working elevation).
+            int fi = Array.IndexOf(args, "--fill");
+            if (fi >= 0 && fi + 2 < args.Length)
+            {
+                RebuildNow();
+                _surfaceMaterial ??= "materials/cbble/tile_floor_8/tile_floor_8.vmat";
+                double fx = double.Parse(args[fi + 1], System.Globalization.CultureInfo.InvariantCulture);
+                double fy = double.Parse(args[fi + 2], System.Globalization.CultureInfo.InvariantCulture);
+                if (!Built.FloorAreas.OrderBy(f => MathF.Abs(f.Z - WorkZ)).Any(f => FillFloor(f.Z, f.Area, fx, fy)))
+                    GD.PrintErr($"--fill: no floor at {fx}, {fy}");
+            }
+            // --select-region N: select region N (0-based), e.g. to see a surface's inspector.
+            int sr = Array.IndexOf(args, "--select-region");
+            if (sr >= 0 && sr + 1 < args.Length && int.TryParse(args[sr + 1], out int regionIdx) && regionIdx < Doc.Regions.Count)
+            {
+                Selected = Handle.WholeRegion(regionIdx);
+                RefreshSelectionUi();
+            }
             int sp = Array.IndexOf(args, "--select-path");
             if (sp >= 0 && sp + 1 < args.Length && int.TryParse(args[sp + 1], out int pathIdx) && pathIdx < Doc.Paths.Count)
             {
@@ -1283,6 +1398,8 @@ public partial class EditorRoot : Node3D
                 RefreshSelectionUi();
             }
         }
+        // Screenshots wait (up to ~10 s) for CS2 textures that are still loading.
+        if (_frames == 30 && MaterialPreviews.Instance is { Busy: true } && _shotWait++ < 600) _frames = 29;
         if (_frames == 30)
         {
             var args = OS.GetCmdlineUserArgs();
