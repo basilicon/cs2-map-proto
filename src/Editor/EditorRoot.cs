@@ -78,6 +78,9 @@ public partial class EditorRoot : Node3D
 
     /// <summary>Material for new Surface regions: the one last picked or used.</summary>
     string _surfaceMaterial;
+    /// <summary>Surface tool mode: false = paint (click a floor), true = clip (drag a line to split a surface).</summary>
+    public bool SurfaceClipMode { get; private set; }
+    Vector2 _clipPress; // where the clip line's first point was pressed (screen), to tell a drag from a click
 
     public override void _Ready()
     {
@@ -119,6 +122,7 @@ public partial class EditorRoot : Node3D
         Ui.ProfileEnabledToggled += SetProfileEnabled;
         Ui.ProfileResetRequested += ResetProfile;
         Ui.MaterialPickRequested += PickSurfaceMaterial;
+        Ui.SurfaceModeChosen += SetSurfaceClipMode;
         Ui.BuildMaterialPickRequested += PickBuildMaterial;
         Ui.BuildMaterialResetRequested += which => SetBuildMaterial(which, BuildMaterialOf(new BuildSettings(), which));
         // Default materials from CS2 show their textures once the paks are open, so rebuild the preview then.
@@ -316,7 +320,11 @@ public partial class EditorRoot : Node3D
         for (int s = 0; s < Doc.Paths.Count; s++)
             for (int p = 0; p < Doc.Paths[s].Points.Count; p++) yield return new Handle(HandleType.PathPoint, s, p);
         for (int s = 0; s < Doc.Regions.Count; s++)
+        {
+            // Surfaces follow floors (filled, then clipped), so their corners have no markers to drag.
+            if (Doc.Regions[s].Kind == Model.RegionKind.Surface) continue;
             for (int p = 0; p < Doc.Regions[s].Points.Count; p++) yield return new Handle(HandleType.RegionPoint, s, p);
+        }
         for (int s = 0; s < Doc.Spawns.Count; s++) yield return new Handle(HandleType.Spawn, s, 0);
     }
 
@@ -544,6 +552,7 @@ public partial class EditorRoot : Node3D
             case Key.Key7: SetTool(Tool.SpawnT); break;
             case Key.Key8: SetTool(Tool.SpawnCT); break;
             case Key.Key9: SetTool(Tool.Surface); break;
+            case Key.X when !ctrl && CurrentTool == Tool.Surface: SetSurfaceClipMode(!SurfaceClipMode); break;
             case Key.Enter or Key.KpEnter: CommitDraft(); break;
             case Key.Escape:
                 if (Draft.Count > 0) { Draft.Clear(); _branchFrom = Handle.None; Ui.SetStatus("Drawing cancelled"); }
@@ -627,6 +636,10 @@ public partial class EditorRoot : Node3D
 
         if (!mb.Pressed)
         {
+            // Clip: releasing after a drag finishes the line (a plain click leaves it for a second click).
+            if (CurrentTool == Tool.Surface && SurfaceClipMode && Draft.Count == 1 && mb.Position.DistanceTo(_clipPress) > 6f
+                && PickPlane(mb.Position, WorkZ) is Vector3 end)
+                FinishClip(SnapXY(end));
             if (_dragging) { _dragging = false; if (_dragPushedUndo) Ui.SetStatus("Moved"); }
             if (_cycleOnRelease && !_dragPushedUndo) CycleSelection(mb.Position);
             _cycleOnRelease = false;
@@ -636,7 +649,15 @@ public partial class EditorRoot : Node3D
         switch (CurrentTool)
         {
             case Tool.Select: SelectClick(mb); break;
-            case Tool.Path or Tool.Floor or Tool.Obstacle or Tool.Pit or Tool.Ceiling or Tool.Surface: DraftClick(mb); break;
+            case Tool.Path or Tool.Floor or Tool.Obstacle or Tool.Pit or Tool.Ceiling: DraftClick(mb); break;
+            case Tool.Surface when !SurfaceClipMode: PaintAt(mb.Position); break;
+            case Tool.Surface:
+                if (PickPlane(mb.Position, WorkZ) is Vector3 cp)
+                {
+                    if (Draft.Count == 0) { Draft.Add(SnapXY(cp)); _clipPress = mb.Position; Ui.SetStatus("Clip: drag (or click a second point) across the floor to split."); }
+                    else FinishClip(SnapXY(cp));
+                }
+                break;
             case Tool.SpawnT or Tool.SpawnCT:
                 if (PickPlane(mb.Position, WorkZ) is Vector3 h)
                 {
@@ -858,13 +879,6 @@ public partial class EditorRoot : Node3D
 
     void DraftClick(InputEventMouseButton mb)
     {
-        // Surface tool: double-clicking a floor (before outlining anything) paints all of that floor.
-        if (CurrentTool == Tool.Surface && mb.DoubleClick && Draft.Count <= 1)
-        {
-            Draft.Clear();
-            FillFloorAt(mb.Position);
-            return;
-        }
         Vec3 p;
         // Path tool: clicking an existing path marker snaps to it exactly, so new paths branch off or join it.
         var hit = CurrentTool == Tool.Path ? PickHandle(mb.Position, false, h => h.Type == HandleType.PathPoint) : Handle.None;
@@ -947,13 +961,12 @@ public partial class EditorRoot : Node3D
         {
             if (Draft.Count < 3) { Ui.SetStatus("A region needs at least 3 points."); return; }
             PushUndo();
-            var kind = CurrentTool switch { Tool.Floor => Model.RegionKind.Floor, Tool.Obstacle => Model.RegionKind.Obstacle, Tool.Ceiling => Model.RegionKind.Ceiling, Tool.Surface => Model.RegionKind.Surface, _ => Model.RegionKind.Pit };
-            float height = kind switch { Model.RegionKind.Obstacle => 128f, Model.RegionKind.Pit => 256f, Model.RegionKind.Ceiling => Doc.Build.WallHeight, Model.RegionKind.Surface => SurfaceReach, _ => 0f };
+            var kind = CurrentTool switch { Tool.Floor => Model.RegionKind.Floor, Tool.Obstacle => Model.RegionKind.Obstacle, Tool.Ceiling => Model.RegionKind.Ceiling, _ => Model.RegionKind.Pit };
+            float height = kind switch { Model.RegionKind.Obstacle => 128f, Model.RegionKind.Pit => 256f, Model.RegionKind.Ceiling => Doc.Build.WallHeight, _ => 0f };
             Doc.Regions.Add(new RegionShape
             {
                 Kind = kind, Elevation = Draft[0].Z, Height = height,
                 Points = Draft.Select(p => new Vec3(p.X, p.Y, 0)).ToList(),
-                Material = kind == Model.RegionKind.Surface ? _surfaceMaterial : null,
             });
             Selected = new Handle(HandleType.RegionPoint, Doc.Regions.Count - 1, 0);
             Ui.SetStatus("Shape added");
@@ -961,28 +974,118 @@ public partial class EditorRoot : Node3D
         Draft.Clear();
         _branchFrom = Handle.None;
         AfterEdit();
-        AfterSurfaceAdded();
     }
 
-    /// <summary>Drawn surfaces also paint steps and ramps up to this far above their elevation.</summary>
-    const float SurfaceReach = 64f;
-
-    /// <summary>A surface was just added: the first one asks for a material straight away.</summary>
-    void AfterSurfaceAdded()
+    void SetSurfaceClipMode(bool clip)
     {
-        if (SelectedRegion < 0 || Doc.Regions[SelectedRegion].Kind != Model.RegionKind.Surface) return;
-        if (_surfaceMaterial == null) PickSurfaceMaterial();
-        else Ui.SetStatus($"Surface painted with {MaterialPreviews.ShortName(_surfaceMaterial)}. Change it in the inspector; new surfaces use the last material chosen.");
+        SurfaceClipMode = clip;
+        Draft.Clear();
+        Ui.SetSurfaceMode(CurrentTool == Tool.Surface, clip);
+        if (CurrentTool == Tool.Surface) Ui.SetStatus(SurfaceHint());
     }
 
-    /// <summary>Surface tool fill: a surface covering the whole floor under the cursor (nearest the working
-    /// elevation first), painting just that floor height.</summary>
-    void FillFloorAt(Vector2 mouse)
+    string SurfaceHint() => SurfaceClipMode
+        ? "Clip: drag a line across a floor to split it in two (X switches back to Paint). Esc cancels."
+        : "Paint: click a floor to give it the current material" +
+          (_surfaceMaterial != null ? $" ({MaterialPreviews.ShortName(_surfaceMaterial)}; change it in the inspector)." : "; the first click asks which.") +
+          " X switches to Clip, to split a floor into parts.";
+
+    /// <summary>Paint mode click: the surface under the cursor takes the current material; bare floor gets a
+    /// surface over the whole of it. The first click asks for a material.</summary>
+    void PaintAt(Vector2 mouse)
     {
-        if (Built == null) return;
-        foreach (var (z, area) in Built.FloorAreas.OrderBy(f => MathF.Abs(f.Z - WorkZ)))
-            if (PickPlane(mouse, z) is Vector3 h && FillFloor(z, area, h.X, h.Y)) return;
-        Ui.SetStatus("No floor under the cursor to fill.");
+        if (_surfaceMaterial == null)
+        {
+            Ui.MaterialBrowser.Open(null, m => { _surfaceMaterial = m; PaintAt(mouse); });
+            return;
+        }
+        int hit = SurfaceAt(mouse);
+        if (hit >= 0)
+        {
+            var r = Doc.Regions[hit];
+            Selected = Handle.WholeRegion(hit);
+            if (r.Material != _surfaceMaterial) { PushUndo(); r.Material = _surfaceMaterial; }
+            AfterEdit();
+            Ui.SetStatus($"Painted with {MaterialPreviews.ShortName(_surfaceMaterial)}.");
+            return;
+        }
+        if (Built != null)
+            foreach (var (z, area) in Built.FloorAreas.OrderBy(f => MathF.Abs(f.Z - WorkZ)))
+                if (PickPlane(mouse, z) is Vector3 h && FillFloor(z, area, h.X, h.Y))
+                {
+                    Ui.SetStatus($"Painted with {MaterialPreviews.ShortName(_surfaceMaterial)}. Clip (X) splits it into parts to paint differently.");
+                    return;
+                }
+        Ui.SetStatus("No floor under the cursor to paint.");
+    }
+
+    /// <summary>The surface under the cursor, preferring the working level and the one painted last; or -1.</summary>
+    int SurfaceAt(Vector2 mouse)
+    {
+        int best = -1;
+        for (int i = Doc.Regions.Count - 1; i >= 0; i--)
+        {
+            var r = Doc.Regions[i];
+            if (r.Kind != Model.RegionKind.Surface || r.Points.Count < 3) continue;
+            if (PickPlane(mouse, r.Elevation) is not Vector3 h) continue;
+            var outline = Poly2.Ccw(r.Points.Select(p => new System.Numerics.Vector2(p.X, p.Y)));
+            if (Clipper2Lib.Clipper.PointInPolygon(new Clipper2Lib.PointD(h.X, h.Y), outline) == Clipper2Lib.PointInPolygonResult.IsOutside) continue;
+            if (!OffLevel(r.Elevation)) return i;
+            if (best < 0) best = i;
+        }
+        return best;
+    }
+
+    /// <summary>Clip mode: splits every surface on the working level that the line a-b crosses into the parts
+    /// on either side (each keeps the material). Bare floor it crosses is first covered with the floor material.</summary>
+    void FinishClip(Vec3 b)
+    {
+        var a = Draft.Count > 0 ? Draft[0] : b;
+        Draft.Clear();
+        var la = new System.Numerics.Vector2(a.X, a.Y);
+        var lb = new System.Numerics.Vector2(b.X, b.Y);
+        if (System.Numerics.Vector2.Distance(la, lb) < 1f) { Ui.SetStatus("Clip: the line is too short."); return; }
+
+        var cuts = new List<(int index, List<List<System.Numerics.Vector2>> pieces)>();
+        for (int i = 0; i < Doc.Regions.Count; i++)
+        {
+            var r = Doc.Regions[i];
+            if (r.Kind != Model.RegionKind.Surface || r.Points.Count < 3 || OffLevel(r.Elevation)) continue;
+            var pieces = Poly2.SplitAlongLine(r.Points.Select(p => new System.Numerics.Vector2(p.X, p.Y)).ToList(), la, lb);
+            if (pieces.Count > 1) cuts.Add((i, pieces));
+        }
+        // Unpainted floor under the line: cover it with the floor material, split the same way.
+        var bare = new List<(float z, List<List<System.Numerics.Vector2>> pieces)>();
+        if (cuts.Count == 0 && Built != null)
+            foreach (var (z, area) in Built.FloorAreas.Where(f => !OffLevel(f.Z)))
+                foreach (var shape in Poly2.ToShapes(area))
+                {
+                    var pieces = Poly2.SplitAlongLine(shape.Outer, la, lb);
+                    if (pieces.Count > 1) bare.Add((z, pieces));
+                }
+        if (cuts.Count == 0 && bare.Count == 0) { Ui.SetStatus("Clip: the line doesn't cross a floor on the working level."); return; }
+
+        PushUndo();
+        static List<Vec3> Pts(List<System.Numerics.Vector2> piece) => piece.Select(p => new Vec3(MathF.Round(p.X, 2), MathF.Round(p.Y, 2), 0)).ToList();
+        int parts = 0;
+        // Back to front, so indices stay valid; the pieces take the original's place in the paint order.
+        foreach (var (index, pieces) in Enumerable.Reverse(cuts))
+        {
+            var r = Doc.Regions[index];
+            r.Points = Pts(pieces[0]);
+            for (int k = 1; k < pieces.Count; k++)
+                Doc.Regions.Insert(index + k, new RegionShape { Kind = r.Kind, Elevation = r.Elevation, Height = r.Height, Material = r.Material, Points = Pts(pieces[k]) });
+            parts += pieces.Count;
+        }
+        foreach (var (z, pieces) in bare)
+            foreach (var piece in pieces)
+            {
+                Doc.Regions.Add(new RegionShape { Kind = Model.RegionKind.Surface, Elevation = z, Height = 0, Material = Doc.Build.FloorMaterial, Points = Pts(piece) });
+                parts++;
+            }
+        Selected = Handle.None;
+        AfterEdit();
+        Ui.SetStatus($"Split into {parts} parts. Switch to Paint (X) and click a part to give it another material.");
     }
 
     /// <summary>Adds a surface over the connected piece of floor area (at height z) that contains (x, y).</summary>
@@ -1000,10 +1103,9 @@ public partial class EditorRoot : Node3D
             Points = shape.Outer.Select(p => new Vec3(MathF.Round(p.X, 2), MathF.Round(p.Y, 2), 0)).ToList(),
             Material = _surfaceMaterial,
         });
-        Selected = new Handle(HandleType.RegionPoint, Doc.Regions.Count - 1, 0);
+        Selected = Handle.WholeRegion(Doc.Regions.Count - 1);
         SetWorkZ(z);
         AfterEdit();
-        AfterSurfaceAdded();
         return true;
     }
 
@@ -1093,6 +1195,7 @@ public partial class EditorRoot : Node3D
         if (Draft.Count > 0 && t != CurrentTool) { Draft.Clear(); _branchFrom = Handle.None; }
         CurrentTool = t;
         Ui.SetTool(t);
+        Ui.SetSurfaceMode(t == Tool.Surface, SurfaceClipMode);
         Ui.SetStatus(t switch
         {
             Tool.Select => "Select: drag points (Shift = vertical, Ctrl = unweld), click a line to select the whole shape, Ctrl+click a line inserts a point, right-click deletes, C curves, B branches.",
@@ -1101,8 +1204,7 @@ public partial class EditorRoot : Node3D
             Tool.Obstacle => "Obstacle: click a polygon outline; solid block from the working elevation up.",
             Tool.Pit => "Pit: outline a hole in the floor at the working elevation.",
             Tool.Ceiling => "Ceiling: outline a roof over the floor at the working elevation; Height sets the clearance. Shown in the free camera only.",
-            Tool.Surface => "Surface: double-click a floor to paint all of it, or outline an area (Enter closes) to paint the floors inside. " +
-                            (_surfaceMaterial != null ? $"Material: {MaterialPreviews.ShortName(_surfaceMaterial)}." : "You pick a CS2 material for the first one."),
+            Tool.Surface => SurfaceHint(),
             _ => "Spawn: click to place.",
         });
     }
@@ -1168,6 +1270,7 @@ public partial class EditorRoot : Node3D
                     var tool = r.Kind switch { Model.RegionKind.Floor => Tool.Floor, Model.RegionKind.Obstacle => Tool.Obstacle, Model.RegionKind.Ceiling => Tool.Ceiling, Model.RegionKind.Area => Tool.Floor, Model.RegionKind.Surface => Tool.Surface, _ => Tool.Pit };
                     string name = r.Kind == Model.RegionKind.Area && r.BombSite != Model.BombSite.None ? $"Bomb site {r.BombSite}" : $"{r.Kind} {Selected.Shape}";
                     Ui.SetSelectionHeader(tool, name,
+                        r.Kind == Model.RegionKind.Surface ? "Painted floor" :
                         Selected.IsWhole ? $"Whole shape · {r.Points.Count} points" : $"Point {Selected.Point} of {r.Points.Count - 1}");
                     Ui.PropsSection.Title = r.Kind.ToString();
                     Ui.KindRow.Visible = true; Ui.RegionKind.Selected = (int)r.Kind;
@@ -1414,6 +1517,37 @@ public partial class EditorRoot : Node3D
                 if (!Built.FloorAreas.OrderBy(f => MathF.Abs(f.Z - WorkZ)).Any(f => FillFloor(f.Z, f.Area, fx, fy)))
                     GD.PrintErr($"--fill: no floor at {fx}, {fy}");
             }
+            // --tool <name> [--clip-mode]: start with that tool (e.g. surface).
+            int ti = Array.IndexOf(args, "--tool");
+            if (ti >= 0 && ti + 1 < args.Length && Enum.TryParse<Tool>(args[ti + 1], true, out var startTool))
+            {
+                SetTool(startTool);
+                if (args.Contains("--clip-mode")) SetSurfaceClipMode(true);
+            }
+            // --clip ax ay bx by: the Surface tool's clip along that line (Hammer x, y at the working elevation).
+            int ki = Array.IndexOf(args, "--clip");
+            if (ki >= 0 && ki + 4 < args.Length)
+            {
+                RebuildNow();
+                var k = args.Skip(ki + 1).Take(4).Select(a => float.Parse(a, System.Globalization.CultureInfo.InvariantCulture)).ToArray();
+                Draft.Clear();
+                Draft.Add(new Vec3(k[0], k[1], WorkZ));
+                FinishClip(new Vec3(k[2], k[3], WorkZ));
+                RebuildNow();
+            }
+            // --paint x y <material>: the Surface tool's paint click at Hammer (x, y), seen from straight above.
+            int pi = Array.IndexOf(args, "--paint");
+            if (pi >= 0 && pi + 3 < args.Length)
+            {
+                RebuildNow();
+                _surfaceMaterial = args[pi + 3];
+                var at = Space.ToGodot(float.Parse(args[pi + 1], System.Globalization.CultureInfo.InvariantCulture), float.Parse(args[pi + 2], System.Globalization.CultureInfo.InvariantCulture), WorkZ);
+                PaintAt(Rig.Camera.UnprojectPosition(at));
+                RebuildNow();
+            }
+            // --save <layout.json>: save the layout after the edits above (--fill, --clip, --paint).
+            int sv = Array.IndexOf(args, "--save");
+            if (sv >= 0 && sv + 1 < args.Length) Doc.Save(args[sv + 1]);
             // --select-region N: select region N (0-based), e.g. to see a surface's inspector.
             int sr = Array.IndexOf(args, "--select-region");
             if (sr >= 0 && sr + 1 < args.Length && int.TryParse(args[sr + 1], out int regionIdx) && regionIdx < Doc.Regions.Count)

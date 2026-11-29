@@ -68,7 +68,7 @@ script = ExtResource("4_x")
 
 [node name="UI" type="CanvasLayer" parent="."]
 
-[node name="Root" type="Control" parent="UI" node_paths=PackedStringArray("DocName", "DirtyChip", "UndoButton", "RedoButton", "TopViewButton", "FreeViewButton", "FileMenu", "ToolsMenu", "ExportButton", "SelectTool", "PathTool", "FloorTool", "ObstacleTool", "PitTool", "CeilingTool", "SurfaceTool", "SpawnTTool", "SpawnCTTool", "ToolInfo", "WarningButton", "WarningsPopover", "WarningsClose", "Warnings", "ProfilePanel", "ProfileKind", "ProfileEnabled", "ProfileReset", "ProfileEditor", "SelectionIcon", "SelectionLabel", "SelectionSub", "PropsSection", "KindRow", "RegionKind", "BombSiteRow", "BombSite", "MaterialRow", "MaterialPick", "ZRow", "ZLabel", "PointZ", "HeightRow", "HeightLabel", "RegionHeight", "WidthRow", "WidthLabel", "PathWidth", "CornerRow", "CornerSharp", "CornerBevel", "CornerRound", "CornerSmooth", "EndpointRow", "EndpointDepth", "WallsRow", "WallLeftOn", "WallLeftHeight", "WallRightOn", "WallRightHeight", "WallProfile", "PathCeilingOn", "PathCeilingHeight", "WallsSection", "YawRow", "YawLabel", "SpawnYaw", "WorkElevation", "GridSize", "PerimeterWalls", "WallHeight", "FloorThickness", "FloorMaterialPick", "WallMaterialPick", "ObstacleMaterialPick", "CeilingMaterialPick", "VmapPath", "BrowseVmap", "ConvertBinary", "CompileAfter", "Status", "LastExport", "CursorLabel", "OpenDialog", "SaveDialog", "ExportDialog", "MaterialBrowser")]
+[node name="Root" type="Control" parent="UI" node_paths=PackedStringArray("DocName", "DirtyChip", "UndoButton", "RedoButton", "TopViewButton", "FreeViewButton", "FileMenu", "ToolsMenu", "ExportButton", "SelectTool", "PathTool", "FloorTool", "ObstacleTool", "PitTool", "CeilingTool", "SurfaceTool", "SpawnTTool", "SpawnCTTool", "ToolInfo", "SurfaceModeBar", "SurfacePaint", "SurfaceClip", "WarningButton", "WarningsPopover", "WarningsClose", "Warnings", "ProfilePanel", "ProfileKind", "ProfileEnabled", "ProfileReset", "ProfileEditor", "SelectionIcon", "SelectionLabel", "SelectionSub", "PropsSection", "KindRow", "RegionKind", "BombSiteRow", "BombSite", "MaterialRow", "MaterialPick", "ZRow", "ZLabel", "PointZ", "HeightRow", "HeightLabel", "RegionHeight", "WidthRow", "WidthLabel", "PathWidth", "CornerRow", "CornerSharp", "CornerBevel", "CornerRound", "CornerSmooth", "EndpointRow", "EndpointDepth", "WallsRow", "WallLeftOn", "WallLeftHeight", "WallRightOn", "WallRightHeight", "WallProfile", "PathCeilingOn", "PathCeilingHeight", "WallsSection", "YawRow", "YawLabel", "SpawnYaw", "WorkElevation", "GridSize", "PerimeterWalls", "WallHeight", "FloorThickness", "FloorMaterialPick", "WallMaterialPick", "ObstacleMaterialPick", "CeilingMaterialPick", "VmapPath", "BrowseVmap", "ConvertBinary", "CompileAfter", "Status", "LastExport", "CursorLabel", "OpenDialog", "SaveDialog", "ExportDialog", "MaterialBrowser")]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -96,6 +96,9 @@ SurfaceTool = NodePath("%SurfaceTool")
 SpawnTTool = NodePath("%SpawnTTool")
 SpawnCTTool = NodePath("%SpawnCTTool")
 ToolInfo = NodePath("%ToolInfo")
+SurfaceModeBar = NodePath("%SurfaceModeBar")
+SurfacePaint = NodePath("%SurfacePaint")
+SurfaceClip = NodePath("%SurfaceClip")
 WarningButton = NodePath("%WarningButton")
 WarningsPopover = NodePath("%WarningsPopover")
 WarningsClose = NodePath("%WarningsClose")
@@ -623,6 +626,38 @@ unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"MutedLabel"
 text = "Select"
+
+[node name="SurfaceModeBar" type="PanelContainer" parent="UI/Root/Layout/Body/Center/ViewArea"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 0
+offset_left = 12.0
+offset_top = 48.0
+theme_type_variation = &"SegmentGroup"
+
+[node name="HBox" type="HBoxContainer" parent="UI/Root/Layout/Body/Center/ViewArea/SurfaceModeBar"]
+layout_mode = 2
+theme_override_constants/separation = 2
+
+[node name="SurfacePaint" type="Button" parent="UI/Root/Layout/Body/Center/ViewArea/SurfaceModeBar/HBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(72, 0)
+layout_mode = 2
+focus_mode = 0
+tooltip_text = "Paint (X): click a floor to give it the current material."
+theme_type_variation = &"SegmentButton"
+toggle_mode = true
+text = "Paint"
+
+[node name="SurfaceClip" type="Button" parent="UI/Root/Layout/Body/Center/ViewArea/SurfaceModeBar/HBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(72, 0)
+layout_mode = 2
+focus_mode = 0
+tooltip_text = "Clip (X): drag a line across a floor to split it into two parts you can paint separately."
+theme_type_variation = &"SegmentButton"
+toggle_mode = true
+text = "Clip"
 
 [node name="WarningButton" type="Button" parent="UI/Root/Layout/Body/Center/ViewArea"]
 unique_name_in_owner = true

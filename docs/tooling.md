@@ -56,6 +56,10 @@ These save the editor's own window, for checking how the viewport and UI look:
 | `--curve-demo` | Turn every interior path point into a smooth (Bezier) point first. |
 | `--select-region N` | Select region N (0-based) first, e.g. to see a surface's material in the inspector. |
 | `--fill x y` | Run the Surface tool's fill on the floor at Hammer (x, y) first. |
+| `--clip ax ay bx by` | Then clip along the line from (ax, ay) to (bx, by) at the working elevation. |
+| `--paint x y <material>` | Then a Paint click at (x, y) with that material (top view only). |
+| `--save <layout.json>` | Save the layout after those edits, e.g. to export it with `--export`. |
+| `--tool <name> [--clip-mode]` | Start with that tool (`surface`), optionally in Clip mode. |
 | `--material-browser <search>` | Open the CS2 material browser with that search. |
 
 Screenshots wait (up to about 10 seconds) for CS2 textures that are still loading.

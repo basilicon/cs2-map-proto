@@ -57,13 +57,20 @@ just their outlines.
 The **Surface** tool (9) puts real CS2 materials on floors, read straight from the game's own paks
 (`game\csgo\pak01_dir.vpk`; any CS2 install Steam knows about, preferring the one the export target is in).
 
-- **Double-click a floor** to paint all of it: the surface takes that floor's outline and height.
-- Or **outline an area** (click points, Enter or click the first point) to paint just the floors inside it. A drawn
-  surface paints from the working elevation up by **Reach up** (64u by default, so a step or a ramp inside it is
-  painted too; 0 = that floor height only).
-- The first surface opens the **material browser**: about 3,000 world materials with thumbnails. Search by words of
-  the path (`dust floor`, `concrete`, `tile`), narrow by folder, double-click or **Use material**. New surfaces use the
-  last material chosen; change a surface's material with the **Material** button in the inspector.
+- **Paint** (the default mode): **click a floor** to paint all of it with the current material. Clicking a part
+  that's already painted repaints just that part.
+- **Clip** (the Paint / Clip bar under the tool chip, or **X**): **drag a line across a floor** (or click its two
+  ends) to split it in two along that line, like Hammer's clipping tool. The cut runs across wherever the line
+  touches the floor, wall to wall, and stops there: the far arm of an L the line would also cross stays whole. Each
+  part keeps its material until you paint it; clipping bare floor gives parts with the floor material. Clip again to
+  make more parts, then switch back to Paint and click each one.
+- The first click opens the **material browser**: about 3,000 world materials with thumbnails. Search by words of
+  the path (`dust floor`, `concrete`, `tile`), narrow by folder, double-click or **Use material**. Painting uses the
+  last material chosen; change it (or the selected part's) with the **Material** button in the inspector.
+
+Surfaces have no point markers: they follow the floor, and clipping is how they're reshaped. Select one with the
+Select tool by clicking its outline. **Reach up** in the inspector also paints steps and ramps up to that far above
+the surface (0 = that floor height only).
 
 Floors are split exactly along a surface's outline, so each painted part is its own mesh with the material on its
 top face; ramp faces take the material of the surface over their centre. Where surfaces overlap, the one added last
@@ -102,7 +109,8 @@ checkbox toggles it and Reset flattens it. Curves are saved in the layout file.
 | Key | Action |
 |---|---|
 | 1-9 | Select, Path, Floor, Obstacle, Pit, Ceiling, T spawn, CT spawn, Surface |
-| Surface tool: double-click a floor | Paint that whole floor with the current material |
+| Surface tool: click a floor | Paint it (or the clipped part of it) with the current material |
+| Surface tool: X, then drag across a floor | Clip: split the floor in two along the line |
 | Tab | Toggle top-down (ortho) / free fly camera |
 | Middle-drag, Space+drag, WASD | Pan (top-down) / move (free) |
 | Wheel | Zoom (top-down) / move towards the cursor (free) |

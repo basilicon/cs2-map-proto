@@ -157,7 +157,8 @@ public partial class PreviewRenderer : Node3D
             for (int f = 0; f < pm.Faces.Count; f++)
             {
                 var faceMat = pm.Materials[pm.FaceMaterials[f]];
-                bool textured = map.SurfaceMaterials.Contains(faceMat) || library?.Contains(faceMat) == true;
+                // CS2 materials get their texture; without a CS2 install, surfaces still get a colour each.
+                bool textured = library != null ? library.Contains(faceMat) : map.SurfaceMaterials.Contains(faceMat);
                 var key = (bm.Kind, textured ? faceMat : null);
                 if (!byKind.TryGetValue(key, out var lists)) byKind[key] = lists = (new(), new(), new());
                 var loop = pm.Faces[f];

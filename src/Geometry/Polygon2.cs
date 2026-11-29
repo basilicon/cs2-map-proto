@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Numerics;
 using Clipper2Lib;
 
@@ -108,6 +109,49 @@ public static class Poly2
     }
 
     public static PathD Triangle(Vector2 a, Vector2 b, Vector2 c) => Ccw(new[] { a, b, c });
+
+    /// <summary>Splits a simple polygon along the line through a and b, like a knife: every stretch where that
+    /// line crosses the polygon and that the segment a-b touches is cut all the way across; stretches the segment
+    /// doesn't touch (the far arm of an L) stay whole. Returns the pieces as outlines (counter-clockwise), or just
+    /// the polygon when nothing was cut. Neighbouring pieces overlap by a hair, so nothing between them is lost.</summary>
+    public static List<List<Vector2>> SplitAlongLine(IReadOnlyList<Vector2> poly, Vector2 a, Vector2 b)
+    {
+        var whole = new List<List<Vector2>> { Oriented(new List<Vector2>(poly), ccw: true) };
+        float len = Vector2.Distance(a, b);
+        if (poly.Count < 3 || len < 0.5f) return whole;
+        var d = (b - a) / len;
+        var nrm = new Vector2(-d.Y, d.X);
+
+        // Where the line crosses the outline, as distances along it from a; pairs of them bound the chords inside.
+        var ts = new List<float>();
+        for (int i = 0; i < poly.Count; i++)
+        {
+            var p = poly[i]; var q = poly[(i + 1) % poly.Count];
+            float sp = Vector2.Dot(p - a, nrm), sq = Vector2.Dot(q - a, nrm);
+            if ((sp > 0) == (sq > 0)) continue; // half-open test: a vertex on the line counts once
+            var x = p + (q - p) * (sp / (sp - sq));
+            ts.Add(Vector2.Dot(x - a, d));
+        }
+        ts.Sort();
+
+        const float Gap = 0.05f; // half width of the knife; the pieces grow back over it below
+        var knife = new PathsD();
+        for (int i = 0; i + 1 < ts.Count; i += 2)
+            if (ts[i + 1] >= -0.01f && ts[i] <= len + 0.01f) // chord touched by the segment
+                knife.Add(SegmentQuad(a + d * (ts[i] - 1f), a + d * (ts[i + 1] + 1f), Gap));
+        if (knife.Count == 0) return whole;
+
+        var outline = new PathsD { Ccw(poly) };
+        var shapes = ToShapes(Difference(outline, knife));
+        if (shapes.Count < 2) return whole;
+        var pieces = new List<List<Vector2>>();
+        foreach (var s in shapes)
+        {
+            var grown = ToShapes(Intersect(Inflate(new PathsD { ToPath(s.Outer) }, Gap * 2), outline));
+            if (grown.Count > 0) pieces.Add(grown.OrderByDescending(g => Math.Abs(SignedArea(g.Outer))).First().Outer);
+        }
+        return pieces;
+    }
 
     /// <summary>Path forced counter-clockwise, so NonZero unions never treat user input as a hole.</summary>
     public static PathD Ccw(IEnumerable<Vector2> pts) => ToPath(Oriented(new List<Vector2>(pts), ccw: true));

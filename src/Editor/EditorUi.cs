@@ -43,6 +43,10 @@ public partial class EditorUi : Control
 
     [ExportGroup("Viewport overlay")]
     [Export] public Label ToolInfo { get; set; }
+    /// <summary>Surface tool modes, shown under the tool chip while that tool is active.</summary>
+    [Export] public Control SurfaceModeBar { get; set; }
+    [Export] public Button SurfacePaint { get; set; }
+    [Export] public Button SurfaceClip { get; set; }
     [Export] public Button WarningButton { get; set; }
     [Export] public Control WarningsPopover { get; set; }
     [Export] public Button WarningsClose { get; set; }
@@ -129,6 +133,7 @@ public partial class EditorUi : Control
     public event Action<Tool> ToolChosen;
     public event Action NewRequested, SaveRequested, ExportRequested, UndoRequested, RedoRequested;
     public event Action<bool> ViewModeChosen;  // true = top-down
+    public event Action<bool> SurfaceModeChosen; // true = clip
     public event Action<string> OpenChosen, SaveChosen;
     public event Action PropertiesEdited;   // any selection property control changed
     public event Action SettingsEdited;     // build/export/grid controls changed
@@ -142,7 +147,7 @@ public partial class EditorUi : Control
 
     bool _silent;
     bool _exportAfterPick;
-    readonly ButtonGroup _toolGroup = new(), _viewGroup = new(), _cornerGroup = new();
+    readonly ButtonGroup _toolGroup = new(), _viewGroup = new(), _cornerGroup = new(), _surfaceModeGroup = new();
     Button[] _corners;
 
     public override void _Ready()
@@ -201,6 +206,13 @@ public partial class EditorUi : Control
             b.Pressed += () => ViewModeChosen?.Invoke(top);
         }
         PressOnly(TopViewButton);
+        foreach (var (b, clip) in new[] { (SurfacePaint, false), (SurfaceClip, true) })
+        {
+            b.ToggleMode = true;
+            b.ButtonGroup = _surfaceModeGroup;
+            b.Pressed += () => SurfaceModeChosen?.Invoke(clip);
+        }
+        PressOnly(SurfacePaint);
 
         BrowseVmap.Pressed += () => PromptExportPath(exportAfter: false);
         OpenDialog.FileSelected += p => OpenChosen?.Invoke(p);
@@ -339,6 +351,13 @@ public partial class EditorUi : Control
     public void SetTool(Tool t) => PressOnly(ToolButton(t));
 
     public void SetViewMode(bool topDown) => PressOnly(topDown ? TopViewButton : FreeViewButton);
+
+    /// <summary>Shows the Paint / Clip bar (Surface tool only) with the given mode pressed.</summary>
+    public void SetSurfaceMode(bool visible, bool clip)
+    {
+        SurfaceModeBar.Visible = visible;
+        PressOnly(clip ? SurfaceClip : SurfacePaint);
+    }
 
     public void SetStatus(string text) { if (Status != null) Status.Text = text; }
 
