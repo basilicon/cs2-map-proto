@@ -4,7 +4,7 @@ using Godot;
 
 namespace Cs2MapProto.Editor;
 
-public enum Tool { Select, Path, Floor, Obstacle, Pit, Ceiling, SpawnT, SpawnCT, Surface, Prop }
+public enum Tool { Select, Path, Floor, Obstacle, Pit, Ceiling, SpawnT, SpawnCT, Surface, Prop, Light }
 
 /// <summary>The build's default materials, as the inspector's Build section lists them.</summary>
 public enum BuildMaterial { Floor, Wall, Obstacle, Ceiling }
@@ -40,6 +40,7 @@ public partial class EditorUi : Control
     [Export] public Button CeilingTool { get; set; }
     [Export] public Button SurfaceTool { get; set; }
     [Export] public Button PropTool { get; set; }
+    [Export] public Button LightTool { get; set; }
     [Export] public Button SpawnTTool { get; set; }
     [Export] public Button SpawnCTTool { get; set; }
 
@@ -93,6 +94,13 @@ public partial class EditorUi : Control
     [Export] public Control YawRow { get; set; }
     [Export] public Label YawLabel { get; set; }
     [Export] public SpinBox SpawnYaw { get; set; }
+    /// <summary>Point lights: colour, brightness (lumens), range, shadows. With the Light tool and nothing selected,
+    /// the settings of the next light placed.</summary>
+    [Export] public Control LightRow { get; set; }
+    [Export] public ColorPickerButton LightColor { get; set; }
+    [Export] public SpinBox LightBrightness { get; set; }
+    [Export] public SpinBox LightRange { get; set; }
+    [Export] public CheckBox LightShadows { get; set; }
 
     [ExportGroup("Inspector: sections")]
     /// <summary>Map-wide sections, shown only when nothing is selected and the Select tool is active (Walls holds
@@ -136,11 +144,27 @@ public partial class EditorUi : Control
     [Export] public Button ObstacleMaterialPick { get; set; }
     [Export] public Button CeilingMaterialPick { get; set; }
 
+    [ExportGroup("Inspector: lighting")]
+    /// <summary>The sun (light_environment) and skybox (env_sky); map-wide, shown with the other map settings.</summary>
+    [Export] public FoldableContainer LightingSection { get; set; }
+    [Export] public CheckBox SunOn { get; set; }
+    [Export] public SpinBox SunPitch { get; set; }
+    [Export] public SpinBox SunYaw { get; set; }
+    [Export] public ColorPickerButton SunColor { get; set; }
+    [Export] public SpinBox SunBrightness { get; set; }
+    [Export] public CheckBox SunShadows { get; set; }
+    [Export] public ColorPickerButton AmbientColor { get; set; }
+    [Export] public SpinBox AmbientIntensity { get; set; }
+    [Export] public CheckBox SkyOn { get; set; }
+    [Export] public Button SkyMaterialPick { get; set; }
+    [Export] public SpinBox SkyBrightness { get; set; }
+
     [ExportGroup("Inspector: export")]
     [Export] public LineEdit VmapPath { get; set; }
     [Export] public Button BrowseVmap { get; set; }
     [Export] public CheckBox ConvertBinary { get; set; }
     [Export] public CheckBox CompileAfter { get; set; }
+    [Export] public CheckBox BakeLighting { get; set; }
 
     [ExportGroup("Status bar")]
     [Export] public Label Status { get; set; }
@@ -159,6 +183,10 @@ public partial class EditorUi : Control
     public event Action<BuildMaterial> BuildMaterialPickRequested, BuildMaterialResetRequested;
     public event Action ProfileKindChanged, ProfileResetRequested, ProfileEditStarted, ProfileChanged;
     public event Action<bool> ProfileEnabledToggled;
+    /// <summary>The skybox field was clicked (pick) or right-clicked (reset).</summary>
+    public event Action SkyPickRequested, SkyResetRequested;
+    /// <summary>A colour picker of the selection opened / closed: one undo step covers the whole pick.</summary>
+    public event Action ColorPickOpened, ColorPickClosed;
 
     enum FileItem { New, Open, Save, SaveAs }
 
@@ -184,6 +212,7 @@ public partial class EditorUi : Control
         BindTool(CeilingTool, Tool.Ceiling);
         BindTool(SurfaceTool, Tool.Surface);
         BindTool(PropTool, Tool.Prop);
+        BindTool(LightTool, Tool.Light);
         BindTool(SpawnTTool, Tool.SpawnT);
         BindTool(SpawnCTTool, Tool.SpawnCT);
 
@@ -267,11 +296,15 @@ public partial class EditorUi : Control
             BombSite.AddItem("B", 2);
         }
 
-        foreach (var s in new[] { PathWidth, EndpointDepth, PointZ, RegionHeight, SpawnYaw, PropScale, WallLeftHeight, WallRightHeight, PathCeilingHeight })
+        foreach (var s in new[] { PathWidth, EndpointDepth, PointZ, RegionHeight, SpawnYaw, PropScale, WallLeftHeight, WallRightHeight, PathCeilingHeight, LightBrightness, LightRange })
             s.ValueChanged += _ => { if (!_silent) PropertiesEdited?.Invoke(); };
         WallLeftOn.Toggled += _ => { if (!_silent) PropertiesEdited?.Invoke(); };
         WallRightOn.Toggled += _ => { if (!_silent) PropertiesEdited?.Invoke(); };
         PathCeilingOn.Toggled += _ => { if (!_silent) PropertiesEdited?.Invoke(); };
+        LightShadows.Toggled += _ => { if (!_silent) PropertiesEdited?.Invoke(); };
+        LightColor.ColorChanged += _ => { if (!_silent) PropertiesEdited?.Invoke(); };
+        LightColor.Pressed += () => ColorPickOpened?.Invoke();
+        LightColor.PopupClosed += () => ColorPickClosed?.Invoke();
         WallProfile.Pressed += () => WallProfileRequested?.Invoke();
         MaterialPick.Pressed += () => MaterialPickRequested?.Invoke();
         PropModelPick.Pressed += () => PropModelPickRequested?.Invoke();
@@ -311,8 +344,21 @@ public partial class EditorUi : Control
         ProfileEditor.EditStarted += () => ProfileEditStarted?.Invoke();
         ProfileEditor.Changed += () => ProfileChanged?.Invoke();
 
-        foreach (var s in new[] { WallHeight, FloorThickness, GridSize })
+        foreach (var s in new[] { WallHeight, FloorThickness, GridSize, SunPitch, SunYaw, SunBrightness, AmbientIntensity, SkyBrightness })
             s.ValueChanged += _ => { if (!_silent) SettingsEdited?.Invoke(); };
+        foreach (var c in new[] { SunOn, SunShadows, SkyOn, BakeLighting })
+            c.Toggled += _ => { if (!_silent) SettingsEdited?.Invoke(); };
+        foreach (var c in new[] { SunColor, AmbientColor })
+            c.ColorChanged += _ => { if (!_silent) SettingsEdited?.Invoke(); };
+        SkyMaterialPick.Pressed += () => SkyPickRequested?.Invoke();
+        SkyMaterialPick.GuiInput += e =>
+        {
+            if (e is InputEventMouseButton { ButtonIndex: MouseButton.Right, Pressed: true })
+            {
+                SkyResetRequested?.Invoke();
+                SkyMaterialPick.AcceptEvent();
+            }
+        };
         PerimeterWalls.Toggled += _ => { if (!_silent) SettingsEdited?.Invoke(); };
         ConvertBinary.Toggled += _ => { if (!_silent) SettingsEdited?.Invoke(); };
         CompileAfter.Toggled += _ => { if (!_silent) SettingsEdited?.Invoke(); };
@@ -355,7 +401,7 @@ public partial class EditorUi : Control
     Button ToolButton(Tool t) => t switch
     {
         Tool.Select => SelectTool, Tool.Path => PathTool, Tool.Floor => FloorTool, Tool.Obstacle => ObstacleTool,
-        Tool.Pit => PitTool, Tool.Ceiling => CeilingTool, Tool.Surface => SurfaceTool, Tool.Prop => PropTool, Tool.SpawnT => SpawnTTool, _ => SpawnCTTool,
+        Tool.Pit => PitTool, Tool.Ceiling => CeilingTool, Tool.Surface => SurfaceTool, Tool.Prop => PropTool, Tool.Light => LightTool, Tool.SpawnT => SpawnTTool, _ => SpawnCTTool,
     };
 
     /// <summary>SetPressedNoSignal doesn't release the rest of a ButtonGroup, so release them here.</summary>
@@ -471,6 +517,22 @@ public partial class EditorUi : Control
             PropModelPick.Icon = ImageTexture.CreateFromImage(img);
         });
     }
+
+    /// <summary>The skybox field of the Lighting section.</summary>
+    public void SetSkyMaterial(string material)
+    {
+        ShowMaterial(SkyMaterialPick, material);
+        SkyMaterialPick.TooltipText = $"{material}\nClick to choose a CS2 skybox, right-click to reset to the default.";
+    }
+
+    /// <summary>Hammer's "r g b" (0-255) as a colour; white if unreadable.</summary>
+    public static Color FromHammerColor(string c)
+    {
+        var p = Geometry.MapBuilder.Color255(c).Split(' ');
+        return Color.Color8((byte)int.Parse(p[0]), (byte)int.Parse(p[1]), (byte)int.Parse(p[2]));
+    }
+
+    public static string ToHammerColor(Color c) => $"{c.R8} {c.G8} {c.B8}";
 
     /// <summary>A build material field (floor, wall, obstacle, ceiling).</summary>
     public void SetBuildMaterial(BuildMaterial which, string material)

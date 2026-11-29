@@ -9,7 +9,7 @@ using Cs2MapProto.Model;
 
 namespace Cs2MapProto.Editor;
 
-public enum HandleType { None, PathPoint, RegionPoint, Spawn, TangentOut, TangentIn, Prop }
+public enum HandleType { None, PathPoint, RegionPoint, Spawn, TangentOut, TangentIn, Prop, Light }
 
 /// <summary>Something the user can pick. Point = -1 on a PathPoint/RegionPoint handle means the whole shape.</summary>
 public readonly record struct Handle(HandleType Type, int Shape, int Point)
@@ -30,6 +30,9 @@ public partial class EditorRoot : Node3D
     [Export] public CameraRig Rig { get; set; }
     [Export] public PreviewRenderer Preview { get; set; }
     [Export] public OverlayRenderer Overlay { get; set; }
+    /// <summary>The preview's sun and environment, driven by the Lighting settings.</summary>
+    [Export] public DirectionalLight3D Sun { get; set; }
+    [Export] public WorldEnvironment World { get; set; }
 
     public MapDocument Doc { get; private set; } = MapDocument.CreateDemo();
     public Tool CurrentTool { get; private set; } = Tool.Select;
@@ -89,6 +92,11 @@ public partial class EditorRoot : Node3D
     PropRenderer _props;
     public int SelectedProp => Selected.Type == HandleType.Prop ? Selected.Shape : -1;
 
+    /// <summary>Settings of the next light the Light tool places; its Z is the height above the working elevation.</summary>
+    readonly PointLight _lightTemplate = new() { Position = new Vec3(0, 0, 128) };
+    LightRenderer _lights;
+    bool _colorPicking; // a colour picker is open and its first change already pushed the undo step
+
     public override void _Ready()
     {
         if (TryRunCli()) return;
@@ -100,6 +108,8 @@ public partial class EditorRoot : Node3D
         AddChild(new ModelPreviews { Name = "ModelPreviews" });
         _props = new PropRenderer { Name = "Props" };
         Preview.AddChild(_props);
+        _lights = new LightRenderer { Name = "Lights" };
+        Preview.AddChild(_lights);
 
         // The capture copies of the preview are only for SceneCapture's camera.
         Rig.Camera.CullMask &= ~(PreviewRenderer.SemanticLayer | PreviewRenderer.DepthLayer);
@@ -136,6 +146,10 @@ public partial class EditorRoot : Node3D
         Ui.BuildMaterialPickRequested += PickBuildMaterial;
         Ui.BuildMaterialResetRequested += which => SetBuildMaterial(which, BuildMaterialOf(new BuildSettings(), which));
         Ui.PropModelPickRequested += PickPropModel;
+        Ui.SkyPickRequested += () => Ui.MaterialBrowser.Open(Doc.Lighting.SkyMaterial, SetSky, MaterialSet.Sky);
+        Ui.SkyResetRequested += () => SetSky(LightingSettings.DefaultSky);
+        Ui.ColorPickOpened += () => _colorPicking = false;
+        Ui.ColorPickClosed += () => _colorPicking = false;
         // Default materials from CS2 show their textures once the paks are open, so rebuild the preview then.
         previews.LibraryOpened += () => { _dirtyGeometry = true; SyncSettingsToUi(); };
 
@@ -166,7 +180,7 @@ public partial class EditorRoot : Node3D
             var map = MapBuilder.Build(doc);
             foreach (var w in map.Warnings) GD.Print("warning: " + w);
             GD.Print(VmapExporter.Export(map, args[i + 2]));
-            if (args.Contains("--compile")) GD.Print(Cs2Tools.Compile(args[i + 2]).summary);
+            if (args.Contains("--compile")) GD.Print(Cs2Tools.Compile(args[i + 2], doc.Export.BakeLighting || args.Contains("--bake")).summary);
         }
         catch (Exception e) { GD.PrintErr(e.ToString()); }
         GetTree().Quit();
@@ -268,6 +282,7 @@ public partial class EditorRoot : Node3D
             Built = MapBuilder.Build(Doc);
             Preview.Show(Built);
             _props?.Sync(Doc);
+            _lights?.Sync(Doc, Sun, World);
             Ui.SetWarnings(Built.Warnings.Distinct().ToList());
             Rebuilt?.Invoke();
         }
@@ -304,7 +319,7 @@ public partial class EditorRoot : Node3D
         _busy = true;
         Ui.SetStatus("Exporting...");
         var map = Built;
-        bool binary = Doc.Export.ConvertToBinary, compile = Doc.Export.CompileAfterExport;
+        bool binary = Doc.Export.ConvertToBinary, compile = Doc.Export.CompileAfterExport, bake = Doc.Export.BakeLighting;
         try
         {
             string result = await Task.Run(() =>
@@ -312,7 +327,7 @@ public partial class EditorRoot : Node3D
                 var msg = VmapExporter.Export(map, path, binary ? Cs2Tools.Tool(path, "dmxconvert.exe") : null);
                 if (!Cs2Tools.IsInAddon(path, out _))
                     msg += " | Note: Hammer/the compiler only see maps in ...\\content\\csgo_addons\\<addon>\\maps\\";
-                else if (compile) msg += " | " + Cs2Tools.Compile(path).summary;
+                else if (compile) msg += " | " + Cs2Tools.Compile(path, bake).summary;
                 else msg += " | Hammer: reopen this file to see it. The game still has the old build until you compile (tick 'Compile after export').";
                 return msg;
             });
@@ -339,6 +354,7 @@ public partial class EditorRoot : Node3D
         }
         for (int s = 0; s < Doc.Spawns.Count; s++) yield return new Handle(HandleType.Spawn, s, 0);
         for (int s = 0; s < Doc.Props.Count; s++) yield return new Handle(HandleType.Prop, s, 0);
+        for (int s = 0; s < Doc.Lights.Count; s++) yield return new Handle(HandleType.Light, s, 0);
     }
 
     /// <summary>Bezier handles of the selected path's curved points.</summary>
@@ -362,6 +378,7 @@ public partial class EditorRoot : Node3D
         HandleType.RegionPoint => h.Shape < Doc.Regions.Count && h.Point < Doc.Regions[h.Shape].Points.Count,
         HandleType.Spawn => h.Shape < Doc.Spawns.Count,
         HandleType.Prop => h.Shape < Doc.Props.Count,
+        HandleType.Light => h.Shape < Doc.Lights.Count,
         _ => false,
     };
 
@@ -376,6 +393,7 @@ public partial class EditorRoot : Node3D
                 return new Vec3(r.Points[pi].X, r.Points[pi].Y, r.Elevation);
             case HandleType.Spawn: return Doc.Spawns[h.Shape].Position;
             case HandleType.Prop: return Doc.Props[h.Shape].Position;
+            case HandleType.Light: return Doc.Lights[h.Shape].Position;
             case HandleType.TangentOut or HandleType.TangentIn:
                 var path = Doc.Paths[h.Shape];
                 var p = path.Points[h.Point]; var t = path.TangentAt(h.Point);
@@ -397,6 +415,7 @@ public partial class EditorRoot : Node3D
                 break;
             case HandleType.Spawn: Doc.Spawns[h.Shape].Position = v; break;
             case HandleType.Prop: Doc.Props[h.Shape].Position = v; break;
+            case HandleType.Light: Doc.Lights[h.Shape].Position = v; break;
             case HandleType.TangentOut or HandleType.TangentIn:
                 var path = Doc.Paths[h.Shape];
                 var p = path.Points[h.Point];
@@ -569,8 +588,9 @@ public partial class EditorRoot : Node3D
             case Key.Key8: SetTool(Tool.SpawnCT); break;
             case Key.Key9: SetTool(Tool.Surface); break;
             case Key.Key0: SetTool(Tool.Prop); break;
+            case Key.L when !ctrl: SetTool(Tool.Light); break;
             case Key.R when !ctrl: Rotate(k.ShiftPressed ? -15f : 15f); break;
-            case Key.D when ctrl: DuplicateProp(); break;
+            case Key.D when ctrl: Duplicate(); break;
             case Key.X when !ctrl && CurrentTool == Tool.Surface: SetSurfaceClipMode(!SurfaceClipMode); break;
             case Key.Enter or Key.KpEnter: CommitDraft(); break;
             case Key.Escape:
@@ -579,7 +599,7 @@ public partial class EditorRoot : Node3D
                 break;
             case Key.Backspace when Draft.Count > 0: Draft.RemoveAt(Draft.Count - 1); break;
             case Key.Delete or Key.Backspace:
-                if (k.ShiftPressed && !Selected.IsNone && !Selected.IsTangent && Selected.Type is not (HandleType.Spawn or HandleType.Prop))
+                if (k.ShiftPressed && !Selected.IsNone && !Selected.IsTangent && Selected.Type is not (HandleType.Spawn or HandleType.Prop or HandleType.Light))
                     Delete(new Handle(Selected.Type, Selected.Shape, -1));
                 else Delete(Selected);
                 break;
@@ -678,6 +698,7 @@ public partial class EditorRoot : Node3D
                 }
                 break;
             case Tool.Prop: PlaceProp(mb.Position); break;
+            case Tool.Light: PlaceLight(mb.Position); break;
             case Tool.SpawnT or Tool.SpawnCT:
                 if (PickPlane(mb.Position, WorkZ) is Vector3 h)
                 {
@@ -714,7 +735,7 @@ public partial class EditorRoot : Node3D
     }
 
     /// <summary>The shape a handle belongs to (its points, curve handles and the whole shape count as one).</summary>
-    static (int kind, int shape) ShapeOf(Handle h) => (h.Type switch { HandleType.RegionPoint => 1, HandleType.Spawn => 2, HandleType.Prop => 3, _ => 0 }, h.Shape);
+    static (int kind, int shape) ShapeOf(Handle h) => (h.Type switch { HandleType.RegionPoint => 1, HandleType.Spawn => 2, HandleType.Prop => 3, HandleType.Light => 4, _ => 0 }, h.Shape);
 
     /// <summary>The shapes a click here could select, best first, each by its best hit: a marker if one is under
     /// the cursor, otherwise the whole shape by its edge.</summary>
@@ -932,6 +953,7 @@ public partial class EditorRoot : Node3D
                 break;
             case HandleType.Spawn: Doc.Spawns.RemoveAt(h.Shape); break;
             case HandleType.Prop: Doc.Props.RemoveAt(h.Shape); break;
+            case HandleType.Light: Doc.Lights.RemoveAt(h.Shape); break;
             case HandleType.TangentOut or HandleType.TangentIn:
                 Doc.Paths[h.Shape].SetTangent(h.Point, default); // removing a curve handle makes the point sharp
                 Selected = new Handle(HandleType.PathPoint, h.Shape, h.Point);
@@ -1277,6 +1299,7 @@ public partial class EditorRoot : Node3D
             Tool.Ceiling => "Ceiling: outline a roof over the floor at the working elevation; Height sets the clearance. Shown in the free camera only.",
             Tool.Surface => SurfaceHint(),
             Tool.Prop => PropHint(),
+            Tool.Light => "Light: click to place a point light (height above the working elevation, colour and brightness in the inspector). The sun and sky are in the Lighting section.",
             _ => "Spawn: click to place.",
         });
     }
@@ -1339,17 +1362,73 @@ public partial class EditorRoot : Node3D
         static float Wrap(float a) => ((a % 360f) + 360f) % 360f;
     }
 
-    /// <summary>Ctrl+D: a copy of the selected prop, one grid step over, selected.</summary>
-    void DuplicateProp()
+    /// <summary>Ctrl+D: a copy of the selected prop or light, one grid step over, selected.</summary>
+    void Duplicate()
     {
-        if (SelectedProp < 0) { Ui.SetStatus("Select a prop first, then Ctrl+D duplicates it."); return; }
-        PushUndo();
-        var p = Doc.Props[SelectedProp];
         float step = StepZ();
-        Doc.Props.Add(new PropInstance { Model = p.Model, Position = new Vec3(p.Position.X + step, p.Position.Y + step, p.Position.Z), Yaw = p.Yaw, Scale = p.Scale });
-        Selected = new Handle(HandleType.Prop, Doc.Props.Count - 1, 0);
+        Vec3 Over(Vec3 v) => new(v.X + step, v.Y + step, v.Z);
+        switch (Selected.Type)
+        {
+            case HandleType.Prop:
+                PushUndo();
+                var p = Doc.Props[Selected.Shape];
+                Doc.Props.Add(new PropInstance { Model = p.Model, Position = Over(p.Position), Yaw = p.Yaw, Scale = p.Scale });
+                Selected = new Handle(HandleType.Prop, Doc.Props.Count - 1, 0);
+                break;
+            case HandleType.Light:
+                PushUndo();
+                var l = Doc.Lights[Selected.Shape];
+                Doc.Lights.Add(new PointLight { Position = Over(l.Position), Color = l.Color, Brightness = l.Brightness, Range = l.Range, CastShadows = l.CastShadows });
+                Selected = new Handle(HandleType.Light, Doc.Lights.Count - 1, 0);
+                break;
+            default:
+                Ui.SetStatus("Select a prop or light first, then Ctrl+D duplicates it.");
+                return;
+        }
         AfterEdit();
         Ui.SetStatus("Duplicated; drag it into place.");
+    }
+
+    // ------------------------------------------------------------------ lights
+
+    /// <summary>Light tool click: a point light with the tool's settings, its height above the working elevation.</summary>
+    void PlaceLight(Vector2 mouse)
+    {
+        if (PickPlane(mouse, WorkZ) is not Vector3 h) return;
+        PushUndo();
+        var t = _lightTemplate;
+        var at = SnapXY(h);
+        Doc.Lights.Add(new PointLight { Position = new Vec3(at.X, at.Y, WorkZ + t.Position.Z), Color = t.Color, Brightness = t.Brightness, Range = t.Range, CastShadows = t.CastShadows });
+        Selected = new Handle(HandleType.Light, Doc.Lights.Count - 1, 0);
+        AfterEdit();
+        Ui.SetStatus($"Light placed {t.Position.Z:0}u above the working elevation. Drag it (Shift = vertical) to move it; Ctrl+D duplicates.");
+    }
+
+    void SetSky(string material)
+    {
+        if (Doc.Lighting.SkyMaterial == material) return;
+        PushUndo();
+        Doc.Lighting.SkyMaterial = material;
+        SyncSettingsToUi();
+        AfterEdit();
+        Ui.SetStatus($"Skybox: {material}");
+    }
+
+    void ShowLight(PointLight l)
+    {
+        Ui.LightRow.Visible = true;
+        Ui.LightColor.Color = EditorUi.FromHammerColor(l.Color);
+        Ui.LightBrightness.Value = l.Brightness;
+        Ui.LightRange.Value = l.Range;
+        Ui.LightShadows.ButtonPressed = l.CastShadows;
+    }
+
+    void ReadLight(PointLight l)
+    {
+        l.Color = EditorUi.ToHammerColor(Ui.LightColor.Color);
+        l.Brightness = (float)Ui.LightBrightness.Value;
+        l.Range = (float)Ui.LightRange.Value;
+        l.CastShadows = Ui.LightShadows.ButtonPressed;
     }
 
     // ------------------------------------------------------------------ properties panel
@@ -1361,7 +1440,7 @@ public partial class EditorRoot : Node3D
             // Only the rows that apply to the selection are shown.
             Ui.KindRow.Visible = Ui.BombSiteRow.Visible = Ui.MaterialRow.Visible = Ui.ZRow.Visible = Ui.HeightRow.Visible = Ui.WidthRow.Visible = false;
             Ui.CornerRow.Visible = Ui.EndpointRow.Visible = Ui.YawRow.Visible = Ui.WallsRow.Visible = false;
-            Ui.PropModelRow.Visible = Ui.ScaleRow.Visible = false;
+            Ui.PropModelRow.Visible = Ui.ScaleRow.Visible = Ui.LightRow.Visible = false;
             Ui.PropsSection.Title = "Properties";
             Ui.WidthLabel.Text = "Width";
             Ui.YawLabel.Text = "Yaw";
@@ -1450,6 +1529,15 @@ public partial class EditorRoot : Node3D
                     Ui.ScaleRow.Visible = true; Ui.PropScale.Value = pr.Scale;
                     break;
                 }
+                case HandleType.Light:
+                {
+                    var l = Doc.Lights[Selected.Shape];
+                    Ui.SetSelectionHeader(Tool.Light, $"Light {Selected.Shape}", $"Point light · x {l.Position.X:0}  y {l.Position.Y:0}");
+                    Ui.PropsSection.Title = "Light";
+                    Ui.ZRow.Visible = true; Ui.ZLabel.Text = "Z"; Ui.PointZ.Value = l.Position.Z;
+                    ShowLight(l);
+                    break;
+                }
                 default:
                     // Nothing selected: the active tool's settings for what it places next (none for the Select
                     // tool, whose inspector is the map's own settings below).
@@ -1470,6 +1558,10 @@ public partial class EditorRoot : Node3D
                         case Tool.Surface:
                             Ui.MaterialRow.Visible = true; Ui.SetMaterial(_surfaceMaterial);
                             break;
+                        case Tool.Light:
+                            Ui.ZRow.Visible = true; Ui.ZLabel.Text = "Height"; Ui.PointZ.Value = _lightTemplate.Position.Z;
+                            ShowLight(_lightTemplate);
+                            break;
                     }
                     if (CurrentTool != Tool.Select)
                     {
@@ -1483,11 +1575,11 @@ public partial class EditorRoot : Node3D
             // and the Select tool; walls also for a selected path (its own walls only). Drawing (working elevation,
             // grid) applies to placing and dragging alike, so it stays.
             bool mapSettings = Selected.IsNone && CurrentTool == Tool.Select;
-            Ui.PropsSection.Visible = !Selected.IsNone || Ui.WidthRow.Visible || Ui.YawRow.Visible || Ui.PropModelRow.Visible || Ui.MaterialRow.Visible;
+            Ui.PropsSection.Visible = !Selected.IsNone || Ui.WidthRow.Visible || Ui.YawRow.Visible || Ui.PropModelRow.Visible || Ui.MaterialRow.Visible || Ui.LightRow.Visible;
             Ui.WallsSection.Visible = mapSettings || Ui.WallsRow.Visible;
             Ui.WallsSection.Title = Ui.WallsRow.Visible ? "Path walls" : "Walls";
             Ui.PerimeterWalls.Visible = Ui.MapWallRow.Visible = mapSettings;
-            Ui.BuildSection.Visible = Ui.ExportSection.Visible = mapSettings;
+            Ui.BuildSection.Visible = Ui.ExportSection.Visible = Ui.LightingSection.Visible = mapSettings;
         });
         Ui.SetPathWallsEnabled(Doc.Build.PerimeterWalls);
         RefreshProfileUi();
@@ -1568,8 +1660,20 @@ public partial class EditorRoot : Node3D
 
     void ApplyPropertyEdits()
     {
-        if (Selected.IsNone) return;
-        PushUndo();
+        if (Selected.IsNone)
+        {
+            // The Light tool's settings for the next light: nothing in the document changes, so no undo.
+            if (CurrentTool == Tool.Light)
+            {
+                ReadLight(_lightTemplate);
+                _lightTemplate.Position = new Vec3(0, 0, (float)Ui.PointZ.Value);
+            }
+            return;
+        }
+        // Dragging across a colour picker changes it many times; one undo step covers the whole pick.
+        bool picking = Ui.LightColor.GetPopup().Visible;
+        if (!(picking && _colorPicking)) PushUndo();
+        _colorPicking = picking;
         switch (Selected.Type)
         {
             case HandleType.PathPoint or HandleType.TangentOut or HandleType.TangentIn:
@@ -1633,6 +1737,11 @@ public partial class EditorRoot : Node3D
                 pr.Scale = Mathf.Max(0.01f, (float)Ui.PropScale.Value);
                 _propYaw = pr.Yaw;
                 break;
+            case HandleType.Light:
+                var li = Doc.Lights[Selected.Shape];
+                li.Position = new Vec3(li.Position.X, li.Position.Y, (float)Ui.PointZ.Value);
+                ReadLight(li);
+                break;
         }
         AfterEdit();
     }
@@ -1650,6 +1759,19 @@ public partial class EditorRoot : Node3D
             Ui.VmapPath.Text = Doc.Export.VmapPath;
             Ui.ConvertBinary.ButtonPressed = Doc.Export.ConvertToBinary;
             Ui.CompileAfter.ButtonPressed = Doc.Export.CompileAfterExport;
+            Ui.BakeLighting.ButtonPressed = Doc.Export.BakeLighting;
+            var lit = Doc.Lighting;
+            Ui.SunOn.ButtonPressed = lit.Sun;
+            Ui.SunPitch.Value = lit.SunPitch;
+            Ui.SunYaw.Value = lit.SunYaw;
+            Ui.SunColor.Color = EditorUi.FromHammerColor(lit.SunColor);
+            Ui.SunBrightness.Value = lit.SunBrightness;
+            Ui.SunShadows.ButtonPressed = lit.SunShadows;
+            Ui.AmbientColor.Color = EditorUi.FromHammerColor(lit.AmbientColor);
+            Ui.AmbientIntensity.Value = lit.AmbientIntensity;
+            Ui.SkyOn.ButtonPressed = lit.Sky;
+            Ui.SetSkyMaterial(lit.SkyMaterial);
+            Ui.SkyBrightness.Value = lit.SkyBrightness;
         });
     }
 
@@ -1662,6 +1784,18 @@ public partial class EditorRoot : Node3D
         Doc.Export.VmapPath = Ui.VmapPath.Text.Trim();
         Doc.Export.ConvertToBinary = Ui.ConvertBinary.ButtonPressed;
         Doc.Export.CompileAfterExport = Ui.CompileAfter.ButtonPressed;
+        Doc.Export.BakeLighting = Ui.BakeLighting.ButtonPressed;
+        var lit = Doc.Lighting;
+        lit.Sun = Ui.SunOn.ButtonPressed;
+        lit.SunPitch = (float)Ui.SunPitch.Value;
+        lit.SunYaw = (float)Ui.SunYaw.Value;
+        lit.SunColor = EditorUi.ToHammerColor(Ui.SunColor.Color);
+        lit.SunBrightness = (float)Ui.SunBrightness.Value;
+        lit.SunShadows = Ui.SunShadows.ButtonPressed;
+        lit.AmbientColor = EditorUi.ToHammerColor(Ui.AmbientColor.Color);
+        lit.AmbientIntensity = (float)Ui.AmbientIntensity.Value;
+        lit.Sky = Ui.SkyOn.ButtonPressed;
+        lit.SkyBrightness = (float)Ui.SkyBrightness.Value;
         _dirtyGeometry = true;
     }
 
@@ -1719,6 +1853,13 @@ public partial class EditorRoot : Node3D
                 Doc.Props.Add(new PropInstance { Model = args[a + 4], Position = new Vec3(float.Parse(args[a + 1], inv), float.Parse(args[a + 2], inv), float.Parse(args[a + 3], inv)), Yaw = yaw });
                 _dirtyGeometry = true;
             }
+            // --place-light x y z (repeatable): add a point light.
+            for (int a = Array.IndexOf(args, "--place-light"); a >= 0 && a + 3 < args.Length; a = Array.IndexOf(args, "--place-light", a + 1))
+            {
+                var inv = System.Globalization.CultureInfo.InvariantCulture;
+                Doc.Lights.Add(new PointLight { Position = new Vec3(float.Parse(args[a + 1], inv), float.Parse(args[a + 2], inv), float.Parse(args[a + 3], inv)) });
+                _dirtyGeometry = true;
+            }
             // --fill x y: the Surface tool's fill at that point (Hammer x, y; floor nearest the working elevation).
             int fi = Array.IndexOf(args, "--fill");
             if (fi >= 0 && fi + 2 < args.Length)
@@ -1772,6 +1913,12 @@ public partial class EditorRoot : Node3D
             if (sq >= 0 && sq + 1 < args.Length && int.TryParse(args[sq + 1], out int propIdx) && propIdx < Doc.Props.Count)
             {
                 Selected = new Handle(HandleType.Prop, propIdx, 0);
+                RefreshSelectionUi();
+            }
+            int sl = Array.IndexOf(args, "--select-light");
+            if (sl >= 0 && sl + 1 < args.Length && int.TryParse(args[sl + 1], out int lightIdx) && lightIdx < Doc.Lights.Count)
+            {
+                Selected = new Handle(HandleType.Light, lightIdx, 0);
                 RefreshSelectionUi();
             }
             int sp = Array.IndexOf(args, "--select-path");

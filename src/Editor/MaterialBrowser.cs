@@ -5,6 +5,9 @@ using Godot;
 
 namespace Cs2MapProto.Editor;
 
+/// <summary>Which of CS2's materials a browser lists.</summary>
+public enum MaterialSet { World, Sky }
+
 /// <summary>Picks one of CS2's world materials: search by words of the path, narrow by folder, thumbnails stream
 /// in as they're decoded. Controls are premade in Main.tscn and bound here.</summary>
 public partial class MaterialBrowser : Window
@@ -23,6 +26,8 @@ public partial class MaterialBrowser : Window
     List<string> _shown = new();
     readonly List<string> _folders = new();
     int _generation;
+    MaterialSet _set;
+    MaterialSet? _foldersOf;
 
     public override void _Ready()
     {
@@ -38,9 +43,11 @@ public partial class MaterialBrowser : Window
     }
 
     /// <summary>Shows the browser with current selected (if listed); chosen gets the picked material path.</summary>
-    public void Open(string current, Action<string> chosen)
+    public void Open(string current, Action<string> chosen, MaterialSet set = MaterialSet.World)
     {
         _chosen = chosen;
+        _set = set;
+        Title = set == MaterialSet.Sky ? "CS2 skyboxes" : "CS2 materials";
         _current = current;
         var previews = MaterialPreviews.Instance;
         if (previews.Library == null && previews.Opening)
@@ -64,11 +71,15 @@ public partial class MaterialBrowser : Window
         Refresh();
     }
 
+    IReadOnlyList<string> Source(Cs2.MaterialLibrary lib) => _set == MaterialSet.Sky ? lib.Skies : lib.Materials;
+
     void FillFolders()
     {
         var lib = MaterialPreviews.Instance.Library;
-        if (lib == null || _folders.Count > 0) return;
-        _folders.AddRange(lib.Materials.Select(FolderOf).Distinct(StringComparer.OrdinalIgnoreCase).Order(StringComparer.OrdinalIgnoreCase));
+        if (lib == null || _foldersOf == _set) return;
+        _foldersOf = _set;
+        _folders.Clear();
+        _folders.AddRange(Source(lib).Select(FolderOf).Distinct(StringComparer.OrdinalIgnoreCase).Order(StringComparer.OrdinalIgnoreCase));
         Folder.Clear();
         Folder.AddItem("All folders");
         foreach (var f in _folders) Folder.AddItem(f);
@@ -98,7 +109,7 @@ public partial class MaterialBrowser : Window
 
         var words = Search.Text.Split(' ', StringSplitOptions.RemoveEmptyEntries);
         string folder = Folder.Selected > 0 ? _folders[Folder.Selected - 1] : null;
-        var matches = lib.Materials.Where(m =>
+        var matches = Source(lib).Where(m =>
             (folder == null || FolderOf(m).Equals(folder, StringComparison.OrdinalIgnoreCase)) &&
             words.All(w => m.Contains(w, StringComparison.OrdinalIgnoreCase))).ToList();
         _shown = matches.Take(MaxShown).ToList();

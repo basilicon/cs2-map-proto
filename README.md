@@ -17,6 +17,7 @@ Open the folder in Godot 4.7.2 mono and press Play (F5). Everything is C#; the o
 | **Area** | Builds nothing; marks a volume from its elevation up by Height. Set **Bomb site** to A or B to export it as a `func_bomb_target` trigger (A is written first, which is how CS2 names the sites). |
 | **Surface** | Builds nothing of its own; paints the floors inside it with a CS2 material (see [Surfaces](#surfaces-cs2-materials)). |
 | **Prop** | A CS2 model placed in the map, exported as a `prop_static` (see [Props](#props-cs2-models)). |
+| **Light** | A point light (`light_omni2`). The sun and skybox are map settings (see [Lighting](#lighting-sun-sky-and-lights)). |
 | **Spawns** | `info_player_terrorist` / `info_player_counterterrorist`. |
 
 Perimeter walls are generated around everything walkable. Each wall takes its height from the floor next to it
@@ -115,10 +116,31 @@ right = last point). Pick which value it controls:
 Click the graph to add a key, drag keys, right-click a key to remove it. Editing a curve switches it on; the
 checkbox toggles it and Reset flattens it. Curves are saved in the layout file.
 
+### Lighting (sun, sky and lights)
+
+Every map gets a sun (`light_environment`) and a skybox (`env_sky`), set in the **Lighting** section (Select tool,
+nothing selected):
+
+- **Sun**: on/off, **pitch** (degrees below the horizon; 90 = noon overhead, low = long shadows), **yaw** (the compass
+  direction the light travels towards: 0 = east, 90 = north), colour, brightness and shadows. **Sky light** and its
+  level are the flat sky colour that fills the shadows (`skycolor` / `skyintensity`).
+- **Skybox**: on/off, the sky material (click to choose one of CS2's skyboxes, right-click for the default) and its
+  brightness.
+
+The **Light** tool (L) places point lights (`light_omni2`): click to put one at the inspector's **Height** above the
+working elevation. A selected light has its Z, colour, brightness (lumens), range and shadows; drag it like a spawn
+(Shift = vertical), Ctrl+D duplicates it. Its range shows as a circle on the working plane, and a line drops from it
+to the working elevation so it can be found from above.
+
+The viewport is lit the same way: the sun's direction, colour and brightness, the sky light, and each point light with
+its colour and range (Godot can only approximate CS2's baked result, so judge brightness in game). Lights are baked,
+so they only show in CS2 after a compile with **Bake lighting** (Export section); the export also adds a lightmap
+resolution volume (`toolslightmapres`) around the map so the bake doesn't warn about one.
+
 ## Layout
 
 - **Top bar**: file name (with an *unsaved* marker), undo/redo, Top/Free camera switch, the File menu (new, open, save, save as) and **Export .vmap**.
-- **Tool rail** (left): the ten tools, coloured like their shapes in the viewport, with their hotkeys.
+- **Tool rail** (left): the tools, coloured like their shapes in the viewport, with their hotkeys.
 - **Inspector** (right): a card naming the selection, then only the properties that apply to it. With nothing selected it shows the
   active tool's settings for what it places next (path width, spawn yaw, prop model, surface material); the map's own
   settings (Walls, Build, Export) only with the Select tool. Drawing (working elevation, grid) always shows. Sections fold away.
@@ -130,9 +152,10 @@ checkbox toggles it and Reset flattens it. Curves are saved in the layout file.
 | Key | Action |
 |---|---|
 | 1-9, 0 | Select, Path, Floor, Obstacle, Pit, Ceiling, T spawn, CT spawn, Surface, Prop |
+| L | Light tool: click to place a point light |
 | Prop tool: click | Place the current model (the first click opens the prop browser) |
 | R / Shift+R | Rotate the selected prop or spawn (or the next prop to place) by 15° |
-| Ctrl+D | Duplicate the selected prop |
+| Ctrl+D | Duplicate the selected prop or light |
 | Surface tool: click a floor | Paint it (or the clipped part of it) with the current material |
 | Surface tool: X, then drag across a floor | Clip: split the floor in two along the line |
 | Tab | Toggle top-down (ortho) / free fly camera |
@@ -178,6 +201,7 @@ Saving in Hammer overwrites the `.vmap`; the next export from this tool overwrit
 - The `.vmap` is written as text DMX (keyvalues2). Valve's `dmxconvert` and `resourcecompiler` both accept it.
 - **Convert to binary** runs CS2's `dmxconvert.exe` so the file matches what Hammer saves itself.
 - **Compile after export** runs `resourcecompiler -world -phys -fshallow` (no lighting bake, a few seconds). Then launch CS2 with Workshop Tools for that addon and run `map <name>`.
+- **Bake lighting** adds `-bakelighting` (512 lightmaps, fast quality) to that compile, so the sun and lights show in game. It takes longer (seconds for a small map).
 
 Headless: `Godot_..._console.exe --headless --path . -- --export <layout.json|demo> <out.vmap> [--compile]`
 (more in [docs/tooling.md](docs/tooling.md)).

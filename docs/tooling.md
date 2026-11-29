@@ -14,10 +14,11 @@ command line doesn't compile C#.
 ## Export
 
 ```powershell
-& $godot --headless --path . -- --export <layout.json|demo> <out.vmap> [--compile]
+& $godot --headless --path . -- --export <layout.json|demo> <out.vmap> [--compile] [--bake]
 ```
 
-Builds the layout (or the built-in demo), writes the `.vmap`, optionally compiles it with CS2's resourcecompiler,
+Builds the layout (or the built-in demo), writes the `.vmap`, optionally compiles it with CS2's resourcecompiler
+(with `--bake`, or the layout's **Bake lighting** setting, the compile also bakes lighting),
 prints warnings and the result, and quits. This mode runs before the UI starts, so plugins aren't loaded.
 
 ## Exporting the editor
@@ -60,6 +61,8 @@ These save the editor's own window, for checking how the viewport and UI look:
 | `--paint x y <material>` | Then a Paint click at (x, y) with that material (top view only). |
 | `--place-prop x y z <model> [yaw]` | Add a prop (repeatable); the last one becomes the Prop tool's model. |
 | `--select-prop N` | Select prop N (0-based) first, to see its box and inspector. |
+| `--place-light x y z` | Add a point light (repeatable). |
+| `--select-light N` | Select light N (0-based) first, to see its range and inspector. |
 | `--prop-browser <search>` | Open the CS2 prop browser with that search (thumbnails render before the shot is taken). |
 | `--save <layout.json>` | Save the layout after those edits, e.g. to export it with `--export`. |
 | `--tool <name> [--clip-mode]` | Start with that tool (`surface`), optionally in Clip mode. |

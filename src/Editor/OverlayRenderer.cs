@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using Godot;
 using Cs2MapProto.Geometry;
@@ -29,6 +30,7 @@ public partial class OverlayRenderer : Node3D
     static readonly Color TColor = new(0.95f, 0.65f, 0.2f);
     static readonly Color CTColor = new(0.35f, 0.55f, 1f);
     static readonly Color PropColor = new(0.5f, 0.88f, 0.72f);
+    static readonly Color LightColor = new(1f, 0.84f, 0.36f);
 
     public override void _Ready()
     {
@@ -136,12 +138,14 @@ public partial class OverlayRenderer : Node3D
             else if (h == ed.Hovered) { col = HoverColor; size = 7f; }
             else if (h.Type == HandleType.Spawn) col = doc.Spawns[h.Shape].Team == Team.T ? TColor : CTColor;
             else if (h.Type == HandleType.Prop) col = PropColor;
+            else if (h.Type == HandleType.Light) col = LightColor;
             else if (h.Type == HandleType.PathPoint) col = doc.Paths[h.Shape].IsCurved(h.Point) ? CurvedPointColor : PathColor;
             else col = RegionColor(doc.Regions[h.Shape].Kind);
             bool ofSelection = h.Shape == ed.Selected.Shape && (h.Type == ed.Selected.Type || (h.Type == HandleType.PathPoint && ed.SelectedPath == h.Shape));
             if (h != ed.Hovered && !ofSelection) col = Faded(ed, col, pos.Z);
             Square(ed, Space.ToGodot(Lift(pos)), size, col);
             if (h.Type == HandleType.Spawn) SpawnMarker(ed, doc.Spawns[h.Shape], col);
+            if (h.Type == HandleType.Light) LightMarker(ed, doc.Lights[h.Shape], col, h == ed.Selected);
             // Props show their model; the box marks the selected / hovered one, or stands in for a model not shown.
             if (h.Type == HandleType.Prop && (h == ed.Selected || h == ed.Hovered || ModelPreviews.Instance?.Loaded(doc.Props[h.Shape].Model) == null))
                 PropBox(doc.Props[h.Shape], col);
@@ -199,6 +203,26 @@ public partial class OverlayRenderer : Node3D
             Line(q0, q1, c);
             Line(new Vec3(q0.X, q0.Y, p.Z + 72), new Vec3(q1.X, q1.Y, p.Z + 72), c);
             Line(q0, new Vec3(q0.X, q0.Y, p.Z + 72), c);
+        }
+    }
+
+    /// <summary>A light: a small star, a drop line to the working elevation (lights hang in the air, so this shows
+    /// where they are from above), and its range on the floor when selected.</summary>
+    void LightMarker(EditorRoot ed, PointLight l, Color c, bool selected)
+    {
+        var p = l.Position;
+        const float r = 10f;
+        Line(new Vec3(p.X - r, p.Y, p.Z), new Vec3(p.X + r, p.Y, p.Z), c);
+        Line(new Vec3(p.X, p.Y - r, p.Z), new Vec3(p.X, p.Y + r, p.Z), c);
+        Line(new Vec3(p.X, p.Y, p.Z - r), new Vec3(p.X, p.Y, p.Z + r), c);
+        if (MathF.Abs(p.Z - ed.WorkZ) > 1f) Line(new Vec3(p.X, p.Y, p.Z), new Vec3(p.X, p.Y, ed.WorkZ), c with { A = c.A * 0.35f });
+        if (!selected) return;
+        const int n = 48;
+        for (int i = 0; i < n; i++)
+        {
+            float a0 = Mathf.Tau * i / n, a1 = Mathf.Tau * (i + 1) / n;
+            Line(new Vec3(p.X + Mathf.Cos(a0) * l.Range, p.Y + Mathf.Sin(a0) * l.Range, ed.WorkZ + 1),
+                 new Vec3(p.X + Mathf.Cos(a1) * l.Range, p.Y + Mathf.Sin(a1) * l.Range, ed.WorkZ + 1), c with { A = 0.5f });
         }
     }
 

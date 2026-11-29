@@ -79,8 +79,9 @@ public static class Cs2Tools
         return parts.Skip(i + 2).First().Equals("maps", StringComparison.OrdinalIgnoreCase);
     }
 
-    /// <summary>Compiles the map (world + physics, no lighting bake: fast iteration). Blocking; call off the main thread.</summary>
-    public static (bool ok, string summary) Compile(string vmapPath)
+    /// <summary>Compiles the map (world + physics; with bakeLighting also the lightmaps, which takes longer).
+    /// Blocking; call off the main thread.</summary>
+    public static (bool ok, string summary) Compile(string vmapPath, bool bakeLighting = false)
     {
         var rc = Tool(vmapPath, "resourcecompiler.exe");
         if (rc == null) return (false, "resourcecompiler.exe not found above the .vmap path (is it inside CS2's content\\csgo_addons?)");
@@ -93,6 +94,9 @@ public static class Cs2Tools
         };
         foreach (var a in new[] { "-i", Path.GetFullPath(vmapPath), "-world", "-phys", "-fshallow", "-nompi", "-nop4", "-unbufferedio", "-noassert" })
             psi.ArgumentList.Add(a);
+        if (bakeLighting)
+            foreach (var a in new[] { "-bakelighting", "-lightmapMaxResolution", "512", "-lightmapVRadQuality", "0" })
+                psi.ArgumentList.Add(a);
         using var p = Process.Start(psi)!;
         var stdout = p.StandardOutput.ReadToEndAsync();
         var stderr = p.StandardError.ReadToEndAsync();

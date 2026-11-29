@@ -20,6 +20,8 @@ public sealed class MaterialLibrary
 
     /// <summary>All world materials, sorted, as "materials/....vmat".</summary>
     public IReadOnlyList<string> Materials { get; }
+    /// <summary>Skybox materials (materials/skybox/...), for env_sky.</summary>
+    public IReadOnlyList<string> Skies { get; }
     public string GameDir { get; }
     /// <summary>The game's main pak, for other readers of CS2's assets (models).</summary>
     public VpkArchive Pak => _pak;
@@ -31,6 +33,11 @@ public sealed class MaterialLibrary
         Materials = pak.Paths
             .Where(p => p.EndsWith(".vmat_c", StringComparison.OrdinalIgnoreCase) && p.StartsWith("materials/", StringComparison.OrdinalIgnoreCase))
             .Where(p => { int s = p.IndexOf('/', 10); return s < 0 || !Excluded.Contains(p[10..s]); })
+            .Select(p => p[..^2])
+            .Order(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+        Skies = pak.Paths
+            .Where(p => p.StartsWith("materials/skybox/", StringComparison.OrdinalIgnoreCase) && p.EndsWith(".vmat_c", StringComparison.OrdinalIgnoreCase))
             .Select(p => p[..^2])
             .Order(StringComparer.OrdinalIgnoreCase)
             .ToList();

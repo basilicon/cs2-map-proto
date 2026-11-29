@@ -29,6 +29,8 @@
 [ext_resource type="Texture2D" path="res://ui/icons/prop.svg" id="27_x"]
 [ext_resource type="Script" path="res://src/Editor/PropBrowser.cs" id="28_x"]
 
+[ext_resource type="Texture2D" path="res://ui/icons/light.svg" id="29_x"]
+
 [sub_resource type="Environment" id="Env"]
 background_mode = 1
 background_color = Color(0.105, 0.115, 0.135, 1)
@@ -37,12 +39,14 @@ ambient_light_color = Color(0.62, 0.66, 0.75, 1)
 ambient_light_energy = 0.55
 tonemap_mode = 2
 
-[node name="Main" type="Node3D" node_paths=PackedStringArray("Ui", "Rig", "Preview", "Overlay")]
+[node name="Main" type="Node3D" node_paths=PackedStringArray("Ui", "Rig", "Preview", "Overlay", "Sun", "World")]
 script = ExtResource("1_x")
 Ui = NodePath("UI/Root")
 Rig = NodePath("CameraRig")
 Preview = NodePath("Preview")
 Overlay = NodePath("Overlay")
+Sun = NodePath("Sun")
+World = NodePath("WorldEnvironment")
 
 [node name="CameraRig" type="Node3D" parent="." node_paths=PackedStringArray("Camera")]
 script = ExtResource("2_x")
@@ -70,7 +74,7 @@ script = ExtResource("4_x")
 
 [node name="UI" type="CanvasLayer" parent="."]
 
-[node name="Root" type="Control" parent="UI" node_paths=PackedStringArray("DocName", "DirtyChip", "UndoButton", "RedoButton", "TopViewButton", "FreeViewButton", "FileMenu", "ToolsMenu", "ExportButton", "SelectTool", "PathTool", "FloorTool", "ObstacleTool", "PitTool", "CeilingTool", "SurfaceTool", "PropTool", "SpawnTTool", "SpawnCTTool", "ToolInfo", "SurfaceModeBar", "SurfacePaint", "SurfaceClip", "WarningButton", "WarningsPopover", "WarningsClose", "Warnings", "ProfilePanel", "ProfileKind", "ProfileEnabled", "ProfileReset", "ProfileEditor", "SelectionIcon", "SelectionLabel", "SelectionSub", "PropsSection", "KindRow", "RegionKind", "BombSiteRow", "BombSite", "MaterialRow", "MaterialPick", "PropModelRow", "PropModelLabel", "PropModelPick", "ZRow", "ZLabel", "PointZ", "HeightRow", "HeightLabel", "RegionHeight", "WidthRow", "WidthLabel", "PathWidth", "CornerRow", "CornerSharp", "CornerBevel", "CornerRound", "CornerSmooth", "EndpointRow", "EndpointDepth", "WallsRow", "WallLeftOn", "WallLeftHeight", "WallRightOn", "WallRightHeight", "WallProfile", "PathCeilingOn", "PathCeilingHeight", "WallsSection", "YawRow", "YawLabel", "SpawnYaw", "ScaleRow", "PropScale", "WorkElevation", "GridSize", "PerimeterWalls", "WallHeight", "FloorThickness", "FloorMaterialPick", "WallMaterialPick", "ObstacleMaterialPick", "CeilingMaterialPick", "VmapPath", "BrowseVmap", "ConvertBinary", "CompileAfter", "Status", "LastExport", "CursorLabel", "OpenDialog", "SaveDialog", "ExportDialog", "MaterialBrowser", "PropBrowser", "DrawSection", "BuildSection", "ExportSection", "MapWallRow")]
+[node name="Root" type="Control" parent="UI" node_paths=PackedStringArray("DocName", "DirtyChip", "UndoButton", "RedoButton", "TopViewButton", "FreeViewButton", "FileMenu", "ToolsMenu", "ExportButton", "SelectTool", "PathTool", "FloorTool", "ObstacleTool", "PitTool", "CeilingTool", "SurfaceTool", "PropTool", "SpawnTTool", "SpawnCTTool", "ToolInfo", "SurfaceModeBar", "SurfacePaint", "SurfaceClip", "WarningButton", "WarningsPopover", "WarningsClose", "Warnings", "ProfilePanel", "ProfileKind", "ProfileEnabled", "ProfileReset", "ProfileEditor", "SelectionIcon", "SelectionLabel", "SelectionSub", "PropsSection", "KindRow", "RegionKind", "BombSiteRow", "BombSite", "MaterialRow", "MaterialPick", "PropModelRow", "PropModelLabel", "PropModelPick", "ZRow", "ZLabel", "PointZ", "HeightRow", "HeightLabel", "RegionHeight", "WidthRow", "WidthLabel", "PathWidth", "CornerRow", "CornerSharp", "CornerBevel", "CornerRound", "CornerSmooth", "EndpointRow", "EndpointDepth", "WallsRow", "WallLeftOn", "WallLeftHeight", "WallRightOn", "WallRightHeight", "WallProfile", "PathCeilingOn", "PathCeilingHeight", "WallsSection", "YawRow", "YawLabel", "SpawnYaw", "ScaleRow", "PropScale", "WorkElevation", "GridSize", "PerimeterWalls", "WallHeight", "FloorThickness", "FloorMaterialPick", "WallMaterialPick", "ObstacleMaterialPick", "CeilingMaterialPick", "VmapPath", "BrowseVmap", "ConvertBinary", "CompileAfter", "Status", "LastExport", "CursorLabel", "OpenDialog", "SaveDialog", "ExportDialog", "MaterialBrowser", "PropBrowser", "DrawSection", "BuildSection", "ExportSection", "MapWallRow", "LightTool", "LightRow", "LightColor", "LightBrightness", "LightRange", "LightShadows", "LightingSection", "SunOn", "SunPitch", "SunYaw", "SunColor", "SunBrightness", "SunShadows", "AmbientColor", "AmbientIntensity", "SkyOn", "SkyMaterialPick", "SkyBrightness", "BakeLighting")]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -179,6 +183,25 @@ DrawSection = NodePath("%DrawSection")
 BuildSection = NodePath("%BuildSection")
 ExportSection = NodePath("%ExportSection")
 MapWallRow = NodePath("%WallRow")
+LightTool = NodePath("%LightTool")
+LightRow = NodePath("%LightRow")
+LightColor = NodePath("%LightColor")
+LightBrightness = NodePath("%LightBrightness")
+LightRange = NodePath("%LightRange")
+LightShadows = NodePath("%LightShadows")
+LightingSection = NodePath("%LightingSection")
+SunOn = NodePath("%SunOn")
+SunPitch = NodePath("%SunPitch")
+SunYaw = NodePath("%SunYaw")
+SunColor = NodePath("%SunColor")
+SunBrightness = NodePath("%SunBrightness")
+SunShadows = NodePath("%SunShadows")
+AmbientColor = NodePath("%AmbientColor")
+AmbientIntensity = NodePath("%AmbientIntensity")
+SkyOn = NodePath("%SkyOn")
+SkyMaterialPick = NodePath("%SkyMaterialPick")
+SkyBrightness = NodePath("%SkyBrightness")
+BakeLighting = NodePath("%BakeLighting")
 
 [node name="Layout" type="VBoxContainer" parent="UI/Root"]
 mouse_filter = 2
@@ -577,6 +600,40 @@ grow_vertical = 0
 mouse_filter = 2
 theme_type_variation = &"KeyHint"
 text = "0"
+horizontal_alignment = 2
+
+[node name="LightTool" type="Button" parent="UI/Root/Layout/Body/Rail/VBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(40, 40)
+layout_mode = 2
+focus_mode = 0
+tooltip_text = "Light (L): place point lights (light_omni2). The sun and sky are in the Lighting section (Select tool, nothing selected)."
+theme_type_variation = &"RailButton"
+toggle_mode = true
+icon = ExtResource("29_x")
+icon_alignment = 1
+theme_override_colors/icon_normal_color = Color(1, 0.84, 0.36, 1.0)
+theme_override_colors/icon_hover_color = Color(1, 0.84, 0.36, 1.0)
+theme_override_colors/icon_pressed_color = Color(1, 0.84, 0.36, 1.0)
+theme_override_colors/icon_hover_pressed_color = Color(1, 0.84, 0.36, 1.0)
+theme_override_colors/icon_focus_color = Color(1, 0.84, 0.36, 1.0)
+
+[node name="Key" type="Label" parent="UI/Root/Layout/Body/Rail/VBox/LightTool"]
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -11.0
+offset_top = -15.0
+offset_right = -3.0
+offset_bottom = -1.0
+grow_horizontal = 0
+grow_vertical = 0
+mouse_filter = 2
+theme_type_variation = &"KeyHint"
+text = "L"
 horizontal_alignment = 2
 
 [node name="Sep" type="HSeparator" parent="UI/Root/Layout/Body/Rail/VBox"]
@@ -1163,6 +1220,83 @@ tooltip_text = "Uniform scale of the model (Hammer's transform scale)."
 allow_greater = true
 suffix = "x"
 
+[node name="LightRow" type="VBoxContainer" parent="UI/Root/Layout/Body/Inspector/Scroll/VBox/PropsSection/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="ColorRow" type="HBoxContainer" parent="UI/Root/Layout/Body/Inspector/Scroll/VBox/PropsSection/Rows/LightRow"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Label" type="Label" parent="UI/Root/Layout/Body/Inspector/Scroll/VBox/PropsSection/Rows/LightRow/ColorRow"]
+custom_minimum_size = Vector2(96, 0)
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+text = "Colour"
+
+[node name="LightColor" type="ColorPickerButton" parent="UI/Root/Layout/Body/Inspector/Scroll/VBox/PropsSection/Rows/LightRow/ColorRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 28)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+color = Color(1, 1, 1, 1)
+edit_alpha = false
+tooltip_text = "Colour of the light."
+
+[node name="BrightnessRow" type="HBoxContainer" parent="UI/Root/Layout/Body/Inspector/Scroll/VBox/PropsSection/Rows/LightRow"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Label" type="Label" parent="UI/Root/Layout/Body/Inspector/Scroll/VBox/PropsSection/Rows/LightRow/BrightnessRow"]
+custom_minimum_size = Vector2(96, 0)
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+text = "Brightness"
+
+[node name="LightBrightness" type="SpinBox" parent="UI/Root/Layout/Body/Inspector/Scroll/VBox/PropsSection/Rows/LightRow/BrightnessRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+min_value = 0
+max_value = 40000
+step = 50
+value = 1000
+suffix = " lm"
+tooltip_text = "Brightness in lumens (light_omni2 default 1000)."
+allow_greater = true
+
+[node name="RangeRow" type="HBoxContainer" parent="UI/Root/Layout/Body/Inspector/Scroll/VBox/PropsSection/Rows/LightRow"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Label" type="Label" parent="UI/Root/Layout/Body/Inspector/Scroll/VBox/PropsSection/Rows/LightRow/RangeRow"]
+custom_minimum_size = Vector2(96, 0)
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+text = "Range"
+
+[node name="LightRange" type="SpinBox" parent="UI/Root/Layout/Body/Inspector/Scroll/VBox/PropsSection/Rows/LightRow/RangeRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+min_value = 16
+max_value = 16384
+step = 16
+value = 512
+suffix = "u"
+tooltip_text = "How far the light reaches."
+allow_greater = true
+
+[node name="LightShadows" type="CheckBox" parent="UI/Root/Layout/Body/Inspector/Scroll/VBox/PropsSection/Rows/LightRow"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+button_pressed = true
+text = "Cast shadows"
+tooltip_text = "Baked shadows from this light."
+
 [node name="WallsSection" type="FoldableContainer" parent="UI/Root/Layout/Body/Inspector/Scroll/VBox"]
 unique_name_in_owner = true
 layout_mode = 2
@@ -1465,6 +1599,205 @@ text_overrun_behavior = 3
 clip_text = true
 alignment = 0
 
+[node name="LightingSection" type="FoldableContainer" parent="UI/Root/Layout/Body/Inspector/Scroll/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+folded = false
+title = "Lighting"
+
+[node name="Rows" type="VBoxContainer" parent="UI/Root/Layout/Body/Inspector/Scroll/VBox/LightingSection"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="SunOn" type="CheckBox" parent="UI/Root/Layout/Body/Inspector/Scroll/VBox/LightingSection/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+button_pressed = true
+text = "Sun (light_environment)"
+tooltip_text = "Sunlight and the flat sky light filling its shadows."
+
+[node name="SunPitchRow" type="HBoxContainer" parent="UI/Root/Layout/Body/Inspector/Scroll/VBox/LightingSection/Rows"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Label" type="Label" parent="UI/Root/Layout/Body/Inspector/Scroll/VBox/LightingSection/Rows/SunPitchRow"]
+custom_minimum_size = Vector2(96, 0)
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+text = "Sun pitch"
+
+[node name="SunPitch" type="SpinBox" parent="UI/Root/Layout/Body/Inspector/Scroll/VBox/LightingSection/Rows/SunPitchRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+min_value = 0
+max_value = 90
+step = 1
+value = 50
+suffix = "°"
+tooltip_text = "Degrees below the horizon: 90 = straight down, low = long shadows."
+
+[node name="SunYawRow" type="HBoxContainer" parent="UI/Root/Layout/Body/Inspector/Scroll/VBox/LightingSection/Rows"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Label" type="Label" parent="UI/Root/Layout/Body/Inspector/Scroll/VBox/LightingSection/Rows/SunYawRow"]
+custom_minimum_size = Vector2(96, 0)
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+text = "Sun yaw"
+
+[node name="SunYaw" type="SpinBox" parent="UI/Root/Layout/Body/Inspector/Scroll/VBox/LightingSection/Rows/SunYawRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+min_value = 0
+max_value = 360
+step = 5
+value = 35
+suffix = "°"
+tooltip_text = "Compass direction the sunlight travels towards (0 = east, 90 = north)."
+allow_greater = true
+allow_lesser = true
+
+[node name="SunColorRow" type="HBoxContainer" parent="UI/Root/Layout/Body/Inspector/Scroll/VBox/LightingSection/Rows"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Label" type="Label" parent="UI/Root/Layout/Body/Inspector/Scroll/VBox/LightingSection/Rows/SunColorRow"]
+custom_minimum_size = Vector2(96, 0)
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+text = "Sun colour"
+
+[node name="SunColor" type="ColorPickerButton" parent="UI/Root/Layout/Body/Inspector/Scroll/VBox/LightingSection/Rows/SunColorRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 28)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+color = Color(1, 1, 1, 1)
+edit_alpha = false
+
+[node name="SunBrightnessRow" type="HBoxContainer" parent="UI/Root/Layout/Body/Inspector/Scroll/VBox/LightingSection/Rows"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Label" type="Label" parent="UI/Root/Layout/Body/Inspector/Scroll/VBox/LightingSection/Rows/SunBrightnessRow"]
+custom_minimum_size = Vector2(96, 0)
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+text = "Sun brightness"
+
+[node name="SunBrightness" type="SpinBox" parent="UI/Root/Layout/Body/Inspector/Scroll/VBox/LightingSection/Rows/SunBrightnessRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+min_value = 0
+max_value = 20
+step = 0.1
+value = 2
+tooltip_text = "light_environment brightness."
+
+[node name="SunShadows" type="CheckBox" parent="UI/Root/Layout/Body/Inspector/Scroll/VBox/LightingSection/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+button_pressed = true
+text = "Sun casts shadows"
+
+[node name="AmbientColorRow" type="HBoxContainer" parent="UI/Root/Layout/Body/Inspector/Scroll/VBox/LightingSection/Rows"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Label" type="Label" parent="UI/Root/Layout/Body/Inspector/Scroll/VBox/LightingSection/Rows/AmbientColorRow"]
+custom_minimum_size = Vector2(96, 0)
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+text = "Sky light"
+
+[node name="AmbientColor" type="ColorPickerButton" parent="UI/Root/Layout/Body/Inspector/Scroll/VBox/LightingSection/Rows/AmbientColorRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 28)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+color = Color(1, 1, 1, 1)
+edit_alpha = false
+tooltip_text = "Flat sky light colour (light_environment simple sky colour)."
+
+[node name="AmbientRow" type="HBoxContainer" parent="UI/Root/Layout/Body/Inspector/Scroll/VBox/LightingSection/Rows"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Label" type="Label" parent="UI/Root/Layout/Body/Inspector/Scroll/VBox/LightingSection/Rows/AmbientRow"]
+custom_minimum_size = Vector2(96, 0)
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+text = "Sky light level"
+
+[node name="AmbientIntensity" type="SpinBox" parent="UI/Root/Layout/Body/Inspector/Scroll/VBox/LightingSection/Rows/AmbientRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+min_value = 0
+max_value = 10
+step = 0.05
+value = 1
+tooltip_text = "Simple sky intensity."
+
+[node name="SkyOn" type="CheckBox" parent="UI/Root/Layout/Body/Inspector/Scroll/VBox/LightingSection/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+button_pressed = true
+text = "Skybox (env_sky)"
+tooltip_text = "The sky players see."
+
+[node name="SkyRow" type="HBoxContainer" parent="UI/Root/Layout/Body/Inspector/Scroll/VBox/LightingSection/Rows"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Label" type="Label" parent="UI/Root/Layout/Body/Inspector/Scroll/VBox/LightingSection/Rows/SkyRow"]
+custom_minimum_size = Vector2(96, 0)
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+text = "Skybox"
+
+[node name="SkyMaterialPick" type="Button" parent="UI/Root/Layout/Body/Inspector/Scroll/VBox/LightingSection/Rows/SkyRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+tooltip_text = "Click to choose a CS2 skybox, right-click to reset."
+text = "Choose..."
+text_overrun_behavior = 3
+clip_text = true
+alignment = 0
+
+[node name="SkyBrightnessRow" type="HBoxContainer" parent="UI/Root/Layout/Body/Inspector/Scroll/VBox/LightingSection/Rows"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Label" type="Label" parent="UI/Root/Layout/Body/Inspector/Scroll/VBox/LightingSection/Rows/SkyBrightnessRow"]
+custom_minimum_size = Vector2(96, 0)
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+text = "Sky brightness"
+
+[node name="SkyBrightness" type="SpinBox" parent="UI/Root/Layout/Body/Inspector/Scroll/VBox/LightingSection/Rows/SkyBrightnessRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+min_value = 0
+max_value = 10
+step = 0.05
+value = 1
+tooltip_text = "env_sky brightness scale."
+
 [node name="ExportSection" type="FoldableContainer" parent="UI/Root/Layout/Body/Inspector/Scroll/VBox"]
 unique_name_in_owner = true
 layout_mode = 2
@@ -1507,6 +1840,13 @@ layout_mode = 2
 focus_mode = 0
 text = "Compile after export"
 tooltip_text = "Runs resourcecompiler (no lighting bake) so `map <name>` works in CS2."
+
+[node name="BakeLighting" type="CheckBox" parent="UI/Root/Layout/Body/Inspector/Scroll/VBox/ExportSection/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+text = "Bake lighting"
+tooltip_text = "Bakes the sun and lights into lightmaps during the compile (slower). Without it the compiled map has no baked light."
 
 [node name="StatusBar" type="PanelContainer" parent="UI/Root/Layout"]
 layout_mode = 2

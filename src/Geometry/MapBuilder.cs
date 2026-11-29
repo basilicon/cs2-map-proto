@@ -711,16 +711,58 @@ public static class MapBuilder
         if (!doc.Spawns.Any(sp => sp.Team == Team.T)) map.Warnings.Add("No T spawns.");
         if (!doc.Spawns.Any(sp => sp.Team == Team.CT)) map.Warnings.Add("No CT spawns.");
 
+        // ---- Sun, sky and point lights. The sun and sky act everywhere; they sit above the map so they're easy to
+        // find in Hammer.
+        var lit = doc.Lighting ?? new LightingSettings();
         float lightZ = MathF.Max(maxZ > float.MinValue ? maxZ : 0, roofTop) + 1024;
-        map.Entities.Add(new BuiltEntity
-        {
-            ClassName = "light_environment",
-            Origin = new Vector3(0, 0, lightZ),
-            Angles = new Vector3(50, 35, 0),
-            Properties = { ["color"] = "255 244 224", ["brightness"] = "2", ["skycolor"] = "160 190 230", ["skyintensity"] = "1", ["castshadows"] = "1" },
-        });
+        if (lit.Sun)
+            map.Entities.Add(new BuiltEntity
+            {
+                ClassName = "light_environment",
+                Origin = new Vector3(0, 0, lightZ),
+                Angles = new Vector3(lit.SunPitch, lit.SunYaw, 0),
+                Properties =
+                {
+                    ["color"] = Color255(lit.SunColor), ["brightness"] = F(lit.SunBrightness),
+                    ["skycolor"] = Color255(lit.AmbientColor), ["skyintensity"] = F(lit.AmbientIntensity),
+                    ["castshadows"] = lit.SunShadows ? "1" : "0",
+                },
+            });
+        if (lit.Sky && !string.IsNullOrWhiteSpace(lit.SkyMaterial))
+            map.Entities.Add(new BuiltEntity
+            {
+                ClassName = "env_sky",
+                Origin = new Vector3(0, 0, lightZ + 64),
+                Properties = { ["targetname"] = "sky", ["skyname"] = lit.SkyMaterial, ["tint_color"] = "255 255 255", ["brightnessscale"] = F(lit.SkyBrightness), ["StartDisabled"] = "0" },
+            });
+        if (!lit.Sun && doc.Lights.Count == 0)
+            map.Warnings.Add("No sun and no lights: the map will be dark once lighting is baked.");
+        foreach (var l in doc.Lights)
+            map.Entities.Add(new BuiltEntity
+            {
+                ClassName = "light_omni2",
+                Origin = new Vector3(l.Position.X, l.Position.Y, l.Position.Z),
+                Properties =
+                {
+                    ["colormode"] = "0", ["color"] = Color255(l.Color),
+                    ["brightness_units"] = "1", ["brightness_lumens"] = F(MathF.Max(0, l.Brightness)),
+                    ["range"] = F(MathF.Max(2, l.Range)), ["shape"] = "0",
+                    ["directlight"] = "1", ["castshadows"] = l.CastShadows ? "2" : "0", ["enabled"] = "1",
+                },
+            });
 
         return map;
+    }
+
+    static string F(float v) => v.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture);
+
+    /// <summary>A colour as Hammer's "r g b" (0-255), whatever separators it was written with; white if unreadable.</summary>
+    public static string Color255(string c)
+    {
+        var parts = (c ?? "").Split(new[] { ' ', ',', ';' }, StringSplitOptions.RemoveEmptyEntries);
+        if (parts.Length < 3) return "255 255 255";
+        var v = parts.Take(3).Select(p => int.TryParse(p, out int x) ? Math.Clamp(x, 0, 255) : 255);
+        return string.Join(" ", v);
     }
 
     /// <summary>Vertical gap two walkable surfaces need to be separate levels: a standing player plus a floor slab.

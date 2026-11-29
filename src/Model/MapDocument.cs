@@ -176,6 +176,41 @@ public sealed class PropInstance
     public float Scale { get; set; } = 1f;
 }
 
+/// <summary>A point light (CS2's light_omni2: a small sphere light), baked into the lightmap.</summary>
+public sealed class PointLight
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public Vec3 Position { get; set; }
+    /// <summary>Hammer color255: "r g b" (0-255).</summary>
+    public string Color { get; set; } = "255 226 186";
+    /// <summary>Brightness in lumens (light_omni2's default unit).</summary>
+    public float Brightness { get; set; } = 1000f;
+    /// <summary>How far the light reaches (Hammer units).</summary>
+    public float Range { get; set; } = 512f;
+    public bool CastShadows { get; set; } = true;
+}
+
+/// <summary>The sun (light_environment) and the skybox (env_sky).</summary>
+public sealed class LightingSettings
+{
+    public bool Sun { get; set; } = true;
+    /// <summary>Degrees below the horizon the sunlight points (Hammer pitch; 90 = straight down).</summary>
+    public float SunPitch { get; set; } = 50f;
+    /// <summary>Compass direction the sunlight travels towards (Hammer yaw; 0 = +X / east, 90 = +Y / north).</summary>
+    public float SunYaw { get; set; } = 35f;
+    public string SunColor { get; set; } = "255 244 224";
+    public float SunBrightness { get; set; } = 2f;
+    public bool SunShadows { get; set; } = true;
+    /// <summary>Flat sky light (light_environment's simple sky colour), filling the shadows.</summary>
+    public string AmbientColor { get; set; } = "160 190 230";
+    public float AmbientIntensity { get; set; } = 1f;
+    public bool Sky { get; set; } = true;
+    public string SkyMaterial { get; set; } = DefaultSky;
+    public float SkyBrightness { get; set; } = 1f;
+
+    public const string DefaultSky = "materials/skybox/sky_cs15_daylight01_hdr.vmat";
+}
+
 public sealed class BuildSettings
 {
     public float FloorThickness { get; set; } = 16f;
@@ -197,6 +232,8 @@ public sealed class ExportSettings
     public bool ConvertToBinary { get; set; }
     /// <summary>Run CS2's resourcecompiler after exporting so the map can be loaded with `map name` right away.</summary>
     public bool CompileAfterExport { get; set; }
+    /// <summary>Bake lighting in that compile (slower). Without it the sun and point lights don't light the map.</summary>
+    public bool BakeLighting { get; set; }
 }
 
 public sealed class MapDocument
@@ -207,6 +244,8 @@ public sealed class MapDocument
     public List<RegionShape> Regions { get; set; } = new();
     public List<SpawnPoint> Spawns { get; set; } = new();
     public List<PropInstance> Props { get; set; } = new();
+    public List<PointLight> Lights { get; set; } = new();
+    public LightingSettings Lighting { get; set; } = new();
     public BuildSettings Build { get; set; } = new();
     public ExportSettings Export { get; set; } = new();
     /// <summary>Add-on data by plugin id (see Plugins.IEditorHost.SetDocumentData). Left out of the file when empty.</summary>
@@ -225,6 +264,8 @@ public sealed class MapDocument
         var d = JsonSerializer.Deserialize<MapDocument>(json, JsonOpts) ?? new MapDocument();
         foreach (var p in d.Paths) p.Normalize(); // older files have no Tangents
         d.Props ??= new();
+        d.Lights ??= new();
+        d.Lighting ??= new();
         return d;
     }
     public MapDocument Clone() => FromJson(ToJson());

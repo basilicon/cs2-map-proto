@@ -48,10 +48,11 @@ public static class VmapExporter
         }
         foreach (var e in map.Entities)
             children.Add(MapEntity(ctx, e));
+        if (LightmapVolume(map) is { } volume) children.Add(MapMesh(ctx, volume));
 
         var materials = map.Meshes.Select(m => m.Mesh).Concat(map.Entities.Where(e => e.Solid != null).Select(e => e.Solid))
             .SelectMany(m => m.Materials)
-            .Concat(map.Entities.Select(e => e.Properties.GetValueOrDefault("model")).Where(m => !string.IsNullOrEmpty(m)))
+            .Concat(map.Entities.SelectMany(e => new[] { e.Properties.GetValueOrDefault("model"), e.Properties.GetValueOrDefault("skyname") }).Where(m => !string.IsNullOrEmpty(m)))
             .Distinct().ToList();
 
         var prefix = new DmElement("$prefix_element$")
@@ -140,6 +141,26 @@ public static class VmapExporter
         string output = p.StandardOutput.ReadToEnd() + p.StandardError.ReadToEnd();
         p.WaitForExit(60000);
         return (p.ExitCode == 0 ? $"Wrote {vmapPath} (binary DMX)" : $"Wrote {vmapPath} as text; dmxconvert failed: {output.Trim()}") + note;
+    }
+
+    public const string LightmapResMaterial = "materials/tools/toolslightmapres.vmat";
+
+    /// <summary>A box around all the geometry with the lightmap resolution tool material, which a lighting bake
+    /// wants around the playable space (without one it warns and bakes at a lower texel density). Invisible in game.</summary>
+    static BuiltMesh LightmapVolume(BuiltMap map)
+    {
+        var min = new Vector3(float.MaxValue); var max = new Vector3(float.MinValue);
+        foreach (var m in map.Meshes)
+            foreach (var v in m.Mesh.Vertices) { min = Vector3.Min(min, v); max = Vector3.Max(max, v); }
+        if (min.X > max.X) return null;
+        min -= new Vector3(64); max += new Vector3(64, 64, 256); // headroom above for jumps and props
+        var box = new PolyMesh();
+        var c = new int[8];
+        for (int i = 0; i < 8; i++) c[i] = box.AddVertex(new Vector3((i & 1) == 0 ? min.X : max.X, (i & 2) == 0 ? min.Y : max.Y, (i & 4) == 0 ? min.Z : max.Z));
+        // Counter-clockwise seen from outside.
+        foreach (var f in new[] { new[] { 4, 5, 7, 6 }, new[] { 0, 2, 3, 1 }, new[] { 0, 1, 5, 4 }, new[] { 2, 6, 7, 3 }, new[] { 0, 4, 6, 2 }, new[] { 1, 3, 7, 5 } })
+            box.AddFace(f.Select(i => c[i]).ToArray(), LightmapResMaterial);
+        return new BuiltMesh { Name = "lightmap_volume", Mesh = box };
     }
 
     // ------------------------------------------------------------------ nodes
