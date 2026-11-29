@@ -68,7 +68,7 @@ script = ExtResource("4_x")
 
 [node name="UI" type="CanvasLayer" parent="."]
 
-[node name="Root" type="Control" parent="UI" node_paths=PackedStringArray("DocName", "DirtyChip", "UndoButton", "RedoButton", "TopViewButton", "FreeViewButton", "FileMenu", "ToolsMenu", "ExportButton", "SelectTool", "PathTool", "FloorTool", "ObstacleTool", "PitTool", "CeilingTool", "SurfaceTool", "SpawnTTool", "SpawnCTTool", "ToolInfo", "WarningButton", "WarningsPopover", "WarningsClose", "Warnings", "ProfilePanel", "ProfileKind", "ProfileEnabled", "ProfileReset", "ProfileEditor", "SelectionIcon", "SelectionLabel", "SelectionSub", "PropsSection", "KindRow", "RegionKind", "BombSiteRow", "BombSite", "MaterialRow", "MaterialPick", "ZRow", "ZLabel", "PointZ", "HeightRow", "HeightLabel", "RegionHeight", "WidthRow", "WidthLabel", "PathWidth", "CornerRow", "CornerSharp", "CornerBevel", "CornerRound", "CornerSmooth", "EndpointRow", "EndpointDepth", "WallsRow", "WallLeftOn", "WallLeftHeight", "WallRightOn", "WallRightHeight", "WallProfile", "PathCeilingOn", "PathCeilingHeight", "WallsSection", "YawRow", "YawLabel", "SpawnYaw", "WorkElevation", "GridSize", "PerimeterWalls", "WallHeight", "FloorThickness", "VmapPath", "BrowseVmap", "ConvertBinary", "CompileAfter", "Status", "LastExport", "CursorLabel", "OpenDialog", "SaveDialog", "ExportDialog", "MaterialBrowser")]
+[node name="Root" type="Control" parent="UI" node_paths=PackedStringArray("DocName", "DirtyChip", "UndoButton", "RedoButton", "TopViewButton", "FreeViewButton", "FileMenu", "ToolsMenu", "ExportButton", "SelectTool", "PathTool", "FloorTool", "ObstacleTool", "PitTool", "CeilingTool", "SurfaceTool", "SpawnTTool", "SpawnCTTool", "ToolInfo", "WarningButton", "WarningsPopover", "WarningsClose", "Warnings", "ProfilePanel", "ProfileKind", "ProfileEnabled", "ProfileReset", "ProfileEditor", "SelectionIcon", "SelectionLabel", "SelectionSub", "PropsSection", "KindRow", "RegionKind", "BombSiteRow", "BombSite", "MaterialRow", "MaterialPick", "ZRow", "ZLabel", "PointZ", "HeightRow", "HeightLabel", "RegionHeight", "WidthRow", "WidthLabel", "PathWidth", "CornerRow", "CornerSharp", "CornerBevel", "CornerRound", "CornerSmooth", "EndpointRow", "EndpointDepth", "WallsRow", "WallLeftOn", "WallLeftHeight", "WallRightOn", "WallRightHeight", "WallProfile", "PathCeilingOn", "PathCeilingHeight", "WallsSection", "YawRow", "YawLabel", "SpawnYaw", "WorkElevation", "GridSize", "PerimeterWalls", "WallHeight", "FloorThickness", "FloorMaterialPick", "WallMaterialPick", "ObstacleMaterialPick", "CeilingMaterialPick", "VmapPath", "BrowseVmap", "ConvertBinary", "CompileAfter", "Status", "LastExport", "CursorLabel", "OpenDialog", "SaveDialog", "ExportDialog", "MaterialBrowser")]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -148,6 +148,10 @@ GridSize = NodePath("%GridSize")
 PerimeterWalls = NodePath("%PerimeterWalls")
 WallHeight = NodePath("%WallHeight")
 FloorThickness = NodePath("%FloorThickness")
+FloorMaterialPick = NodePath("%FloorMaterialPick")
+WallMaterialPick = NodePath("%WallMaterialPick")
+ObstacleMaterialPick = NodePath("%ObstacleMaterialPick")
+CeilingMaterialPick = NodePath("%CeilingMaterialPick")
 VmapPath = NodePath("%VmapPath")
 BrowseVmap = NodePath("%BrowseVmap")
 ConvertBinary = NodePath("%ConvertBinary")
@@ -1242,6 +1246,94 @@ max_value = 256.0
 value = 16.0
 suffix = "u"
 tooltip_text = "Floor thickness"
+
+[node name="FloorMaterialRow" type="HBoxContainer" parent="UI/Root/Layout/Body/Inspector/Scroll/VBox/BuildSection/Rows"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Label" type="Label" parent="UI/Root/Layout/Body/Inspector/Scroll/VBox/BuildSection/Rows/FloorMaterialRow"]
+custom_minimum_size = Vector2(96, 0)
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+text = "Floor material"
+
+[node name="FloorMaterialPick" type="Button" parent="UI/Root/Layout/Body/Inspector/Scroll/VBox/BuildSection/Rows/FloorMaterialRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+tooltip_text = "Floors, ramps and pit bottoms: click to choose a CS2 material, right-click to reset."
+text = "Choose..."
+text_overrun_behavior = 3
+clip_text = true
+alignment = 0
+
+[node name="WallMaterialRow" type="HBoxContainer" parent="UI/Root/Layout/Body/Inspector/Scroll/VBox/BuildSection/Rows"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Label" type="Label" parent="UI/Root/Layout/Body/Inspector/Scroll/VBox/BuildSection/Rows/WallMaterialRow"]
+custom_minimum_size = Vector2(96, 0)
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+text = "Wall material"
+
+[node name="WallMaterialPick" type="Button" parent="UI/Root/Layout/Body/Inspector/Scroll/VBox/BuildSection/Rows/WallMaterialRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+tooltip_text = "Perimeter walls and pit liners: click to choose a CS2 material, right-click to reset."
+text = "Choose..."
+text_overrun_behavior = 3
+clip_text = true
+alignment = 0
+
+[node name="ObstacleMaterialRow" type="HBoxContainer" parent="UI/Root/Layout/Body/Inspector/Scroll/VBox/BuildSection/Rows"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Label" type="Label" parent="UI/Root/Layout/Body/Inspector/Scroll/VBox/BuildSection/Rows/ObstacleMaterialRow"]
+custom_minimum_size = Vector2(96, 0)
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+text = "Obstacle material"
+
+[node name="ObstacleMaterialPick" type="Button" parent="UI/Root/Layout/Body/Inspector/Scroll/VBox/BuildSection/Rows/ObstacleMaterialRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+tooltip_text = "Obstacles: click to choose a CS2 material, right-click to reset."
+text = "Choose..."
+text_overrun_behavior = 3
+clip_text = true
+alignment = 0
+
+[node name="CeilingMaterialRow" type="HBoxContainer" parent="UI/Root/Layout/Body/Inspector/Scroll/VBox/BuildSection/Rows"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Label" type="Label" parent="UI/Root/Layout/Body/Inspector/Scroll/VBox/BuildSection/Rows/CeilingMaterialRow"]
+custom_minimum_size = Vector2(96, 0)
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+text = "Ceiling material"
+
+[node name="CeilingMaterialPick" type="Button" parent="UI/Root/Layout/Body/Inspector/Scroll/VBox/BuildSection/Rows/CeilingMaterialRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+tooltip_text = "Ceilings and path roofs: click to choose a CS2 material, right-click to reset."
+text = "Choose..."
+text_overrun_behavior = 3
+clip_text = true
+alignment = 0
 
 [node name="ExportSection" type="FoldableContainer" parent="UI/Root/Layout/Body/Inspector/Scroll/VBox"]
 layout_mode = 2

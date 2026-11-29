@@ -71,6 +71,10 @@ wins. The viewport shows the material's colour texture at its Hammer scale (text
 texture coordinates for the real texture size, so Hammer and CS2 tile it the same way. Without a CS2 install the
 browser is empty, but surfaces in a layout file still export.
 
+The **Build** section also has the map's default materials: **Floor**, **Wall**, **Obstacle** and **Ceiling material**.
+Click one to choose a CS2 material in the same browser (the viewport shows its texture on everything built with it);
+right-click resets it to the dev default. Surfaces still paint over the floor material.
+
 ### Path profiles
 
 With a path selected, the **Path profile** panel under the viewport edits a curve over the path's length (left = first point,

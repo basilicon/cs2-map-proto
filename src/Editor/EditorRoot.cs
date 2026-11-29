@@ -119,6 +119,10 @@ public partial class EditorRoot : Node3D
         Ui.ProfileEnabledToggled += SetProfileEnabled;
         Ui.ProfileResetRequested += ResetProfile;
         Ui.MaterialPickRequested += PickSurfaceMaterial;
+        Ui.BuildMaterialPickRequested += PickBuildMaterial;
+        Ui.BuildMaterialResetRequested += which => SetBuildMaterial(which, BuildMaterialOf(new BuildSettings(), which));
+        // Default materials from CS2 show their textures once the paks are open, so rebuild the preview then.
+        previews.LibraryOpened += () => { _dirtyGeometry = true; SyncSettingsToUi(); };
 
         // godot -- --load <layout.json> opens a layout at startup.
         var args = OS.GetCmdlineUserArgs();
@@ -204,6 +208,7 @@ public partial class EditorRoot : Node3D
         _redo.Push(Doc.ToJson());
         Doc = MapDocument.FromJson(_undo.Pop());
         MarkUnsaved();
+        SyncSettingsToUi();
         AfterEdit(keepSelection: false);
         Ui.SetStatus("Undo");
     }
@@ -214,6 +219,7 @@ public partial class EditorRoot : Node3D
         _undo.Push(Doc.ToJson());
         Doc = MapDocument.FromJson(_redo.Pop());
         MarkUnsaved();
+        SyncSettingsToUi();
         AfterEdit(keepSelection: false);
         Ui.SetStatus("Redo");
     }
@@ -1001,6 +1007,31 @@ public partial class EditorRoot : Node3D
         return true;
     }
 
+    static string BuildMaterialOf(BuildSettings b, BuildMaterial which) => which switch
+    {
+        BuildMaterial.Floor => b.FloorMaterial, BuildMaterial.Wall => b.WallMaterial,
+        BuildMaterial.Obstacle => b.ObstacleMaterial, _ => b.CeilingMaterial,
+    };
+
+    void PickBuildMaterial(BuildMaterial which) =>
+        Ui.MaterialBrowser.Open(BuildMaterialOf(Doc.Build, which), m => SetBuildMaterial(which, m));
+
+    void SetBuildMaterial(BuildMaterial which, string material)
+    {
+        if (BuildMaterialOf(Doc.Build, which) == material) return;
+        PushUndo();
+        switch (which)
+        {
+            case BuildMaterial.Floor: Doc.Build.FloorMaterial = material; break;
+            case BuildMaterial.Wall: Doc.Build.WallMaterial = material; break;
+            case BuildMaterial.Obstacle: Doc.Build.ObstacleMaterial = material; break;
+            default: Doc.Build.CeilingMaterial = material; break;
+        }
+        SyncSettingsToUi();
+        AfterEdit();
+        Ui.SetStatus($"{which} material: {material}");
+    }
+
     /// <summary>Opens the CS2 material browser for the selected surface (or for the next one drawn).</summary>
     void PickSurfaceMaterial()
     {
@@ -1319,6 +1350,7 @@ public partial class EditorRoot : Node3D
             Ui.PerimeterWalls.ButtonPressed = Doc.Build.PerimeterWalls;
             Ui.WallHeight.Value = Doc.Build.WallHeight;
             Ui.FloorThickness.Value = Doc.Build.FloorThickness;
+            foreach (var which in Enum.GetValues<BuildMaterial>()) Ui.SetBuildMaterial(which, BuildMaterialOf(Doc.Build, which));
             Ui.VmapPath.Text = Doc.Export.VmapPath;
             Ui.ConvertBinary.ButtonPressed = Doc.Export.ConvertToBinary;
             Ui.CompileAfter.ButtonPressed = Doc.Export.CompileAfterExport;

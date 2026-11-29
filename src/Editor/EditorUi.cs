@@ -6,6 +6,9 @@ namespace Cs2MapProto.Editor;
 
 public enum Tool { Select, Path, Floor, Obstacle, Pit, Ceiling, SpawnT, SpawnCT, Surface }
 
+/// <summary>The build's default materials, as the inspector's Build section lists them.</summary>
+public enum BuildMaterial { Floor, Wall, Obstacle, Ceiling }
+
 /// <summary>Thin binding layer over the scene's premade controls. Every control is an [Export] so the
 /// layout can be rearranged freely in the Godot editor (the scene binds them by unique name, %Name);
 /// EditorRoot only talks to the events and setters here. Look and feel lives in ui/editor_theme.tres.</summary>
@@ -106,6 +109,11 @@ public partial class EditorUi : Control
 
     [ExportGroup("Inspector: build")]
     [Export] public SpinBox FloorThickness { get; set; }
+    /// <summary>Default materials of the build; each opens the material browser, right-click resets it.</summary>
+    [Export] public Button FloorMaterialPick { get; set; }
+    [Export] public Button WallMaterialPick { get; set; }
+    [Export] public Button ObstacleMaterialPick { get; set; }
+    [Export] public Button CeilingMaterialPick { get; set; }
 
     [ExportGroup("Inspector: export")]
     [Export] public LineEdit VmapPath { get; set; }
@@ -125,6 +133,8 @@ public partial class EditorUi : Control
     public event Action PropertiesEdited;   // any selection property control changed
     public event Action SettingsEdited;     // build/export/grid controls changed
     public event Action WallProfileRequested, MaterialPickRequested;
+    /// <summary>A build material field was clicked (pick) or right-clicked (reset).</summary>
+    public event Action<BuildMaterial> BuildMaterialPickRequested, BuildMaterialResetRequested;
     public event Action ProfileKindChanged, ProfileResetRequested, ProfileEditStarted, ProfileChanged;
     public event Action<bool> ProfileEnabledToggled;
 
@@ -234,6 +244,18 @@ public partial class EditorUi : Control
         PathCeilingOn.Toggled += _ => { if (!_silent) PropertiesEdited?.Invoke(); };
         WallProfile.Pressed += () => WallProfileRequested?.Invoke();
         MaterialPick.Pressed += () => MaterialPickRequested?.Invoke();
+        foreach (var (b, which) in BuildMaterialButtons())
+        {
+            b.Pressed += () => BuildMaterialPickRequested?.Invoke(which);
+            b.GuiInput += e =>
+            {
+                if (e is InputEventMouseButton { ButtonIndex: MouseButton.Right, Pressed: true })
+                {
+                    BuildMaterialResetRequested?.Invoke(which);
+                    b.AcceptEvent();
+                }
+            };
+        }
         RegionKind.ItemSelected += _ => { if (!_silent) PropertiesEdited?.Invoke(); };
         BombSite.ItemSelected += _ => { if (!_silent) PropertiesEdited?.Invoke(); };
 
@@ -379,23 +401,44 @@ public partial class EditorUi : Control
         WallHeight.Editable = walls;
     }
 
-    string _materialShown;
+    (Button, BuildMaterial)[] BuildMaterialButtons() => new[]
+    {
+        (FloorMaterialPick, BuildMaterial.Floor), (WallMaterialPick, BuildMaterial.Wall),
+        (ObstacleMaterialPick, BuildMaterial.Obstacle), (CeilingMaterialPick, BuildMaterial.Ceiling),
+    };
 
-    /// <summary>Material row: the material's name and thumbnail (once loaded), or a prompt to choose one.</summary>
+    /// <summary>Surface material row: the material's name and thumbnail (once loaded), or a prompt to choose one.</summary>
     public void SetMaterial(string material)
     {
+        ShowMaterial(MaterialPick, material);
         MaterialPick.TooltipText = string.IsNullOrEmpty(material) ? "Choose a CS2 material for this surface." : material + "\nClick to choose another.";
-        if (material == _materialShown) return;
-        _materialShown = material;
-        MaterialPick.Text = string.IsNullOrEmpty(material) ? "Choose material..." : MaterialPreviews.ShortName(material);
-        MaterialPick.Icon = null;
+    }
+
+    /// <summary>A build material field (floor, wall, obstacle, ceiling).</summary>
+    public void SetBuildMaterial(BuildMaterial which, string material)
+    {
+        var b = Array.Find(BuildMaterialButtons(), x => x.Item2 == which).Item1;
+        ShowMaterial(b, material);
+        b.TooltipText = $"{material}\nClick to choose a CS2 material, right-click to reset to the default.";
+    }
+
+    readonly Dictionary<Button, string> _materialShown = new();
+
+    /// <summary>A material field: the material's short name, and its thumbnail once loaded (none for materials
+    /// outside CS2's paks, such as the dev defaults).</summary>
+    void ShowMaterial(Button b, string material)
+    {
+        if (_materialShown.TryGetValue(b, out var shown) && shown == material) return;
+        _materialShown[b] = material;
+        b.Text = string.IsNullOrEmpty(material) ? "Choose material..." : MaterialPreviews.ShortName(material);
+        b.Icon = null;
         if (string.IsNullOrEmpty(material)) return;
         MaterialPreviews.Instance?.Request(material, MaterialPreviews.ThumbSize, r =>
         {
-            if (material != _materialShown || r.Texture == null) return;
+            if (_materialShown.GetValueOrDefault(b) != material || r.Texture == null) return;
             var img = r.Texture.GetImage();
             img.Resize(32, 32, Image.Interpolation.Bilinear);
-            MaterialPick.Icon = ImageTexture.CreateFromImage(img);
+            b.Icon = ImageTexture.CreateFromImage(img);
         });
     }
 

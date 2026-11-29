@@ -37,8 +37,10 @@ void fragment() {
 	// Slightly darken steep faces so walls read differently from floors in the top view.
 	vec3 col = base_color * mix(0.8, 1.0, n.y);
 	if (use_texture) {
-		// Godot (x, z) = Hammer (x, -y): the same axes Hammer projects floors on.
-		col = texture(albedo_texture, uv / tex_world_size).rgb * mix(0.8, 1.0, n.y);
+		// Hammer's world-aligned axes (Godot x, y, z = Hammer x, z, -y): floors u = X, v = -Y; walls facing
+		// X u = Y, v = -Z; walls facing Y u = X, v = -Z.
+		vec2 tuv = n.y > 0.5 ? world_pos.xz : (n.x >= n.z ? vec2(-world_pos.z, -world_pos.y) : vec2(world_pos.x, -world_pos.y));
+		col = texture(albedo_texture, tuv / tex_world_size).rgb * mix(0.8, 1.0, n.y);
 		l *= 0.4; // keep the grid readable without hiding the texture
 	}
 	ALBEDO = mix(col, col * 0.45, l);

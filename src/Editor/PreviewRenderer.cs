@@ -16,7 +16,8 @@ public partial class PreviewRenderer : Node3D
     public const uint PreviewLayer = 1, OverlayLayer = 1 << 1, SemanticLayer = 1 << 18, DepthLayer = 1 << 19;
 
     readonly Dictionary<MeshKind, ShaderMaterial> _materials = new();
-    /// <summary>Surface materials (CS2 materials painted on floors), textured once MaterialPreviews loads them.</summary>
+    /// <summary>CS2 materials (painted by surfaces, or chosen as a build default), textured once MaterialPreviews
+    /// loads them. Materials outside CS2's paks (the dev defaults) keep the colour of their mesh kind.</summary>
     readonly Dictionary<string, ShaderMaterial> _surfaceMaterials = new(System.StringComparer.OrdinalIgnoreCase);
     readonly Dictionary<MeshKind, ShaderMaterial> _semanticMaterials = new();
     MeshInstance3D _instance, _semantic, _depth;
@@ -143,7 +144,8 @@ public partial class PreviewRenderer : Node3D
         var mesh = new ArrayMesh();      // everything (capture copies)
         var preview = new ArrayMesh();   // everything but ceilings
         var ceilings = new ArrayMesh();
-        // Faces by kind, and by material where a Surface region painted them.
+        // Faces by kind, and by material where it's one of CS2's (textured).
+        var library = MaterialPreviews.Instance?.Library;
         var byKind = new Dictionary<(MeshKind kind, string surface), (List<Vector3> v, List<Vector3> n, List<Vector2> b)>();
         foreach (var bm in map.Meshes)
         {
@@ -155,7 +157,8 @@ public partial class PreviewRenderer : Node3D
             for (int f = 0; f < pm.Faces.Count; f++)
             {
                 var faceMat = pm.Materials[pm.FaceMaterials[f]];
-                var key = (bm.Kind, map.SurfaceMaterials.Contains(faceMat) ? faceMat : null);
+                bool textured = map.SurfaceMaterials.Contains(faceMat) || library?.Contains(faceMat) == true;
+                var key = (bm.Kind, textured ? faceMat : null);
                 if (!byKind.TryGetValue(key, out var lists)) byKind[key] = lists = (new(), new(), new());
                 var loop = pm.Faces[f];
                 var nrm = Space.ToGodot(pm.FaceNormal(f));
