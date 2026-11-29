@@ -28,8 +28,9 @@ public sealed class BuiltEntity
 }
 
 /// <summary>A floor edge segment (2D) with its height, half width and the wall height on its left and right
-/// (seen from A towards B) at both ends. Ceil is the clearance up to the roof over it (NaN = open).</summary>
-public readonly record struct WallRef(Vector2 A, Vector2 B, float ZA, float ZB, float HwA, float HwB, float LeftA, float LeftB, float RightA, float RightB, float Ceil = float.NaN);
+/// (seen from A towards B) at both ends. Ceil is the clearance up to the roof over it (NaN = open). Material is
+/// the wall material of the shape it belongs to (null = the build's).</summary>
+public readonly record struct WallRef(Vector2 A, Vector2 B, float ZA, float ZB, float HwA, float HwB, float LeftA, float LeftB, float RightA, float RightB, float Ceil = float.NaN, string Material = null);
 
 public sealed class BuiltMap
 {
@@ -128,7 +129,7 @@ public static class MapBuilder
             if (ceil is float c0 && c0 < PlayerHeight)
                 map.Warnings.Add($"A path's ceiling is only {c0}u above its floor; players need {PlayerHeight}u to stand.");
             for (int i = 0; i + 1 < m; i++)
-                wallRefs.Add(new WallRef(P(i), P(i + 1), Z(i), Z(i + 1), HW(i), HW(i + 1), WallL(i), WallL(i + 1), WallR(i), WallR(i + 1), ceil ?? float.NaN));
+                wallRefs.Add(new WallRef(P(i), P(i + 1), Z(i), Z(i + 1), HW(i), HW(i + 1), WallL(i), WallL(i + 1), WallR(i), WallR(i + 1), ceil ?? float.NaN, Blank(path.WallMaterial)));
 
             // Floor pieces of a covered path also make up its roof, one clearance higher (widened over the
             // walls once the level is merged).
@@ -315,7 +316,7 @@ public static class MapBuilder
             for (int i = 0; i < r.Points.Count; i++)
             {
                 var a = r.Points[i]; var b = r.Points[(i + 1) % r.Points.Count];
-                wallRefs.Add(new WallRef(new Vector2(a.X, a.Y), new Vector2(b.X, b.Y), r.Elevation, r.Elevation, 0, 0, s.WallHeight, s.WallHeight, s.WallHeight, s.WallHeight));
+                wallRefs.Add(new WallRef(new Vector2(a.X, a.Y), new Vector2(b.X, b.Y), r.Elevation, r.Elevation, 0, 0, s.WallHeight, s.WallHeight, s.WallHeight, s.WallHeight, float.NaN, Blank(r.WallMaterial)));
             }
         }
 
@@ -555,7 +556,7 @@ public static class MapBuilder
                 return roof < float.MaxValue ? MathF.Max(roof, wallBottom + 1f) : WallTopAt(p, nearZ);
             }
             var cover = ceilCover.Count > 0 ? Poly2.Union(ceilCover) : null;
-            var pieces = new List<(PathsD area, Func<Vector2, float> top, Func<Vector2, float> bottom)>();
+            var pieces = new List<(PathsD area, Func<Vector2, float> top, Func<Vector2, float> bottom, Func<Vector2, float?> nearZ)>();
             // Split a piece of wall where roofs end, so each part has vertices right at the roof's edge.
             void AddWall(PathsD area, Func<Vector2, float?> nearZ, Func<Vector2, float> bottom, Func<Vector2, float> cap = null)
             {
@@ -563,10 +564,10 @@ public static class MapBuilder
                     cap == null ? top : p => MathF.Max(MathF.Min(top(p), cap(p)), bottom(p) + 1f);
                 if (cover != null)
                 {
-                    pieces.Add((Poly2.Open(Poly2.Intersect(area, cover)), Capped(p => RoofedTopAt(p, nearZ(p))), bottom));
-                    pieces.Add((Poly2.Open(Poly2.Difference(area, cover)), Capped(p => WallTopAt(p, nearZ(p))), bottom));
+                    pieces.Add((Poly2.Open(Poly2.Intersect(area, cover)), Capped(p => RoofedTopAt(p, nearZ(p))), bottom, nearZ));
+                    pieces.Add((Poly2.Open(Poly2.Difference(area, cover)), Capped(p => WallTopAt(p, nearZ(p))), bottom, nearZ));
                 }
-                else pieces.Add((area, Capped(p => WallTopAt(p, nearZ(p))), bottom));
+                else pieces.Add((area, Capped(p => WallTopAt(p, nearZ(p))), bottom, nearZ));
             }
 
             // ---- Stacked levels (overpasses, balconies, ledges). Two walkable surfaces are joined when their
@@ -627,13 +628,28 @@ public static class MapBuilder
             }
             AddWall(ring, _ => null, _ => wallBottom);
             n = 0;
-            foreach (var (area, top, bottom) in pieces)
+            // Walls take the wall material of the shape whose floor edge they stand along (the same edge that sets
+            // their height), so a path or floor region with its own wall material gets it on both faces of its walls.
+            bool ownMaterials = wallRefs.Any(w => w.Material != null);
+            foreach (var (area, top, bottom, nearZ) in pieces)
                 foreach (var shape in Poly2.ToShapes(area))
                 {
                     var m = new PolyMesh();
                     Prism(m, shape, top, bottom, s.WallMaterial, s.WallMaterial);
-                    if (m.Faces.Count > 0) map.Meshes.Add(new BuiltMesh { Name = $"wall_{n++}", Kind = MeshKind.Wall, Mesh = m });
+                    if (m.Faces.Count == 0) continue;
+                    if (ownMaterials)
+                        for (int f = 0; f < m.Faces.Count; f++)
+                        {
+                            var c = Vector2.Zero;
+                            foreach (int v in m.Faces[f]) c += new Vector2(m.Vertices[v].X, m.Vertices[v].Y);
+                            c /= m.Faces[f].Length;
+                            var near = Nearest(c, false, nearZ(c));
+                            if (near.score == float.MaxValue) near = Nearest(c, false);
+                            if (near.score < float.MaxValue && near.w.Material != null) m.FaceMaterials[f] = m.MaterialIndex(near.w.Material);
+                        }
+                    map.Meshes.Add(new BuiltMesh { Name = $"wall_{n++}", Kind = MeshKind.Wall, Mesh = m });
                 }
+            foreach (var w in wallRefs) if (w.Material != null) map.SurfaceMaterials.Add(w.Material);
         }
 
         // ---- Entities.
@@ -764,6 +780,8 @@ public static class MapBuilder
         var v = parts.Take(3).Select(p => int.TryParse(p, out int x) ? Math.Clamp(x, 0, 255) : 255);
         return string.Join(" ", v);
     }
+
+    static string Blank(string material) => string.IsNullOrWhiteSpace(material) ? null : material;
 
     /// <summary>Vertical gap two walkable surfaces need to be separate levels: a standing player plus a floor slab.
     /// Closer than this they're the same level (a step, a ramp meeting a floor) and no wall goes between them.</summary>

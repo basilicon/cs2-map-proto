@@ -74,7 +74,7 @@ script = ExtResource("4_x")
 
 [node name="UI" type="CanvasLayer" parent="."]
 
-[node name="Root" type="Control" parent="UI" node_paths=PackedStringArray("DocName", "DirtyChip", "UndoButton", "RedoButton", "TopViewButton", "FreeViewButton", "FileMenu", "ToolsMenu", "ExportButton", "SelectTool", "PathTool", "FloorTool", "ObstacleTool", "PitTool", "CeilingTool", "SurfaceTool", "PropTool", "SpawnTTool", "SpawnCTTool", "ToolInfo", "SurfaceModeBar", "SurfacePaint", "SurfaceClip", "WarningButton", "WarningsPopover", "WarningsClose", "Warnings", "ProfilePanel", "ProfileKind", "ProfileEnabled", "ProfileReset", "ProfileEditor", "SelectionIcon", "SelectionLabel", "SelectionSub", "PropsSection", "KindRow", "RegionKind", "BombSiteRow", "BombSite", "MaterialRow", "MaterialPick", "PropModelRow", "PropModelLabel", "PropModelPick", "ZRow", "ZLabel", "PointZ", "HeightRow", "HeightLabel", "RegionHeight", "WidthRow", "WidthLabel", "PathWidth", "CornerRow", "CornerSharp", "CornerBevel", "CornerRound", "CornerSmooth", "EndpointRow", "EndpointDepth", "WallsRow", "WallLeftOn", "WallLeftHeight", "WallRightOn", "WallRightHeight", "WallProfile", "PathCeilingOn", "PathCeilingHeight", "WallsSection", "YawRow", "YawLabel", "SpawnYaw", "ScaleRow", "PropScale", "WorkElevation", "GridSize", "PerimeterWalls", "WallHeight", "FloorThickness", "FloorMaterialPick", "WallMaterialPick", "ObstacleMaterialPick", "CeilingMaterialPick", "VmapPath", "BrowseVmap", "ConvertBinary", "CompileAfter", "Status", "LastExport", "CursorLabel", "OpenDialog", "SaveDialog", "ExportDialog", "MaterialBrowser", "PropBrowser", "DrawSection", "BuildSection", "ExportSection", "MapWallRow", "LightTool", "LightRow", "LightColor", "LightBrightness", "LightRange", "LightShadows", "LightingSection", "SunOn", "SunPitch", "SunYaw", "SunColor", "SunBrightness", "SunShadows", "AmbientColor", "AmbientIntensity", "SkyOn", "SkyMaterialPick", "SkyBrightness", "BakeLighting")]
+[node name="Root" type="Control" parent="UI" node_paths=PackedStringArray("DocName", "DirtyChip", "UndoButton", "RedoButton", "TopViewButton", "FreeViewButton", "FileMenu", "ToolsMenu", "ExportButton", "SelectTool", "PathTool", "FloorTool", "ObstacleTool", "PitTool", "CeilingTool", "SurfaceTool", "PropTool", "SpawnTTool", "SpawnCTTool", "ToolInfo", "SurfaceModeBar", "SurfacePaint", "SurfaceClip", "WarningButton", "WarningsPopover", "WarningsClose", "Warnings", "ProfilePanel", "ProfileKind", "ProfileEnabled", "ProfileReset", "ProfileEditor", "SelectionIcon", "SelectionLabel", "SelectionSub", "PropsSection", "KindRow", "RegionKind", "BombSiteRow", "BombSite", "MaterialRow", "MaterialPick", "PropModelRow", "PropModelLabel", "PropModelPick", "ZRow", "ZLabel", "PointZ", "HeightRow", "HeightLabel", "RegionHeight", "WidthRow", "WidthLabel", "PathWidth", "CornerRow", "CornerSharp", "CornerBevel", "CornerRound", "CornerSmooth", "EndpointRow", "EndpointDepth", "WallsRow", "WallLeftOn", "WallLeftHeight", "WallRightOn", "WallRightHeight", "WallProfile", "PathCeilingOn", "PathCeilingHeight", "WallsSection", "YawRow", "YawLabel", "SpawnYaw", "ScaleRow", "PropScale", "WorkElevation", "GridSize", "PerimeterWalls", "WallHeight", "FloorThickness", "FloorMaterialPick", "WallMaterialPick", "ObstacleMaterialPick", "CeilingMaterialPick", "VmapPath", "BrowseVmap", "ConvertBinary", "CompileAfter", "Status", "LastExport", "CursorLabel", "OpenDialog", "SaveDialog", "ExportDialog", "MaterialBrowser", "PropBrowser", "DrawSection", "BuildSection", "ExportSection", "MapWallRow", "LightTool", "LightRow", "LightColor", "LightBrightness", "LightRange", "LightShadows", "LightingSection", "SunOn", "SunPitch", "SunYaw", "SunColor", "SunBrightness", "SunShadows", "AmbientColor", "AmbientIntensity", "SkyOn", "SkyMaterialPick", "SkyBrightness", "BakeLighting", "ShapeWallRow", "ShapeWallMaterialPick")]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -183,6 +183,8 @@ DrawSection = NodePath("%DrawSection")
 BuildSection = NodePath("%BuildSection")
 ExportSection = NodePath("%ExportSection")
 MapWallRow = NodePath("%WallRow")
+ShapeWallRow = NodePath("%ShapeWallRow")
+ShapeWallMaterialPick = NodePath("%ShapeWallMaterialPick")
 LightTool = NodePath("%LightTool")
 LightRow = NodePath("%LightRow")
 LightColor = NodePath("%LightColor")
@@ -1004,6 +1006,29 @@ text_overrun_behavior = 3
 clip_text = true
 alignment = 0
 expand_icon = false
+
+[node name="ShapeWallRow" type="HBoxContainer" parent="UI/Root/Layout/Body/Inspector/Scroll/VBox/PropsSection/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Label" type="Label" parent="UI/Root/Layout/Body/Inspector/Scroll/VBox/PropsSection/Rows/ShapeWallRow"]
+custom_minimum_size = Vector2(96, 0)
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+text = "Wall material"
+
+[node name="ShapeWallMaterialPick" type="Button" parent="UI/Root/Layout/Body/Inspector/Scroll/VBox/PropsSection/Rows/ShapeWallRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+tooltip_text = "Material of this shape's walls: click to choose a CS2 material, right-click to use the map's wall material."
+text = "Choose..."
+text_overrun_behavior = 3
+clip_text = true
+alignment = 0
 
 [node name="PropModelRow" type="HBoxContainer" parent="UI/Root/Layout/Body/Inspector/Scroll/VBox/PropsSection/Rows"]
 unique_name_in_owner = true

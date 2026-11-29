@@ -148,6 +148,11 @@ public partial class EditorRoot : Node3D
         Ui.PropModelPickRequested += PickPropModel;
         Ui.SkyPickRequested += () => Ui.MaterialBrowser.Open(Doc.Lighting.SkyMaterial, SetSky, MaterialSet.Sky);
         Ui.SkyResetRequested += () => SetSky(LightingSettings.DefaultSky);
+        Ui.ShapeWallMaterialPickRequested += () =>
+        {
+            if (SelectedWallOwner() is { } owner) Ui.MaterialBrowser.Open(owner.material ?? Doc.Build.WallMaterial, SetShapeWallMaterial);
+        };
+        Ui.ShapeWallMaterialResetRequested += () => SetShapeWallMaterial(null);
         Ui.ColorPickOpened += () => _colorPicking = false;
         Ui.ColorPickClosed += () => _colorPicking = false;
         // Default materials from CS2 show their textures once the paks are open, so rebuild the preview then.
@@ -1404,6 +1409,27 @@ public partial class EditorRoot : Node3D
         Ui.SetStatus($"Light placed {t.Position.Z:0}u above the working elevation. Drag it (Shift = vertical) to move it; Ctrl+D duplicates.");
     }
 
+    /// <summary>The selected shape that can have its own wall material (a path, or a floor region) and that
+    /// material; null when the selection has none.</summary>
+    (object shape, string material)? SelectedWallOwner()
+    {
+        if (SelectedPath >= 0) return (Doc.Paths[SelectedPath], Doc.Paths[SelectedPath].WallMaterial);
+        if (SelectedRegion >= 0 && Doc.Regions[SelectedRegion].Kind == Model.RegionKind.Floor) return (Doc.Regions[SelectedRegion], Doc.Regions[SelectedRegion].WallMaterial);
+        return null;
+    }
+
+    /// <summary>Gives the selected path / floor region its own wall material (null = back to the map's).</summary>
+    void SetShapeWallMaterial(string material)
+    {
+        if (SelectedWallOwner() is not { } owner || owner.material == material) return;
+        PushUndo();
+        // Undo replaced the document's objects: look the selection up again.
+        if (SelectedPath >= 0) Doc.Paths[SelectedPath].WallMaterial = material;
+        else if (SelectedRegion >= 0) Doc.Regions[SelectedRegion].WallMaterial = material;
+        AfterEdit();
+        Ui.SetStatus(material == null ? "Walls back to the map's wall material." : $"Wall material: {material}");
+    }
+
     void SetSky(string material)
     {
         if (Doc.Lighting.SkyMaterial == material) return;
@@ -1440,7 +1466,7 @@ public partial class EditorRoot : Node3D
             // Only the rows that apply to the selection are shown.
             Ui.KindRow.Visible = Ui.BombSiteRow.Visible = Ui.MaterialRow.Visible = Ui.ZRow.Visible = Ui.HeightRow.Visible = Ui.WidthRow.Visible = false;
             Ui.CornerRow.Visible = Ui.EndpointRow.Visible = Ui.YawRow.Visible = Ui.WallsRow.Visible = false;
-            Ui.PropModelRow.Visible = Ui.ScaleRow.Visible = Ui.LightRow.Visible = false;
+            Ui.PropModelRow.Visible = Ui.ScaleRow.Visible = Ui.LightRow.Visible = Ui.ShapeWallRow.Visible = false;
             Ui.PropsSection.Title = "Properties";
             Ui.WidthLabel.Text = "Width";
             Ui.YawLabel.Text = "Yaw";
@@ -1463,6 +1489,8 @@ public partial class EditorRoot : Node3D
                         Selected.IsWhole ? $"Path {Selected.Shape}" : $"Path {Selected.Shape} · point {pi} of {p.Points.Count - 1}", sub);
                     Ui.PropsSection.Title = Selected.IsWhole ? "Path" : "Path point";
                     Ui.WidthRow.Visible = true; Ui.PathWidth.Value = p.Width;
+                    Ui.ShapeWallRow.Visible = Doc.Build.PerimeterWalls;
+                    Ui.SetShapeWallMaterial(p.WallMaterial, Doc.Build.WallMaterial);
                     Ui.ZRow.Visible = true; Ui.ZLabel.Text = Selected.IsWhole ? "Z (first point)" : "Z";
                     Ui.PointZ.Value = p.Points[pi].Z;
                     Ui.CornerRow.Visible = true;
@@ -1499,6 +1527,7 @@ public partial class EditorRoot : Node3D
                     Ui.KindRow.Visible = true; Ui.RegionKind.Selected = (int)r.Kind;
                     if (r.Kind == Model.RegionKind.Area) { Ui.BombSiteRow.Visible = true; Ui.BombSite.Selected = (int)r.BombSite; }
                     if (r.Kind == Model.RegionKind.Surface) { Ui.MaterialRow.Visible = true; Ui.SetMaterial(r.Material); }
+                    if (r.Kind == Model.RegionKind.Floor && Doc.Build.PerimeterWalls) { Ui.ShapeWallRow.Visible = true; Ui.SetShapeWallMaterial(r.WallMaterial, Doc.Build.WallMaterial); }
                     Ui.ZRow.Visible = true; Ui.ZLabel.Text = "Elevation"; Ui.PointZ.Value = r.Elevation;
                     if (r.Kind != Model.RegionKind.Floor)
                     {

@@ -63,6 +63,9 @@ public sealed class PathShape
     /// <summary>Roof over the path: clearance from the floor to the ceiling's underside, following ramps and the
     /// elevation profile. null = open to the sky.</summary>
     public float? CeilingHeight { get; set; }
+    /// <summary>Material of the walls along this path; null = the build's wall material.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string WallMaterial { get; set; }
 
     public bool AnyProfile => WidthCurve.Enabled || ElevationCurve.Enabled || WallCurve.Enabled;
 
@@ -149,6 +152,9 @@ public sealed class RegionShape
     /// <summary>Surface regions only: the Hammer material path, e.g. "materials/de_dust/....vmat".</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string Material { get; set; }
+    /// <summary>Floor regions only: material of the walls along its edges; null = the build's wall material.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string WallMaterial { get; set; }
 }
 
 public enum BombSite { None, A, B }

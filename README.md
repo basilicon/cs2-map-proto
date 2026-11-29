@@ -84,6 +84,11 @@ The **Build** section also has the map's default materials: **Floor**, **Wall**,
 Click one to choose a CS2 material in the same browser (the viewport shows its texture on everything built with it);
 right-click resets it to the dev default. Surfaces still paint over the floor material.
 
+A path or floor region can have walls of its own: select it and click **Wall material** in the inspector (shown
+faded while the shape uses the map's wall material; right-click goes back to it). Each wall takes the material of the
+shape whose edge it stands along, on both of its faces, so a white-tiled subway corridor can open onto a plaza with
+storefront walls. Where two shapes meet, the wall changes material at the corner between their edges.
+
 ### Props (CS2 models)
 
 The **Prop** tool (0) places real CS2 models, read from the same paks as the materials (about 13,000 models: crates,

@@ -68,6 +68,9 @@ public partial class EditorUi : Control
     /// <summary>Surface regions only: the CS2 material, shown with its thumbnail; pressing opens the browser.</summary>
     [Export] public Control MaterialRow { get; set; }
     [Export] public Button MaterialPick { get; set; }
+    /// <summary>Paths and floor regions: the material of their walls (empty = the map's wall material).</summary>
+    [Export] public Control ShapeWallRow { get; set; }
+    [Export] public Button ShapeWallMaterialPick { get; set; }
     /// <summary>Props: the CS2 model (thumbnail and name); pressing opens the prop browser. With nothing
     /// selected it shows the model the Prop tool places.</summary>
     [Export] public Control PropModelRow { get; set; }
@@ -183,6 +186,8 @@ public partial class EditorUi : Control
     public event Action<BuildMaterial> BuildMaterialPickRequested, BuildMaterialResetRequested;
     public event Action ProfileKindChanged, ProfileResetRequested, ProfileEditStarted, ProfileChanged;
     public event Action<bool> ProfileEnabledToggled;
+    /// <summary>The selected shape's wall material field was clicked (pick) or right-clicked (back to the map's).</summary>
+    public event Action ShapeWallMaterialPickRequested, ShapeWallMaterialResetRequested;
     /// <summary>The skybox field was clicked (pick) or right-clicked (reset).</summary>
     public event Action SkyPickRequested, SkyResetRequested;
     /// <summary>A colour picker of the selection opened / closed: one undo step covers the whole pick.</summary>
@@ -350,15 +355,8 @@ public partial class EditorUi : Control
             c.Toggled += _ => { if (!_silent) SettingsEdited?.Invoke(); };
         foreach (var c in new[] { SunColor, AmbientColor })
             c.ColorChanged += _ => { if (!_silent) SettingsEdited?.Invoke(); };
-        SkyMaterialPick.Pressed += () => SkyPickRequested?.Invoke();
-        SkyMaterialPick.GuiInput += e =>
-        {
-            if (e is InputEventMouseButton { ButtonIndex: MouseButton.Right, Pressed: true })
-            {
-                SkyResetRequested?.Invoke();
-                SkyMaterialPick.AcceptEvent();
-            }
-        };
+        BindPick(SkyMaterialPick, () => SkyPickRequested?.Invoke(), () => SkyResetRequested?.Invoke());
+        BindPick(ShapeWallMaterialPick, () => ShapeWallMaterialPickRequested?.Invoke(), () => ShapeWallMaterialResetRequested?.Invoke());
         PerimeterWalls.Toggled += _ => { if (!_silent) SettingsEdited?.Invoke(); };
         ConvertBinary.Toggled += _ => { if (!_silent) SettingsEdited?.Invoke(); };
         CompileAfter.Toggled += _ => { if (!_silent) SettingsEdited?.Invoke(); };
@@ -366,6 +364,20 @@ public partial class EditorUi : Control
         VmapPath.FocusExited += () => SettingsEdited?.Invoke();
 
         LastExport.Text = "";
+    }
+
+    /// <summary>A material field: click picks, right-click resets.</summary>
+    static void BindPick(Button b, Action pick, Action reset)
+    {
+        b.Pressed += pick;
+        b.GuiInput += e =>
+        {
+            if (e is InputEventMouseButton { ButtonIndex: MouseButton.Right, Pressed: true })
+            {
+                reset();
+                b.AcceptEvent();
+            }
+        };
     }
 
     readonly List<Action> _toolsActions = new();
@@ -516,6 +528,16 @@ public partial class EditorUi : Control
             img.Resize(32, 32, Image.Interpolation.Bilinear);
             PropModelPick.Icon = ImageTexture.CreateFromImage(img);
         });
+    }
+
+    /// <summary>The selected shape's wall material; null shows the map's, greyed, as what applies.</summary>
+    public void SetShapeWallMaterial(string own, string mapDefault)
+    {
+        ShowMaterial(ShapeWallMaterialPick, own ?? mapDefault);
+        ShapeWallMaterialPick.Modulate = own == null ? new Color(1, 1, 1, 0.55f) : Colors.White;
+        ShapeWallMaterialPick.TooltipText = own == null
+            ? $"Map default ({mapDefault})\nClick to give this shape's walls their own CS2 material."
+            : $"{own}\nClick to choose another, right-click to go back to the map's wall material.";
     }
 
     /// <summary>The skybox field of the Lighting section.</summary>
