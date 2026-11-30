@@ -785,7 +785,7 @@ public static class MapBuilder
     }
 
     /// <summary>A shape's own material (with its texture scale), or null when it has none.</summary>
-    static Mat? Own(string material, float? scale) => string.IsNullOrWhiteSpace(material) ? null : new Mat(material, Mat.Valid(scale));
+    static Mat? Own(string material, float? scale) => string.IsNullOrWhiteSpace(material) ? (Mat?)null : new Mat(material, Mat.Valid(scale));
 
     static Mat PaintOf(RegionShape surface) => new(surface.Material, Mat.Valid(surface.TextureScale));
 
