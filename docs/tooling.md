@@ -65,7 +65,7 @@ These save the editor's own window, for checking how the viewport and UI look:
 | `--select-light N` | Select light N (0-based) first, to see its range and inspector. |
 | `--place-decal x y z nx ny nz w h <material> [rotation]` | Add a decal at (x, y, z) facing (nx, ny, nz) (repeatable). |
 | `--select-decal N` | Select decal N (0-based) first. |
-| `--decal-material <material>`, `--mount-wall` | The Decal tool's material, and Wall mode (for `--click-at`). |
+| `--decal-material <material>`, `--prop-model <model>`, `--mount-wall` | The Decal / Prop tool's material or model, and Wall mode (for `--click-at`, which waits for the model to load). |
 | `--click-at x y z` | A left click of the current tool (`--tool`) where that Hammer point is on screen, a few frames in (repeatable). With `--save`, the layout is saved again afterwards. |
 | `--prop-browser <search>` | Open the CS2 prop browser with that search (thumbnails render before the shot is taken). |
 | `--save <layout.json>` | Save the layout after those edits, e.g. to export it with `--export`. |

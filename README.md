@@ -108,6 +108,12 @@ barrels, cars, doors, foliage, each map's set pieces...; weapons, characters and
   **prop browser**: search by words of the path (`crate`, `dust barrel`, `car`), narrow by folder (`props/de_dust`,
   `de_inferno`...), double-click or **Use model**. Thumbnails are rendered from the models themselves as they load.
   A ghost of the model follows the cursor; **R** / **Shift+R** turns it by 15°.
+- **Floor / Wall** (the bar under the tool chip, or **X**): in Wall mode a click mounts the model on the wall under
+  the cursor, for fire escapes, signs, AC units and lamps. It faces out of the wall (a model's front is its +X, Source's
+  convention; **R** turns it relative to the wall for models made the other way round), its base goes at the height
+  you point at, snapped to the grid along the wall, and it's pushed out until the back of its bounds touches the wall.
+  In the top view, where you can't point at a wall's face, it takes the wall nearest the cursor and the working
+  elevation as the height.
 - With the Select tool, **click a prop's model** to select it (its box is outlined), drag to move it (Shift+drag or
   PgUp/PgDn for height), **R** / **Shift+R** to rotate it, **Ctrl+D** to duplicate it, Del to delete it. The inspector
   has its **Model** (click to swap it for another), Z, Yaw and Scale.
@@ -186,6 +192,7 @@ resolution volume (`toolslightmapres`) around the map so the bake doesn't warn a
 | 1-9, 0 | Select, Path, Floor, Obstacle, Pit, Ceiling, T spawn, CT spawn, Surface, Prop |
 | L | Light tool: click to place a point light |
 | O | Decal tool: click a floor or wall (X switches Floor / Wall) |
+| X (Prop tool) | Switch between placing on floors and mounting on walls |
 | Prop tool: click | Place the current model (the first click opens the prop browser) |
 | R / Shift+R | Rotate the selected prop, spawn or decal (or the next prop / decal to place) by 15° |
 | Ctrl+D | Duplicate the selected prop, light or decal |

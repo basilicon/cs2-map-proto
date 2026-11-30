@@ -614,7 +614,7 @@ public partial class EditorRoot : Node3D
             case Key.Key0: SetTool(Tool.Prop); break;
             case Key.L when !ctrl: SetTool(Tool.Light); break;
             case Key.O when !ctrl: SetTool(Tool.Decal); break;
-            case Key.X when !ctrl && CurrentTool == Tool.Decal: SetMountOnWall(!MountOnWall); break;
+            case Key.X when !ctrl && CurrentTool is Tool.Decal or Tool.Prop: SetMountOnWall(!MountOnWall); break;
             case Key.R when !ctrl: Rotate(k.ShiftPressed ? -15f : 15f); break;
             case Key.D when ctrl: Duplicate(); break;
             case Key.X when !ctrl && CurrentTool == Tool.Surface: SetSurfaceClipMode(!SurfaceClipMode); break;
@@ -918,6 +918,7 @@ public partial class EditorRoot : Node3D
         if (CursorHammer is Vector3 c) CursorHammer = new Vector3(Snap(c.X), Snap(c.Y), c.Z);
 
         DecalGhost = CurrentTool == Tool.Decal && !_dragging ? DecalAt(mm.Position) : null;
+        _propOnWall = CurrentTool == Tool.Prop && MountOnWall && !_dragging && _propModel != null ? PropOnWall(mm.Position) : null;
         if (!_dragging || Selected.IsNone)
         {
             Hovered = CurrentTool switch
@@ -1334,7 +1335,8 @@ public partial class EditorRoot : Node3D
         CurrentTool = t;
         Ui.SetTool(t);
         Ui.SetSurfaceMode(t == Tool.Surface, SurfaceClipMode);
-        Ui.SetMountMode(t == Tool.Decal, MountOnWall);
+        Ui.SetMountMode(t is Tool.Decal or Tool.Prop, MountOnWall);
+        _propOnWall = null;
         DecalGhost = null;
         RefreshSelectionUi(); // with nothing selected the inspector shows this tool's settings
         Ui.SetStatus(t switch
@@ -1355,9 +1357,34 @@ public partial class EditorRoot : Node3D
 
     // ------------------------------------------------------------------ props
 
-    string PropHint() => _propModel == null
-        ? "Prop: click to place a CS2 model at the working elevation; the first click asks which."
-        : $"Prop: click to place {ModelPreviews.ShortName(_propModel)} (R / Shift+R rotates it, the inspector's Prop field changes it).";
+    string PropHint() => MountOnWall
+        ? "Prop on walls: click a wall to mount the model on it, facing out, where you point (top view: the wall nearest the cursor, at the working elevation). R turns it relative to the wall; X back to Floor."
+        : _propModel == null
+            ? "Prop: click to place a CS2 model at the working elevation; the first click asks which. X switches to Wall, to mount it on a wall."
+            : $"Prop: click to place {ModelPreviews.ShortName(_propModel)} (R / Shift+R rotates it, the inspector's Prop field changes it, X mounts it on walls).";
+
+    /// <summary>Wall mode: where the prop the tool places would go, or null when there's no wall under the cursor.</summary>
+    (Vec3 pos, float yaw)? _propOnWall;
+
+    /// <summary>The current model mounted on the wall under the cursor: it faces out of the wall (a model's front is
+    /// its +X, Source's convention; R adds a turn relative to that), its base at the height pointed at (top view:
+    /// the working elevation), snapped along the wall, and pushed out until the back of its bounds touches the wall.</summary>
+    (Vec3 pos, float yaw)? PropOnWall(Vector2 mouse)
+    {
+        if (_propModel == null || WallAt(mouse) is not var (p, n)) return null;
+        p = SnapOnSurface(p, n);
+        float yaw = Mathf.RadToDeg(MathF.Atan2(n.Y, n.X)) + _propYaw;
+        float a = Mathf.DegToRad(yaw), cos = MathF.Cos(a), sin = MathF.Sin(a);
+        var (min, max) = PropBounds(_propModel);
+        float back = float.MaxValue;
+        for (int i = 0; i < 8; i++)
+        {
+            float x = (i & 1) == 0 ? min.X : max.X, y = (i & 2) == 0 ? min.Y : max.Y;
+            back = MathF.Min(back, (x * cos - y * sin) * n.X + (x * sin + y * cos) * n.Y);
+        }
+        var at = p - n * back;
+        return (new Vec3(at.X, at.Y, p.Z), ((yaw % 360f) + 360f) % 360f);
+    }
 
     /// <summary>Prop tool click: places the current model on the working elevation (the first click asks which).</summary>
     void PlaceProp(Vector2 mouse)
@@ -1365,6 +1392,16 @@ public partial class EditorRoot : Node3D
         if (_propModel == null)
         {
             Ui.PropBrowser.Open(null, m => { _propModel = m; RefreshSelectionUi(); PlaceProp(mouse); });
+            return;
+        }
+        if (MountOnWall)
+        {
+            if (PropOnWall(mouse) is not var (wpos, wyaw)) { Ui.SetStatus("No wall under the cursor (in the top view: none near it at the working elevation)."); return; }
+            PushUndo();
+            Doc.Props.Add(new PropInstance { Model = _propModel, Position = wpos, Yaw = wyaw });
+            Selected = new Handle(HandleType.Prop, Doc.Props.Count - 1, 0);
+            AfterEdit();
+            Ui.SetStatus($"Mounted {ModelPreviews.ShortName(_propModel)} on the wall. Click again for another; R turns the next one relative to the wall.");
             return;
         }
         if (PickPlane(mouse, WorkZ) is not Vector3 h) return;
@@ -1563,8 +1600,9 @@ public partial class EditorRoot : Node3D
     void SetMountOnWall(bool wall)
     {
         MountOnWall = wall;
-        Ui.SetMountMode(CurrentTool == Tool.Decal, wall);
+        Ui.SetMountMode(CurrentTool is Tool.Decal or Tool.Prop, wall);
         if (CurrentTool == Tool.Decal) Ui.SetStatus(DecalHint());
+        if (CurrentTool == Tool.Prop) Ui.SetStatus(PropHint());
     }
 
     /// <summary>The decal a click here would place (template material, size and rotation), or null when there's no
@@ -2192,6 +2230,7 @@ public partial class EditorRoot : Node3D
     }
 
     int _frames, _shotWait;
+    bool _cliClicksPending;
 
     public override void _Process(double delta)
     {
@@ -2202,8 +2241,11 @@ public partial class EditorRoot : Node3D
         // being edited) would hide it, so they're left out; the free camera shows everything.
         Preview.HideAbove = Rig.IsTopDown ? WorkZ + LevelGap - MathF.Max(1f, Doc.Build.FloorThickness) : float.PositiveInfinity;
         ModelPreviews.Instance?.SetHideAbove(float.IsInfinity(Preview.HideAbove) ? 1e9f : Preview.HideAbove);
-        _props?.SetGhost(CurrentTool == Tool.Prop && CursorHammer is Vector3 && !_dragging ? _propModel : null,
-            CursorHammer is Vector3 gp ? new Vec3(gp.X, gp.Y, WorkZ) : default, _propYaw, 1f);
+        if (CurrentTool == Tool.Prop && MountOnWall)
+            _props?.SetGhost(_propOnWall is { } pw && !_dragging ? _propModel : null, _propOnWall?.pos ?? default, _propOnWall?.yaw ?? 0, 1f);
+        else
+            _props?.SetGhost(CurrentTool == Tool.Prop && CursorHammer is Vector3 && !_dragging ? _propModel : null,
+                CursorHammer is Vector3 gp ? new Vec3(gp.X, gp.Y, WorkZ) : default, _propYaw, 1f);
         if (_frames == 2)
         {
             var args = OS.GetCmdlineUserArgs();
@@ -2345,9 +2387,18 @@ public partial class EditorRoot : Node3D
             // --decal-material <m>, --mount-wall, then --click-at x y z (repeatable): a left click of the current tool
             // where that Hammer point is on screen (after --cam / --tool), to test placing without a mouse.
             var args = OS.GetCmdlineUserArgs();
+            int pm = Array.IndexOf(args, "--prop-model");
+            if (pm >= 0 && pm + 1 < args.Length) { _propModel = args[pm + 1]; ModelPreviews.Instance?.Request(_propModel, _ => { }); }
             int dm = Array.IndexOf(args, "--decal-material");
             if (dm >= 0 && dm + 1 < args.Length) SetDecalTemplateMaterial(args[dm + 1]);
             if (args.Contains("--mount-wall")) SetMountOnWall(true);
+            _cliClicksPending = args.Contains("--click-at");
+        }
+        // The clicks wait for models still loading (a prop on a wall needs its real bounds).
+        if (_cliClicksPending && _frames > 4 && (ModelPreviews.Instance is not { Busy: true } || _frames > 600))
+        {
+            _cliClicksPending = false;
+            var args = OS.GetCmdlineUserArgs();
             for (int a = Array.IndexOf(args, "--click-at"); a >= 0 && a + 3 < args.Length; a = Array.IndexOf(args, "--click-at", a + 1))
             {
                 RebuildNow();
@@ -2361,7 +2412,7 @@ public partial class EditorRoot : Node3D
             if (sv4 >= 0 && sv4 + 1 < args.Length && args.Contains("--click-at")) Doc.Save(args[sv4 + 1]);
         }
         // Screenshots wait (up to ~10 s) for CS2 textures that are still loading.
-        if (_frames == 30 && (MaterialPreviews.Instance is { Busy: true } || ModelPreviews.Instance is { Busy: true }) && _shotWait++ < 600) _frames = 29;
+        if (_frames == 30 && (_cliClicksPending || MaterialPreviews.Instance is { Busy: true } || ModelPreviews.Instance is { Busy: true }) && _shotWait++ < 600) _frames = 29;
         if (_frames == 30)
         {
             var args = OS.GetCmdlineUserArgs();
