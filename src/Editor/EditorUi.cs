@@ -4,7 +4,7 @@ using Godot;
 
 namespace Cs2MapProto.Editor;
 
-public enum Tool { Select, Path, Floor, Obstacle, Pit, Ceiling, SpawnT, SpawnCT, Surface, Prop, Light }
+public enum Tool { Select, Path, Floor, Obstacle, Pit, Ceiling, SpawnT, SpawnCT, Surface, Prop, Light, Decal }
 
 /// <summary>The build's default materials, as the inspector's Build section lists them.</summary>
 public enum BuildMaterial { Floor, Wall, Obstacle, Ceiling }
@@ -41,6 +41,7 @@ public partial class EditorUi : Control
     [Export] public Button SurfaceTool { get; set; }
     [Export] public Button PropTool { get; set; }
     [Export] public Button LightTool { get; set; }
+    [Export] public Button DecalTool { get; set; }
     [Export] public Button SpawnTTool { get; set; }
     [Export] public Button SpawnCTTool { get; set; }
 
@@ -50,6 +51,10 @@ public partial class EditorUi : Control
     [Export] public Control SurfaceModeBar { get; set; }
     [Export] public Button SurfacePaint { get; set; }
     [Export] public Button SurfaceClip { get; set; }
+    /// <summary>Where the Decal (and Prop) tool places things: on the floor or on a wall.</summary>
+    [Export] public Control MountModeBar { get; set; }
+    [Export] public Button MountFloor { get; set; }
+    [Export] public Button MountWall { get; set; }
     [Export] public Button WarningButton { get; set; }
     [Export] public Control WarningsPopover { get; set; }
     [Export] public Button WarningsClose { get; set; }
@@ -187,6 +192,7 @@ public partial class EditorUi : Control
     public event Action NewRequested, SaveRequested, ExportRequested, UndoRequested, RedoRequested;
     public event Action<bool> ViewModeChosen;  // true = top-down
     public event Action<bool> SurfaceModeChosen; // true = clip
+    public event Action<bool> MountModeChosen;   // true = wall
     public event Action<string> OpenChosen, SaveChosen;
     public event Action PropertiesEdited;   // any selection property control changed
     public event Action SettingsEdited;     // build/export/grid controls changed
@@ -206,7 +212,7 @@ public partial class EditorUi : Control
 
     bool _silent;
     bool _exportAfterPick;
-    readonly ButtonGroup _toolGroup = new(), _viewGroup = new(), _cornerGroup = new(), _surfaceModeGroup = new();
+    readonly ButtonGroup _toolGroup = new(), _viewGroup = new(), _cornerGroup = new(), _surfaceModeGroup = new(), _mountModeGroup = new();
     Button[] _corners;
 
     public override void _Ready()
@@ -227,6 +233,7 @@ public partial class EditorUi : Control
         BindTool(SurfaceTool, Tool.Surface);
         BindTool(PropTool, Tool.Prop);
         BindTool(LightTool, Tool.Light);
+        BindTool(DecalTool, Tool.Decal);
         BindTool(SpawnTTool, Tool.SpawnT);
         BindTool(SpawnCTTool, Tool.SpawnCT);
 
@@ -274,6 +281,13 @@ public partial class EditorUi : Control
             b.Pressed += () => SurfaceModeChosen?.Invoke(clip);
         }
         PressOnly(SurfacePaint);
+        foreach (var (b, wall) in new[] { (MountFloor, false), (MountWall, true) })
+        {
+            b.ToggleMode = true;
+            b.ButtonGroup = _mountModeGroup;
+            b.Pressed += () => MountModeChosen?.Invoke(wall);
+        }
+        PressOnly(MountFloor);
 
         BrowseVmap.Pressed += () => PromptExportPath(exportAfter: false);
         OpenDialog.FileSelected += p => OpenChosen?.Invoke(p);
@@ -422,7 +436,7 @@ public partial class EditorUi : Control
     Button ToolButton(Tool t) => t switch
     {
         Tool.Select => SelectTool, Tool.Path => PathTool, Tool.Floor => FloorTool, Tool.Obstacle => ObstacleTool,
-        Tool.Pit => PitTool, Tool.Ceiling => CeilingTool, Tool.Surface => SurfaceTool, Tool.Prop => PropTool, Tool.Light => LightTool, Tool.SpawnT => SpawnTTool, _ => SpawnCTTool,
+        Tool.Pit => PitTool, Tool.Ceiling => CeilingTool, Tool.Surface => SurfaceTool, Tool.Prop => PropTool, Tool.Light => LightTool, Tool.Decal => DecalTool, Tool.SpawnT => SpawnTTool, _ => SpawnCTTool,
     };
 
     /// <summary>SetPressedNoSignal doesn't release the rest of a ButtonGroup, so release them here.</summary>
@@ -443,6 +457,13 @@ public partial class EditorUi : Control
     {
         SurfaceModeBar.Visible = visible;
         PressOnly(clip ? SurfaceClip : SurfacePaint);
+    }
+
+    /// <summary>Shows the Floor / Wall bar (Decal and Prop tools) with the given mode pressed.</summary>
+    public void SetMountMode(bool visible, bool wall)
+    {
+        MountModeBar.Visible = visible;
+        PressOnly(wall ? MountWall : MountFloor);
     }
 
     public void SetStatus(string text) { if (Status != null) Status.Text = text; }

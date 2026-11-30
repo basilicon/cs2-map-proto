@@ -18,6 +18,7 @@ Open the folder in Godot 4.7.2 mono and press Play (F5). Everything is C#; the o
 | **Surface** | Builds nothing of its own; paints the floors inside it with a CS2 material (see [Surfaces](#surfaces-cs2-materials)). |
 | **Prop** | A CS2 model placed in the map, exported as a `prop_static` (see [Props](#props-cs2-models)). |
 | **Light** | A point light (`light_omni2`). The sun and skybox are map settings (see [Lighting](#lighting-sun-sky-and-lights)). |
+| **Decal** | A CS2 decal or overlay (crosswalk, lane line, graffiti, poster) laid on a floor or wall (see [Decals](#decals-and-overlays)). |
 | **Spawns** | `info_player_terrorist` / `info_player_counterterrorist`. |
 
 Perimeter walls are generated around everything walkable. Each wall takes its height from the floor next to it
@@ -126,6 +127,23 @@ right = last point). Pick which value it controls:
 Click the graph to add a key, drag keys, right-click a key to remove it. Editing a curve switches it on; the
 checkbox toggles it and Reset flattens it. Curves are saved in the layout file.
 
+### Decals and overlays
+
+The **Decal** tool (O) lays CS2's decal and overlay materials (about every material in a `decals` or `overlays`
+folder, or named like one: crosswalks, parking stripes, graffiti, posters, signs, stains) over floors and walls.
+
+- **Floor / Wall** (the bar under the tool chip, or **X**): Floor puts the decal flat on the floor (or obstacle top,
+  or ramp) under the cursor; Wall puts it on the wall under the cursor, facing out of it. In the top view, where you
+  can't point at a wall's face, Wall picks the wall nearest the cursor at the working elevation and hangs the decal
+  64u above it (change its Z in the inspector). Positions snap to the grid along the surface; Alt places freely.
+- The first click opens the browser of decal materials. A new decal is as big as its texture at Hammer's default
+  scale; **R** / **Shift+R** turns the next one (or the selected one) by 15°. An outline shows where it will go.
+- A selected decal has its material, Z, width, height and rotation. Dragging slides it over its own surface (a wall
+  decal stays on its wall), Ctrl+D duplicates it, Del deletes it.
+
+Each decal exports as a one-face mesh 0.5u off its surface with the texture stretched over it exactly once, with no
+collision and no shadows (Hammer's overlay meshes). The viewport shows the texture with its transparency.
+
 ### Lighting (sun, sky and lights)
 
 Every map gets a sun (`light_environment`) and a skybox (`env_sky`), set in the **Lighting** section (Select tool,
@@ -163,9 +181,10 @@ resolution volume (`toolslightmapres`) around the map so the bake doesn't warn a
 |---|---|
 | 1-9, 0 | Select, Path, Floor, Obstacle, Pit, Ceiling, T spawn, CT spawn, Surface, Prop |
 | L | Light tool: click to place a point light |
+| O | Decal tool: click a floor or wall (X switches Floor / Wall) |
 | Prop tool: click | Place the current model (the first click opens the prop browser) |
-| R / Shift+R | Rotate the selected prop or spawn (or the next prop to place) by 15° |
-| Ctrl+D | Duplicate the selected prop or light |
+| R / Shift+R | Rotate the selected prop, spawn or decal (or the next prop / decal to place) by 15° |
+| Ctrl+D | Duplicate the selected prop, light or decal |
 | Surface tool: click a floor | Paint it (or the clipped part of it) with the current material |
 | Surface tool: X, then drag across a floor | Clip: split the floor in two along the line |
 | Tab | Toggle top-down (ortho) / free fly camera |

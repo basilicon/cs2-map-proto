@@ -190,6 +190,22 @@ public sealed class PropInstance
     public float Scale { get; set; } = 1f;
 }
 
+/// <summary>A decal / overlay: a material on a flat rectangle laid over a floor or wall (crosswalks, lane lines,
+/// graffiti, posters). Exported as a thin mesh just off the surface, without collision, like Hammer's overlays.</summary>
+public sealed class Decal
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public string Material { get; set; } = "";
+    /// <summary>Centre of the rectangle, on the surface.</summary>
+    public Vec3 Position { get; set; }
+    /// <summary>Direction the decal faces (out of the surface): (0, 0, 1) on a floor, horizontal on a wall.</summary>
+    public Vec3 Normal { get; set; } = new(0, 0, 1);
+    /// <summary>Turn about the normal, in degrees (floors: 0 = the texture's top towards +Y; walls: 0 = upright).</summary>
+    public float Rotation { get; set; }
+    public float Width { get; set; } = 128f;
+    public float Height { get; set; } = 128f;
+}
+
 /// <summary>A point light (CS2's light_omni2: a small sphere light), baked into the lightmap.</summary>
 public sealed class PointLight
 {
@@ -264,6 +280,7 @@ public sealed class MapDocument
     public List<SpawnPoint> Spawns { get; set; } = new();
     public List<PropInstance> Props { get; set; } = new();
     public List<PointLight> Lights { get; set; } = new();
+    public List<Decal> Decals { get; set; } = new();
     public LightingSettings Lighting { get; set; } = new();
     public BuildSettings Build { get; set; } = new();
     public ExportSettings Export { get; set; } = new();
@@ -284,6 +301,7 @@ public sealed class MapDocument
         foreach (var p in d.Paths) p.Normalize(); // older files have no Tangents
         d.Props ??= new();
         d.Lights ??= new();
+        d.Decals ??= new();
         d.Lighting ??= new();
         return d;
     }

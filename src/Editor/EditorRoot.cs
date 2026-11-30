@@ -6,10 +6,11 @@ using Godot;
 using Cs2MapProto.Export;
 using Cs2MapProto.Geometry;
 using Cs2MapProto.Model;
+using Decal = Cs2MapProto.Model.Decal;
 
 namespace Cs2MapProto.Editor;
 
-public enum HandleType { None, PathPoint, RegionPoint, Spawn, TangentOut, TangentIn, Prop, Light }
+public enum HandleType { None, PathPoint, RegionPoint, Spawn, TangentOut, TangentIn, Prop, Light, Decal }
 
 /// <summary>Something the user can pick. Point = -1 on a PathPoint/RegionPoint handle means the whole shape.</summary>
 public readonly record struct Handle(HandleType Type, int Shape, int Point)
@@ -96,6 +97,14 @@ public partial class EditorRoot : Node3D
     /// <summary>Settings of the next light the Light tool places; its Z is the height above the working elevation.</summary>
     readonly PointLight _lightTemplate = new() { Position = new Vec3(0, 0, 128) };
     LightRenderer _lights;
+    DecalRenderer _decals;
+
+    /// <summary>Settings of the next decal the Decal tool places (its material, size and rotation).</summary>
+    readonly Decal _decalTemplate = new() { Material = null };
+    /// <summary>Decal and Prop tools: place on walls (true) or floors.</summary>
+    public bool MountOnWall { get; private set; }
+    /// <summary>Where a Decal tool click would put the next decal (drawn as an outline), or null.</summary>
+    public Decal DecalGhost { get; private set; }
     bool _colorPicking; // a colour picker is open and its first change already pushed the undo step
 
     public override void _Ready()
@@ -111,6 +120,8 @@ public partial class EditorRoot : Node3D
         Preview.AddChild(_props);
         _lights = new LightRenderer { Name = "Lights" };
         Preview.AddChild(_lights);
+        _decals = new DecalRenderer { Name = "Decals" };
+        Preview.AddChild(_decals);
 
         // The capture copies of the preview are only for SceneCapture's camera.
         Rig.Camera.CullMask &= ~(PreviewRenderer.SemanticLayer | PreviewRenderer.DepthLayer);
@@ -142,8 +153,9 @@ public partial class EditorRoot : Node3D
         Ui.ProfileChanged += ApplyProfileEdit;
         Ui.ProfileEnabledToggled += SetProfileEnabled;
         Ui.ProfileResetRequested += ResetProfile;
-        Ui.MaterialPickRequested += PickSurfaceMaterial;
+        Ui.MaterialPickRequested += PickMaterialField;
         Ui.SurfaceModeChosen += SetSurfaceClipMode;
+        Ui.MountModeChosen += SetMountOnWall;
         Ui.BuildMaterialPickRequested += PickBuildMaterial;
         Ui.BuildMaterialResetRequested += which => SetBuildMaterial(which, BuildMaterialOf(new BuildSettings(), which));
         Ui.PropModelPickRequested += PickPropModel;
@@ -289,6 +301,7 @@ public partial class EditorRoot : Node3D
             Preview.Show(Built);
             _props?.Sync(Doc);
             _lights?.Sync(Doc, Sun, World);
+            _decals?.Sync(Doc);
             Ui.SetWarnings(Built.Warnings.Distinct().ToList());
             Rebuilt?.Invoke();
         }
@@ -361,6 +374,7 @@ public partial class EditorRoot : Node3D
         for (int s = 0; s < Doc.Spawns.Count; s++) yield return new Handle(HandleType.Spawn, s, 0);
         for (int s = 0; s < Doc.Props.Count; s++) yield return new Handle(HandleType.Prop, s, 0);
         for (int s = 0; s < Doc.Lights.Count; s++) yield return new Handle(HandleType.Light, s, 0);
+        for (int s = 0; s < Doc.Decals.Count; s++) yield return new Handle(HandleType.Decal, s, 0);
     }
 
     /// <summary>Bezier handles of the selected path's curved points.</summary>
@@ -385,6 +399,7 @@ public partial class EditorRoot : Node3D
         HandleType.Spawn => h.Shape < Doc.Spawns.Count,
         HandleType.Prop => h.Shape < Doc.Props.Count,
         HandleType.Light => h.Shape < Doc.Lights.Count,
+        HandleType.Decal => h.Shape < Doc.Decals.Count,
         _ => false,
     };
 
@@ -400,6 +415,7 @@ public partial class EditorRoot : Node3D
             case HandleType.Spawn: return Doc.Spawns[h.Shape].Position;
             case HandleType.Prop: return Doc.Props[h.Shape].Position;
             case HandleType.Light: return Doc.Lights[h.Shape].Position;
+            case HandleType.Decal: return Doc.Decals[h.Shape].Position;
             case HandleType.TangentOut or HandleType.TangentIn:
                 var path = Doc.Paths[h.Shape];
                 var p = path.Points[h.Point]; var t = path.TangentAt(h.Point);
@@ -422,6 +438,7 @@ public partial class EditorRoot : Node3D
             case HandleType.Spawn: Doc.Spawns[h.Shape].Position = v; break;
             case HandleType.Prop: Doc.Props[h.Shape].Position = v; break;
             case HandleType.Light: Doc.Lights[h.Shape].Position = v; break;
+            case HandleType.Decal: Doc.Decals[h.Shape].Position = v; break;
             case HandleType.TangentOut or HandleType.TangentIn:
                 var path = Doc.Paths[h.Shape];
                 var p = path.Points[h.Point];
@@ -595,6 +612,8 @@ public partial class EditorRoot : Node3D
             case Key.Key9: SetTool(Tool.Surface); break;
             case Key.Key0: SetTool(Tool.Prop); break;
             case Key.L when !ctrl: SetTool(Tool.Light); break;
+            case Key.O when !ctrl: SetTool(Tool.Decal); break;
+            case Key.X when !ctrl && CurrentTool == Tool.Decal: SetMountOnWall(!MountOnWall); break;
             case Key.R when !ctrl: Rotate(k.ShiftPressed ? -15f : 15f); break;
             case Key.D when ctrl: Duplicate(); break;
             case Key.X when !ctrl && CurrentTool == Tool.Surface: SetSurfaceClipMode(!SurfaceClipMode); break;
@@ -605,7 +624,7 @@ public partial class EditorRoot : Node3D
                 break;
             case Key.Backspace when Draft.Count > 0: Draft.RemoveAt(Draft.Count - 1); break;
             case Key.Delete or Key.Backspace:
-                if (k.ShiftPressed && !Selected.IsNone && !Selected.IsTangent && Selected.Type is not (HandleType.Spawn or HandleType.Prop or HandleType.Light))
+                if (k.ShiftPressed && !Selected.IsNone && !Selected.IsTangent && Selected.Type is not (HandleType.Spawn or HandleType.Prop or HandleType.Light or HandleType.Decal))
                     Delete(new Handle(Selected.Type, Selected.Shape, -1));
                 else Delete(Selected);
                 break;
@@ -705,6 +724,7 @@ public partial class EditorRoot : Node3D
                 break;
             case Tool.Prop: PlaceProp(mb.Position); break;
             case Tool.Light: PlaceLight(mb.Position); break;
+            case Tool.Decal: PlaceDecal(mb.Position); break;
             case Tool.SpawnT or Tool.SpawnCT:
                 if (PickPlane(mb.Position, WorkZ) is Vector3 h)
                 {
@@ -741,7 +761,7 @@ public partial class EditorRoot : Node3D
     }
 
     /// <summary>The shape a handle belongs to (its points, curve handles and the whole shape count as one).</summary>
-    static (int kind, int shape) ShapeOf(Handle h) => (h.Type switch { HandleType.RegionPoint => 1, HandleType.Spawn => 2, HandleType.Prop => 3, HandleType.Light => 4, _ => 0 }, h.Shape);
+    static (int kind, int shape) ShapeOf(Handle h) => (h.Type switch { HandleType.RegionPoint => 1, HandleType.Spawn => 2, HandleType.Prop => 3, HandleType.Light => 4, HandleType.Decal => 5, _ => 0 }, h.Shape);
 
     /// <summary>The shapes a click here could select, best first, each by its best hit: a marker if one is under
     /// the cursor, otherwise the whole shape by its edge.</summary>
@@ -896,6 +916,7 @@ public partial class EditorRoot : Node3D
         CursorHammer = PickPlane(mm.Position, _dragging ? _dragAnchor.Z : hoverZ);
         if (CursorHammer is Vector3 c) CursorHammer = new Vector3(Snap(c.X), Snap(c.Y), c.Z);
 
+        DecalGhost = CurrentTool == Tool.Decal && !_dragging ? DecalAt(mm.Position) : null;
         if (!_dragging || Selected.IsNone)
         {
             Hovered = CurrentTool switch
@@ -935,7 +956,18 @@ public partial class EditorRoot : Node3D
                 dx = target.X - _dragAnchor.X; dy = target.Y - _dragAnchor.Y;
             }
             foreach (var (item, start) in _dragItems)
+            {
+                if (item.Type == HandleType.Decal)
+                {
+                    // A decal slides over its own surface: drop the part of the move that would lift it off.
+                    var n = Doc.Decals[item.Shape].Normal;
+                    float len = MathF.Sqrt(n.X * n.X + n.Y * n.Y + n.Z * n.Z);
+                    float off = len > 1e-4f ? (dx * n.X + dy * n.Y + dz * n.Z) / (len * len) : 0;
+                    SetPosition(item, new Vec3(start.X + dx - n.X * off, start.Y + dy - n.Y * off, start.Z + dz - n.Z * off));
+                    continue;
+                }
                 SetPosition(item, new Vec3(start.X + dx, start.Y + dy, start.Z + dz));
+            }
         }
         AfterEdit();
         GetViewport().SetInputAsHandled();
@@ -960,6 +992,7 @@ public partial class EditorRoot : Node3D
             case HandleType.Spawn: Doc.Spawns.RemoveAt(h.Shape); break;
             case HandleType.Prop: Doc.Props.RemoveAt(h.Shape); break;
             case HandleType.Light: Doc.Lights.RemoveAt(h.Shape); break;
+            case HandleType.Decal: Doc.Decals.RemoveAt(h.Shape); break;
             case HandleType.TangentOut or HandleType.TangentIn:
                 Doc.Paths[h.Shape].SetTangent(h.Point, default); // removing a curve handle makes the point sharp
                 Selected = new Handle(HandleType.PathPoint, h.Shape, h.Point);
@@ -1298,6 +1331,8 @@ public partial class EditorRoot : Node3D
         CurrentTool = t;
         Ui.SetTool(t);
         Ui.SetSurfaceMode(t == Tool.Surface, SurfaceClipMode);
+        Ui.SetMountMode(t == Tool.Decal, MountOnWall);
+        DecalGhost = null;
         RefreshSelectionUi(); // with nothing selected the inspector shows this tool's settings
         Ui.SetStatus(t switch
         {
@@ -1309,6 +1344,7 @@ public partial class EditorRoot : Node3D
             Tool.Ceiling => "Ceiling: outline a roof over the floor at the working elevation; Height sets the clearance. Shown in the free camera only.",
             Tool.Surface => SurfaceHint(),
             Tool.Prop => PropHint(),
+            Tool.Decal => DecalHint(),
             Tool.Light => "Light: click to place a point light (height above the working elevation, colour and brightness in the inspector). The sun and sky are in the Lighting section.",
             _ => "Spawn: click to place.",
         });
@@ -1360,14 +1396,16 @@ public partial class EditorRoot : Node3D
     /// selected, the next prop to place).</summary>
     void Rotate(float degrees)
     {
-        if (Selected.Type is HandleType.Prop or HandleType.Spawn)
+        if (Selected.Type is HandleType.Prop or HandleType.Spawn or HandleType.Decal)
         {
             PushUndo();
             if (Selected.Type == HandleType.Prop) { var p = Doc.Props[Selected.Shape]; p.Yaw = Wrap(p.Yaw + degrees); _propYaw = p.Yaw; }
+            else if (Selected.Type == HandleType.Decal) { var d = Doc.Decals[Selected.Shape]; d.Rotation = Wrap(d.Rotation + degrees); _decalTemplate.Rotation = d.Rotation; }
             else { var s = Doc.Spawns[Selected.Shape]; s.Yaw = Wrap(s.Yaw + degrees); }
             AfterEdit();
             return;
         }
+        if (CurrentTool == Tool.Decal) { _decalTemplate.Rotation = Wrap(_decalTemplate.Rotation + degrees); RefreshSelectionUi(); Ui.SetStatus($"Next decal rotation {_decalTemplate.Rotation:0}°"); }
         if (CurrentTool == Tool.Prop) { _propYaw = Wrap(_propYaw + degrees); Ui.SetStatus($"Next prop yaw {_propYaw:0}°"); }
         static float Wrap(float a) => ((a % 360f) + 360f) % 360f;
     }
@@ -1385,6 +1423,17 @@ public partial class EditorRoot : Node3D
                 Doc.Props.Add(new PropInstance { Model = p.Model, Position = Over(p.Position), Yaw = p.Yaw, Scale = p.Scale });
                 Selected = new Handle(HandleType.Prop, Doc.Props.Count - 1, 0);
                 break;
+            case HandleType.Decal:
+                PushUndo();
+                var dc = Doc.Decals[Selected.Shape];
+                // One step along the surface (a decal on a wall stays on it).
+                var dn = dc.Normal;
+                float dl2 = dn.X * dn.X + dn.Y * dn.Y + dn.Z * dn.Z;
+                float doff = dl2 > 1e-6f ? (step * dn.X + step * dn.Y) / dl2 : 0;
+                var dpos = new Vec3(dc.Position.X + step - dn.X * doff, dc.Position.Y + step - dn.Y * doff, dc.Position.Z - dn.Z * doff);
+                Doc.Decals.Add(new Decal { Material = dc.Material, Position = dpos, Normal = dc.Normal, Rotation = dc.Rotation, Width = dc.Width, Height = dc.Height });
+                Selected = new Handle(HandleType.Decal, Doc.Decals.Count - 1, 0);
+                break;
             case HandleType.Light:
                 PushUndo();
                 var l = Doc.Lights[Selected.Shape];
@@ -1392,11 +1441,217 @@ public partial class EditorRoot : Node3D
                 Selected = new Handle(HandleType.Light, Doc.Lights.Count - 1, 0);
                 break;
             default:
-                Ui.SetStatus("Select a prop or light first, then Ctrl+D duplicates it.");
+                Ui.SetStatus("Select a prop, light or decal first, then Ctrl+D duplicates it.");
                 return;
         }
         AfterEdit();
         Ui.SetStatus("Duplicated; drag it into place.");
+    }
+
+    // ------------------------------------------------------------------ surfaces under the cursor (decals, wall props)
+
+    static System.Numerics.Vector3 N(Vec3 v) => new(v.X, v.Y, v.Z);
+
+    /// <summary>The nearest built face the mouse ray hits whose (outward) normal passes the filter, in Hammer space:
+    /// the hit point and the face's normal. Faces hidden in the current view (roofs and upper levels in the top
+    /// view) are skipped, and only faces turned towards the camera count.</summary>
+    (System.Numerics.Vector3 p, System.Numerics.Vector3 n)? RayHit(Vector2 mouse, Func<System.Numerics.Vector3, bool> faceFilter, Func<MeshKind, bool> kindFilter = null)
+    {
+        if (Built == null) return null;
+        var cam = Rig.Camera;
+        var o = N(Space.ToHammer(cam.ProjectRayOrigin(mouse)));
+        var d = System.Numerics.Vector3.Normalize(N(Space.ToHammer(cam.ProjectRayNormal(mouse))));
+        float best = float.MaxValue;
+        (System.Numerics.Vector3, System.Numerics.Vector3)? hit = null;
+        foreach (var bm in Built.Meshes)
+        {
+            if (kindFilter != null && !kindFilter(bm.Kind)) continue;
+            if (bm.Kind == MeshKind.Ceiling && !Preview.ShowCeilings) continue;
+            var m = bm.Mesh;
+            var (min, max) = m.Bounds();
+            if (min.Z >= Preview.HideAbove) continue;
+            if (RayBox(new Vector3(o.X, o.Y, o.Z), new Vector3(d.X, d.Y, d.Z), new Aabb(new Vector3(min.X, min.Y, min.Z) - Vector3.One, new Vector3(max.X - min.X, max.Y - min.Y, max.Z - min.Z) + Vector3.One * 2)) is not float tb || tb > best) continue;
+            for (int f = 0; f < m.Faces.Count; f++)
+            {
+                var n = m.FaceNormal(f);
+                float dn = System.Numerics.Vector3.Dot(d, n);
+                if (dn > -1e-4f || !faceFilter(n)) continue;
+                var loop = m.Faces[f];
+                float t = System.Numerics.Vector3.Dot(m.Vertices[loop[0]] - o, n) / dn;
+                if (t < 0 || t >= best) continue;
+                var p = o + d * t;
+                bool inside = true;
+                for (int i = 0; i < loop.Length && inside; i++)
+                {
+                    var a = m.Vertices[loop[i]]; var b = m.Vertices[loop[(i + 1) % loop.Length]];
+                    inside = System.Numerics.Vector3.Dot(System.Numerics.Vector3.Cross(b - a, p - a), n) >= -0.01f;
+                }
+                if (!inside) continue;
+                best = t;
+                hit = (p, n);
+            }
+        }
+        return hit;
+    }
+
+    static bool IsWallFace(System.Numerics.Vector3 n) => MathF.Abs(n.Z) < 0.3f;
+
+    /// <summary>A wall under the cursor: the vertical face the ray hits; in the top view (where rays only meet wall
+    /// tops) the vertical face nearest the cursor at the working elevation, within a few pixels, facing it.</summary>
+    (System.Numerics.Vector3 p, System.Numerics.Vector3 n)? WallAt(Vector2 mouse)
+    {
+        if (RayHit(mouse, IsWallFace) is { } hit) return hit;
+        if (!Rig.IsTopDown || Built == null || PickPlane(mouse, WorkZ) is not Vector3 c) return null;
+        var p0 = new System.Numerics.Vector2(c.X, c.Y);
+        float z = WorkZ + 1f, tol = Rig.WorldPerPixel(Space.ToGodot(new Vec3(c.X, c.Y, WorkZ))) * 24f, best = tol;
+        (System.Numerics.Vector3, System.Numerics.Vector3)? found = null;
+        foreach (var bm in Built.Meshes)
+        {
+            var m = bm.Mesh;
+            var (min, max) = m.Bounds();
+            if (min.Z > z || max.Z < z || p0.X < min.X - tol || p0.X > max.X + tol || p0.Y < min.Y - tol || p0.Y > max.Y + tol) continue;
+            for (int f = 0; f < m.Faces.Count; f++)
+            {
+                var n = m.FaceNormal(f);
+                if (!IsWallFace(n)) continue;
+                var n2 = System.Numerics.Vector2.Normalize(new System.Numerics.Vector2(n.X, n.Y));
+                var along = new System.Numerics.Vector2(-n2.Y, n2.X);
+                float lo = float.MaxValue, hi = float.MinValue, zlo = float.MaxValue, zhi = float.MinValue;
+                var a0 = new System.Numerics.Vector2(m.Vertices[m.Faces[f][0]].X, m.Vertices[m.Faces[f][0]].Y);
+                foreach (int v in m.Faces[f])
+                {
+                    var q = m.Vertices[v];
+                    float s = System.Numerics.Vector2.Dot(new System.Numerics.Vector2(q.X, q.Y) - a0, along);
+                    lo = MathF.Min(lo, s); hi = MathF.Max(hi, s); zlo = MathF.Min(zlo, q.Z); zhi = MathF.Max(zhi, q.Z);
+                }
+                if (zlo > z || zhi < z) continue;
+                float front = System.Numerics.Vector2.Dot(p0 - a0, n2);
+                if (front < -1f || front >= best) continue;
+                float sp = Math.Clamp(System.Numerics.Vector2.Dot(p0 - a0, along), lo, hi);
+                var onWall = a0 + along * sp;
+                float dist = System.Numerics.Vector2.Distance(p0, onWall);
+                if (dist >= best) continue;
+                best = dist;
+                found = (new System.Numerics.Vector3(onWall.X, onWall.Y, WorkZ), new System.Numerics.Vector3(n2.X, n2.Y, 0));
+            }
+        }
+        return found;
+    }
+
+    /// <summary>A floor (or any upward face but a wall top) under the cursor; else the working plane.</summary>
+    (System.Numerics.Vector3 p, System.Numerics.Vector3 n)? FloorAt(Vector2 mouse)
+    {
+        if (RayHit(mouse, n => n.Z > 0.5f, k => k != MeshKind.Wall) is { } hit) return hit;
+        return PickPlane(mouse, WorkZ) is Vector3 c ? (new System.Numerics.Vector3(c.X, c.Y, c.Z), System.Numerics.Vector3.UnitZ) : null;
+    }
+
+    /// <summary>A point on a surface snapped to the grid without leaving the surface (Alt: no snapping).</summary>
+    System.Numerics.Vector3 SnapOnSurface(System.Numerics.Vector3 p, System.Numerics.Vector3 n)
+    {
+        var s = new System.Numerics.Vector3(Snap(p.X), Snap(p.Y), Snap(p.Z));
+        return s - n * System.Numerics.Vector3.Dot(s - p, n);
+    }
+
+    // ------------------------------------------------------------------ decals
+
+    string DecalHint() => (MountOnWall ? "Decal on walls: click a wall (in the top view: near a wall, at the working elevation)." : "Decal on floors: click a floor.") +
+        (_decalTemplate.Material != null ? $" Placing {MaterialPreviews.ShortName(_decalTemplate.Material)}; R rotates, X switches Floor / Wall." : " The first click asks which material.");
+
+    void SetMountOnWall(bool wall)
+    {
+        MountOnWall = wall;
+        Ui.SetMountMode(CurrentTool == Tool.Decal, wall);
+        if (CurrentTool == Tool.Decal) Ui.SetStatus(DecalHint());
+    }
+
+    /// <summary>The decal a click here would place (template material, size and rotation), or null when there's no
+    /// surface of the current kind under the cursor.</summary>
+    Decal DecalAt(Vector2 mouse)
+    {
+        var t = _decalTemplate;
+        if (MountOnWall)
+        {
+            if (WallAt(mouse) is not var (p, n)) return null;
+            // In the top view the wall is found at the working elevation: lift the decal to eye level.
+            if (Rig.IsTopDown && MathF.Abs(p.Z - WorkZ) < 0.5f) p.Z = WorkZ + MathF.Max(64f, t.Height * 0.5f);
+            p = SnapOnSurface(p, n);
+            return new Decal { Material = t.Material, Position = new Vec3(p.X, p.Y, p.Z), Normal = new Vec3(n.X, n.Y, n.Z), Rotation = t.Rotation, Width = t.Width, Height = t.Height };
+        }
+        if (FloorAt(mouse) is not var (fp, fn)) return null;
+        fp = fn.Z > 0.99f ? new System.Numerics.Vector3(Snap(fp.X), Snap(fp.Y), fp.Z) : fp;
+        return new Decal { Material = t.Material, Position = new Vec3(fp.X, fp.Y, fp.Z), Normal = new Vec3(fn.X, fn.Y, fn.Z), Rotation = t.Rotation, Width = t.Width, Height = t.Height };
+    }
+
+    void PlaceDecal(Vector2 mouse)
+    {
+        if (_decalTemplate.Material == null)
+        {
+            Ui.MaterialBrowser.Open(null, m => { SetDecalTemplateMaterial(m); PlaceDecal(mouse); }, MaterialSet.Decal);
+            return;
+        }
+        if (DecalAt(mouse) is not { } d) { Ui.SetStatus(MountOnWall ? "No wall under the cursor." : "No floor under the cursor."); return; }
+        PushUndo();
+        Doc.Decals.Add(d);
+        Selected = new Handle(HandleType.Decal, Doc.Decals.Count - 1, 0);
+        AfterEdit();
+        Ui.SetStatus($"Placed {MaterialPreviews.ShortName(d.Material)}. Drag slides it over its surface, R rotates, Ctrl+D duplicates.");
+    }
+
+    /// <summary>A new decal material for the tool; its size follows the texture's (at Hammer's default scale).</summary>
+    void SetDecalTemplateMaterial(string material)
+    {
+        _decalTemplate.Material = material;
+        if (MaterialPreviews.Instance?.Library?.TextureSize(material) is (int w, int h) && w > 0 && h > 0)
+        {
+            _decalTemplate.Width = MathF.Max(8, w * Mat.DefaultScale);
+            _decalTemplate.Height = MathF.Max(8, h * Mat.DefaultScale);
+        }
+        RefreshSelectionUi();
+    }
+
+    /// <summary>The inspector's Material field: the selected decal's (or the Decal tool's) material, else the surface's.</summary>
+    void PickMaterialField()
+    {
+        if (Selected.Type == HandleType.Decal && Selected.Shape < Doc.Decals.Count)
+        {
+            int sel = Selected.Shape;
+            var target = Doc.Decals[sel];
+            Ui.MaterialBrowser.Open(target.Material, m =>
+            {
+                _decalTemplate.Material = m;
+                if (sel < Doc.Decals.Count && Doc.Decals[sel] == target && target.Material != m)
+                {
+                    PushUndo();
+                    target.Material = m;
+                    // Keep the width, and the new texture's proportions.
+                    if (MaterialPreviews.Instance?.Library?.TextureSize(m) is (int w, int h) && w > 0 && h > 0) target.Height = target.Width * h / w;
+                    AfterEdit();
+                }
+                Ui.SetStatus($"Decal material: {m}");
+            }, MaterialSet.Decal);
+            return;
+        }
+        if (Selected.IsNone && CurrentTool == Tool.Decal)
+        {
+            Ui.MaterialBrowser.Open(_decalTemplate.Material, SetDecalTemplateMaterial, MaterialSet.Decal);
+            return;
+        }
+        PickSurfaceMaterial();
+    }
+
+    void ShowDecal(Decal d)
+    {
+        Ui.MaterialRow.Visible = true; Ui.SetMaterial(d.Material);
+        Ui.WidthRow.Visible = true; Ui.WidthLabel.Text = "Width"; Ui.PathWidth.Value = d.Width;
+        Ui.HeightRow.Visible = true; Ui.HeightLabel.Text = "Height"; Ui.RegionHeight.Value = d.Height;
+        Ui.YawRow.Visible = true; Ui.YawLabel.Text = "Rotation"; Ui.SpawnYaw.Value = d.Rotation;
+    }
+
+    void ReadDecal(Decal d)
+    {
+        d.Width = MathF.Max(1, (float)Ui.PathWidth.Value);
+        d.Height = MathF.Max(1, (float)Ui.RegionHeight.Value);
+        d.Rotation = (float)Ui.SpawnYaw.Value;
     }
 
     // ------------------------------------------------------------------ lights
@@ -1569,6 +1824,16 @@ public partial class EditorRoot : Node3D
                     Ui.ScaleRow.Visible = true; Ui.PropScale.Value = pr.Scale;
                     break;
                 }
+                case HandleType.Decal:
+                {
+                    var d = Doc.Decals[Selected.Shape];
+                    bool onWall = MathF.Abs(d.Normal.Z) < 0.7f;
+                    Ui.SetSelectionHeader(Tool.Decal, MaterialPreviews.ShortName(d.Material), $"Decal {Selected.Shape} · on a {(onWall ? "wall" : "floor")}");
+                    Ui.PropsSection.Title = "Decal";
+                    Ui.ZRow.Visible = true; Ui.ZLabel.Text = "Z"; Ui.PointZ.Value = d.Position.Z;
+                    ShowDecal(d);
+                    break;
+                }
                 case HandleType.Light:
                 {
                     var l = Doc.Lights[Selected.Shape];
@@ -1598,6 +1863,9 @@ public partial class EditorRoot : Node3D
                         case Tool.Surface:
                             Ui.MaterialRow.Visible = true; Ui.SetMaterial(_surfaceMaterial); Ui.SurfaceScale.Value = _surfaceScale;
                             break;
+                        case Tool.Decal:
+                            ShowDecal(_decalTemplate);
+                            break;
                         case Tool.Light:
                             Ui.ZRow.Visible = true; Ui.ZLabel.Text = "Height"; Ui.PointZ.Value = _lightTemplate.Position.Z;
                             ShowLight(_lightTemplate);
@@ -1614,8 +1882,8 @@ public partial class EditorRoot : Node3D
             // Sections: the selection's (or the tool's) properties; the map-wide settings only with nothing selected
             // and the Select tool; walls also for a selected path (its own walls only). Drawing (working elevation,
             // grid) applies to placing and dragging alike, so it stays.
-            // Texture scales sit under their material fields.
-            Ui.SurfaceScaleRow.Visible = Ui.MaterialRow.Visible;
+            // Texture scales sit under their material fields (a decal stretches its texture over itself instead).
+            Ui.SurfaceScaleRow.Visible = Ui.MaterialRow.Visible && Selected.Type != HandleType.Decal && !(Selected.IsNone && CurrentTool == Tool.Decal);
             Ui.ShapeWallScaleRow.Visible = Ui.ShapeWallRow.Visible;
             bool mapSettings = Selected.IsNone && CurrentTool == Tool.Select;
             Ui.PropsSection.Visible = !Selected.IsNone || Ui.WidthRow.Visible || Ui.YawRow.Visible || Ui.PropModelRow.Visible || Ui.MaterialRow.Visible || Ui.LightRow.Visible;
@@ -1707,6 +1975,7 @@ public partial class EditorRoot : Node3D
         {
             // The tool's settings for the next one placed: nothing in the document changes, so no undo.
             if (CurrentTool == Tool.Surface) _surfaceScale = Mat.Valid((float)Ui.SurfaceScale.Value);
+            if (CurrentTool == Tool.Decal) ReadDecal(_decalTemplate);
             if (CurrentTool == Tool.Light)
             {
                 ReadLight(_lightTemplate);
@@ -1788,6 +2057,12 @@ public partial class EditorRoot : Node3D
                 pr.Yaw = (float)Ui.SpawnYaw.Value;
                 pr.Scale = Mathf.Max(0.01f, (float)Ui.PropScale.Value);
                 _propYaw = pr.Yaw;
+                break;
+            case HandleType.Decal:
+                var dec = Doc.Decals[Selected.Shape];
+                dec.Position = new Vec3(dec.Position.X, dec.Position.Y, (float)Ui.PointZ.Value);
+                ReadDecal(dec);
+                _decalTemplate.Rotation = dec.Rotation;
                 break;
             case HandleType.Light:
                 var li = Doc.Lights[Selected.Shape];
@@ -1975,6 +2250,24 @@ public partial class EditorRoot : Node3D
                 Selected = new Handle(HandleType.Prop, propIdx, 0);
                 RefreshSelectionUi();
             }
+            // --place-decal x y z nx ny nz w h <material> [rotation] (repeatable): add a decal.
+            for (int a = Array.IndexOf(args, "--place-decal"); a >= 0 && a + 9 < args.Length; a = Array.IndexOf(args, "--place-decal", a + 1))
+            {
+                var inv = System.Globalization.CultureInfo.InvariantCulture;
+                float Arg(int k) => float.Parse(args[a + k], inv);
+                Doc.Decals.Add(new Decal
+                {
+                    Position = new Vec3(Arg(1), Arg(2), Arg(3)), Normal = new Vec3(Arg(4), Arg(5), Arg(6)), Width = Arg(7), Height = Arg(8), Material = args[a + 9],
+                    Rotation = a + 10 < args.Length && float.TryParse(args[a + 10], System.Globalization.NumberStyles.Float, inv, out var rot) ? rot : 0,
+                });
+                _dirtyGeometry = true;
+            }
+            int sd = Array.IndexOf(args, "--select-decal");
+            if (sd >= 0 && sd + 1 < args.Length && int.TryParse(args[sd + 1], out int decalIdx) && decalIdx < Doc.Decals.Count)
+            {
+                Selected = new Handle(HandleType.Decal, decalIdx, 0);
+                RefreshSelectionUi();
+            }
             int sl = Array.IndexOf(args, "--select-light");
             if (sl >= 0 && sl + 1 < args.Length && int.TryParse(args[sl + 1], out int lightIdx) && lightIdx < Doc.Lights.Count)
             {
@@ -1989,6 +2282,26 @@ public partial class EditorRoot : Node3D
                 if (pk >= 0 && pk + 1 < args.Length && int.TryParse(args[pk + 1], out int kind)) Ui.ProfileKind.Select(kind);
                 RefreshSelectionUi();
             }
+        }
+        if (_frames == 4)
+        {
+            // --decal-material <m>, --mount-wall, then --click-at x y z (repeatable): a left click of the current tool
+            // where that Hammer point is on screen (after --cam / --tool), to test placing without a mouse.
+            var args = OS.GetCmdlineUserArgs();
+            int dm = Array.IndexOf(args, "--decal-material");
+            if (dm >= 0 && dm + 1 < args.Length) SetDecalTemplateMaterial(args[dm + 1]);
+            if (args.Contains("--mount-wall")) SetMountOnWall(true);
+            for (int a = Array.IndexOf(args, "--click-at"); a >= 0 && a + 3 < args.Length; a = Array.IndexOf(args, "--click-at", a + 1))
+            {
+                RebuildNow();
+                var inv = System.Globalization.CultureInfo.InvariantCulture;
+                var at = Rig.Camera.UnprojectPosition(Space.ToGodot(float.Parse(args[a + 1], inv), float.Parse(args[a + 2], inv), float.Parse(args[a + 3], inv)));
+                HandleMouseButton(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = true, Position = at });
+                HandleMouseButton(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = false, Position = at });
+                RebuildNow();
+            }
+            int sv4 = Array.IndexOf(args, "--save");
+            if (sv4 >= 0 && sv4 + 1 < args.Length && args.Contains("--click-at")) Doc.Save(args[sv4 + 1]);
         }
         // Screenshots wait (up to ~10 s) for CS2 textures that are still loading.
         if (_frames == 30 && (MaterialPreviews.Instance is { Busy: true } || ModelPreviews.Instance is { Busy: true }) && _shotWait++ < 600) _frames = 29;

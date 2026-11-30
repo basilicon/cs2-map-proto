@@ -76,6 +76,9 @@ public partial class MaterialPreviews : Node
         return _library;
     }
 
+    /// <summary>Like Request, but the texture keeps its alpha channel (decals: cut-outs and translucency).</summary>
+    public void RequestWithAlpha(string material, int maxSize, Action<Result> done) => Request(material, -maxSize, done);
+
     /// <summary>Calls done (on the main thread, maybe right away) with the material's texture at up to maxSize.</summary>
     public void Request(string material, int maxSize, Action<Result> done)
     {
@@ -92,6 +95,8 @@ public partial class MaterialPreviews : Node
     void Decode((string material, int maxSize) key)
     {
         var (material, maxSize) = key;
+        bool alpha = maxSize < 0; // RequestWithAlpha
+        maxSize = Math.Abs(maxSize);
         var lib = _library;
         if (lib == null) { Finish(key, null, 0, 0); return; }
         Task.Run(async () =>
@@ -102,7 +107,7 @@ public partial class MaterialPreviews : Node
             {
                 if (_closing || !_waiting.ContainsKey(key)) return; // forgotten meanwhile (the browser moved on)
                 var mip = lib.ColorTexture(material, maxSize);
-                var image = mip != null ? ToImage(mip, mipmaps: maxSize > ThumbSize) : null;
+                var image = mip != null ? ToImage(mip, mipmaps: maxSize > ThumbSize, alpha) : null;
                 _decoded.Enqueue((key, image, mip?.FullWidth ?? 0, mip?.FullHeight ?? 0));
             }
             catch (Exception e)
@@ -139,7 +144,7 @@ public partial class MaterialPreviews : Node
         foreach (var cb in list) cb(r);
     }
 
-    static Image ToImage(Source2Resource.TextureMip mip, bool mipmaps)
+    static Image ToImage(Source2Resource.TextureMip mip, bool mipmaps, bool alpha = false)
     {
         Image img;
         if (mip.Format is Source2Resource.TexFormat.PngRgba8888 or Source2Resource.TexFormat.PngDxt5)
@@ -165,7 +170,7 @@ public partial class MaterialPreviews : Node
         }
         if (img.IsEmpty()) return null;
         // Opaque: some colour textures keep other data (masks, translucency) in alpha.
-        img.Convert(Image.Format.Rgb8);
+        img.Convert(alpha ? Image.Format.Rgba8 : Image.Format.Rgb8);
         if (mipmaps) img.GenerateMipmaps();
         return img;
     }

@@ -47,9 +47,14 @@ public static class VmapExporter
         }
         foreach (var e in map.Entities)
             children.Add(MapEntity(ctx, e));
+        foreach (var d in map.Decals)
+        {
+            try { children.Add(MapMesh(ctx, d, overlay: true)); }
+            catch (InvalidOperationException) { skipped.Add(d.Name); }
+        }
         if (LightmapVolume(map) is { } volume) children.Add(MapMesh(ctx, volume));
 
-        var materials = map.Meshes.Select(m => m.Mesh).Concat(map.Entities.Where(e => e.Solid != null).Select(e => e.Solid))
+        var materials = map.Meshes.Concat(map.Decals).Select(m => m.Mesh).Concat(map.Entities.Where(e => e.Solid != null).Select(e => e.Solid))
             .SelectMany(m => m.Materials)
             .Concat(map.Entities.SelectMany(e => new[] { e.Properties.GetValueOrDefault("model"), e.Properties.GetValueOrDefault("skyname") }).Where(m => !string.IsNullOrEmpty(m)))
             .Distinct().ToList();
@@ -213,7 +218,8 @@ public static class VmapExporter
         return e;
     }
 
-    static DmElement MapMesh(Ctx ctx, BuiltMesh built)
+    /// <param name="overlay">A decal: no collision and no shadows, like Hammer's overlay meshes.</param>
+    static DmElement MapMesh(Ctx ctx, BuiltMesh built, bool overlay = false)
     {
         var mesh = built.Mesh;
         var (min, max) = mesh.Bounds();
@@ -237,12 +243,12 @@ public static class VmapExporter
             .Bool("renderToCubemaps", true)
             .Bool("emissiveLightingEnabled", true)
             .Float("emissiveLightingBoost", 1)
-            .Int("disableShadows", 0)
+            .Int("disableShadows", overlay ? 1 : 0)
             .Bool("lightingDummy", false)
             .Float("smoothingAngle", 40)
             .Color("tintColor", 255, 255, 255, 255)
             .Int("renderAmt", 255)
-            .Str("physicsType", "default")
+            .Str("physicsType", overlay ? "none" : "default")
             .Str("physicsGroup", "")
             .Str("physicsInteractsAs", "")
             .Str("physicsInteractsWith", "")
@@ -318,6 +324,13 @@ public static class VmapExporter
         var axisV = new Vector4[faceCount];
         for (int f = 0; f < faceCount; f++)
         {
+            if (mesh.FaceUvs.TryGetValue(f, out var fu))
+            {
+                faceNormals[f] = mesh.FaceNormal(f);
+                axisU[f] = new Vector4(fu.U, 0);
+                axisV[f] = new Vector4(fu.V, 0);
+                continue;
+            }
             var n = mesh.FaceNormal(f);
             faceNormals[f] = n;
             Vector3 u, w;
@@ -337,6 +350,18 @@ public static class VmapExporter
             tile[f] = size * mesh.FaceScales[f];
         }
 
+        // Stretched faces (decals): the whole texture over the face's rectangle. Their scale is what Hammer would
+        // need to show the same, and the axis offsets (in texels) put the texture's corner on the rectangle's.
+        var faceScale = mesh.FaceScales.Select(sc => new Vector2(sc)).ToArray();
+        foreach (var (f, fu) in mesh.FaceUvs)
+        {
+            var size = TextureSize?.Invoke(mesh.Materials[mesh.FaceMaterials[f]]) is (int w, int h) && w > 0 && h > 0 ? new Vector2(w, h) : new Vector2(AssumedTextureSize);
+            faceScale[f] = fu.Size / size;
+            tile[f] = fu.Size;
+            axisU[f].W = -Vector3.Dot(fu.Origin, fu.U) / faceScale[f].X;
+            axisV[f].W = -Vector3.Dot(fu.Origin, fu.V) / faceScale[f].Y;
+        }
+
         var texcoords = new Vector2[heCount];
         var normals = new Vector3[heCount];
         var tangents = new Vector4[heCount];
@@ -347,7 +372,9 @@ public static class VmapExporter
             var p = mesh.Vertices[heTo[he]];
             var u = new Vector3(axisU[f].X, axisU[f].Y, axisU[f].Z);
             var v = new Vector3(axisV[f].X, axisV[f].Y, axisV[f].Z);
-            texcoords[he] = new Vector2(Vector3.Dot(p, u), Vector3.Dot(p, v)) / tile[f];
+            texcoords[he] = mesh.FaceUvs.TryGetValue(f, out var fuv)
+                ? new Vector2(Vector3.Dot(p - fuv.Origin, fuv.U), Vector3.Dot(p - fuv.Origin, fuv.V)) / tile[f]
+                : new Vector2(Vector3.Dot(p, u), Vector3.Dot(p, v)) / tile[f];
             normals[he] = faceNormals[f];
             tangents[he] = new Vector4(u, -1);
         }
@@ -376,7 +403,7 @@ public static class VmapExporter
             .Element("edgeData", DataArray(heCount / 2,
                 Stream("flags", "int_array", 3, new int[heCount / 2])))
             .Element("faceData", DataArray(faceCount,
-                Stream("textureScale", "vector2_array", 0, mesh.FaceScales.Select(sc => new Vector2(sc)).ToList()),
+                Stream("textureScale", "vector2_array", 0, faceScale),
                 Stream("textureAxisU", "vector4_array", 0, axisU),
                 Stream("textureAxisV", "vector4_array", 0, axisV),
                 Stream("materialindex", "int_array", 8, mesh.FaceMaterials),
@@ -396,7 +423,9 @@ public static class VmapExporter
         for (int f = 0; f < src.Faces.Count; f++)
         {
             var loop = src.Faces[f].Select(v => remap.TryGetValue(v, out int r) ? r : remap[v] = dst.AddVertex(src.Vertices[v])).ToArray();
+            int before = dst.Faces.Count;
             dst.AddFace(loop, src.FaceMaterial(f));
+            if (dst.Faces.Count > before && src.FaceUvs.TryGetValue(f, out var uv)) dst.FaceUvs[before] = uv;
         }
         return dst;
     }

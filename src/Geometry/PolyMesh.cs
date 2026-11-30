@@ -9,6 +9,8 @@ namespace Cs2MapProto.Geometry;
 public readonly record struct Mat(string Name, float Scale = Mat.DefaultScale)
 {
     public const float DefaultScale = 0.25f;
+    /// <remarks>Careful with `cond ? null : someMat`: the null converts through this to a Mat with no name; write
+    /// `(Mat?)null` for "no material".</remarks>
     public static implicit operator Mat(string name) => new(name, DefaultScale);
     /// <summary>The scale, or the default when it's unset / not positive.</summary>
     public static float Valid(float? scale) => scale is float s && s > 0.001f ? s : DefaultScale;
@@ -24,6 +26,12 @@ public sealed class PolyMesh
     /// <summary>Texture scale of each face (see Mat).</summary>
     public readonly List<float> FaceScales = new();
     public readonly List<string> Materials = new();
+    /// <summary>Faces whose texture is stretched over them instead of tiled world-aligned (decals): texture
+    /// coordinates are (dot(p - Origin, U) / Size.X, dot(p - Origin, V) / Size.Y), so Origin is the texture's
+    /// top-left corner and Size the rectangle the whole texture covers.</summary>
+    public readonly Dictionary<int, FaceUv> FaceUvs = new();
+
+    public readonly record struct FaceUv(Vector3 Origin, Vector3 U, Vector3 V, Vector2 Size);
 
     readonly Dictionary<(long, long, long), int> _weld = new();
     const float WeldScale = 64f; // 1/64 unit

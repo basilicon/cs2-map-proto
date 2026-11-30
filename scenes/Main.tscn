@@ -31,6 +31,8 @@
 
 [ext_resource type="Texture2D" path="res://ui/icons/light.svg" id="29_x"]
 
+[ext_resource type="Texture2D" path="res://ui/icons/decal.svg" id="30_x"]
+
 [sub_resource type="Environment" id="Env"]
 background_mode = 1
 background_color = Color(0.105, 0.115, 0.135, 1)
@@ -74,7 +76,7 @@ script = ExtResource("4_x")
 
 [node name="UI" type="CanvasLayer" parent="."]
 
-[node name="Root" type="Control" parent="UI" node_paths=PackedStringArray("DocName", "DirtyChip", "UndoButton", "RedoButton", "TopViewButton", "FreeViewButton", "FileMenu", "ToolsMenu", "ExportButton", "SelectTool", "PathTool", "FloorTool", "ObstacleTool", "PitTool", "CeilingTool", "SurfaceTool", "PropTool", "SpawnTTool", "SpawnCTTool", "ToolInfo", "SurfaceModeBar", "SurfacePaint", "SurfaceClip", "WarningButton", "WarningsPopover", "WarningsClose", "Warnings", "ProfilePanel", "ProfileKind", "ProfileEnabled", "ProfileReset", "ProfileEditor", "SelectionIcon", "SelectionLabel", "SelectionSub", "PropsSection", "KindRow", "RegionKind", "BombSiteRow", "BombSite", "MaterialRow", "MaterialPick", "PropModelRow", "PropModelLabel", "PropModelPick", "ZRow", "ZLabel", "PointZ", "HeightRow", "HeightLabel", "RegionHeight", "WidthRow", "WidthLabel", "PathWidth", "CornerRow", "CornerSharp", "CornerBevel", "CornerRound", "CornerSmooth", "EndpointRow", "EndpointDepth", "WallsRow", "WallLeftOn", "WallLeftHeight", "WallRightOn", "WallRightHeight", "WallProfile", "PathCeilingOn", "PathCeilingHeight", "WallsSection", "YawRow", "YawLabel", "SpawnYaw", "ScaleRow", "PropScale", "WorkElevation", "GridSize", "PerimeterWalls", "WallHeight", "FloorThickness", "FloorMaterialPick", "WallMaterialPick", "ObstacleMaterialPick", "CeilingMaterialPick", "VmapPath", "BrowseVmap", "ConvertBinary", "CompileAfter", "Status", "LastExport", "CursorLabel", "OpenDialog", "SaveDialog", "ExportDialog", "MaterialBrowser", "PropBrowser", "DrawSection", "BuildSection", "ExportSection", "MapWallRow", "LightTool", "LightRow", "LightColor", "LightBrightness", "LightRange", "LightShadows", "LightingSection", "SunOn", "SunPitch", "SunYaw", "SunColor", "SunBrightness", "SunShadows", "AmbientColor", "AmbientIntensity", "SkyOn", "SkyMaterialPick", "SkyBrightness", "BakeLighting", "ShapeWallRow", "ShapeWallMaterialPick", "SurfaceScale", "ShapeWallScale", "FloorScale", "WallScale", "ObstacleScale", "CeilingScale", "SurfaceScaleRow", "ShapeWallScaleRow")]
+[node name="Root" type="Control" parent="UI" node_paths=PackedStringArray("DocName", "DirtyChip", "UndoButton", "RedoButton", "TopViewButton", "FreeViewButton", "FileMenu", "ToolsMenu", "ExportButton", "SelectTool", "PathTool", "FloorTool", "ObstacleTool", "PitTool", "CeilingTool", "SurfaceTool", "PropTool", "SpawnTTool", "SpawnCTTool", "ToolInfo", "SurfaceModeBar", "SurfacePaint", "SurfaceClip", "WarningButton", "WarningsPopover", "WarningsClose", "Warnings", "ProfilePanel", "ProfileKind", "ProfileEnabled", "ProfileReset", "ProfileEditor", "SelectionIcon", "SelectionLabel", "SelectionSub", "PropsSection", "KindRow", "RegionKind", "BombSiteRow", "BombSite", "MaterialRow", "MaterialPick", "PropModelRow", "PropModelLabel", "PropModelPick", "ZRow", "ZLabel", "PointZ", "HeightRow", "HeightLabel", "RegionHeight", "WidthRow", "WidthLabel", "PathWidth", "CornerRow", "CornerSharp", "CornerBevel", "CornerRound", "CornerSmooth", "EndpointRow", "EndpointDepth", "WallsRow", "WallLeftOn", "WallLeftHeight", "WallRightOn", "WallRightHeight", "WallProfile", "PathCeilingOn", "PathCeilingHeight", "WallsSection", "YawRow", "YawLabel", "SpawnYaw", "ScaleRow", "PropScale", "WorkElevation", "GridSize", "PerimeterWalls", "WallHeight", "FloorThickness", "FloorMaterialPick", "WallMaterialPick", "ObstacleMaterialPick", "CeilingMaterialPick", "VmapPath", "BrowseVmap", "ConvertBinary", "CompileAfter", "Status", "LastExport", "CursorLabel", "OpenDialog", "SaveDialog", "ExportDialog", "MaterialBrowser", "PropBrowser", "DrawSection", "BuildSection", "ExportSection", "MapWallRow", "LightTool", "LightRow", "LightColor", "LightBrightness", "LightRange", "LightShadows", "LightingSection", "SunOn", "SunPitch", "SunYaw", "SunColor", "SunBrightness", "SunShadows", "AmbientColor", "AmbientIntensity", "SkyOn", "SkyMaterialPick", "SkyBrightness", "BakeLighting", "ShapeWallRow", "ShapeWallMaterialPick", "SurfaceScale", "ShapeWallScale", "FloorScale", "WallScale", "ObstacleScale", "CeilingScale", "SurfaceScaleRow", "ShapeWallScaleRow", "DecalTool", "MountModeBar", "MountFloor", "MountWall")]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -183,6 +185,10 @@ DrawSection = NodePath("%DrawSection")
 BuildSection = NodePath("%BuildSection")
 ExportSection = NodePath("%ExportSection")
 MapWallRow = NodePath("%WallRow")
+DecalTool = NodePath("%DecalTool")
+MountModeBar = NodePath("%MountModeBar")
+MountFloor = NodePath("%MountFloor")
+MountWall = NodePath("%MountWall")
 SurfaceScale = NodePath("%SurfaceScale")
 ShapeWallScale = NodePath("%ShapeWallScale")
 FloorScale = NodePath("%FloorScale")
@@ -646,6 +652,40 @@ theme_type_variation = &"KeyHint"
 text = "L"
 horizontal_alignment = 2
 
+[node name="DecalTool" type="Button" parent="UI/Root/Layout/Body/Rail/VBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(40, 40)
+layout_mode = 2
+focus_mode = 0
+tooltip_text = "Decal (O): put CS2 decals and overlays (crosswalks, lane lines, graffiti, posters) on floors and walls. X switches Floor / Wall."
+theme_type_variation = &"RailButton"
+toggle_mode = true
+icon = ExtResource("30_x")
+icon_alignment = 1
+theme_override_colors/icon_normal_color = Color(0.96, 0.6, 0.86, 1.0)
+theme_override_colors/icon_hover_color = Color(0.96, 0.6, 0.86, 1.0)
+theme_override_colors/icon_pressed_color = Color(0.96, 0.6, 0.86, 1.0)
+theme_override_colors/icon_hover_pressed_color = Color(0.96, 0.6, 0.86, 1.0)
+theme_override_colors/icon_focus_color = Color(0.96, 0.6, 0.86, 1.0)
+
+[node name="Key" type="Label" parent="UI/Root/Layout/Body/Rail/VBox/DecalTool"]
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -11.0
+offset_top = -15.0
+offset_right = -3.0
+offset_bottom = -1.0
+grow_horizontal = 0
+grow_vertical = 0
+mouse_filter = 2
+theme_type_variation = &"KeyHint"
+text = "O"
+horizontal_alignment = 2
+
 [node name="Sep" type="HSeparator" parent="UI/Root/Layout/Body/Rail/VBox"]
 layout_mode = 2
 
@@ -772,6 +812,38 @@ tooltip_text = "Clip (X): drag a line across a floor to split it into two parts 
 theme_type_variation = &"SegmentButton"
 toggle_mode = true
 text = "Clip"
+
+[node name="MountModeBar" type="PanelContainer" parent="UI/Root/Layout/Body/Center/ViewArea"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 0
+offset_left = 12.0
+offset_top = 48.0
+theme_type_variation = &"SegmentGroup"
+
+[node name="HBox" type="HBoxContainer" parent="UI/Root/Layout/Body/Center/ViewArea/MountModeBar"]
+layout_mode = 2
+theme_override_constants/separation = 2
+
+[node name="MountFloor" type="Button" parent="UI/Root/Layout/Body/Center/ViewArea/MountModeBar/HBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(72, 0)
+layout_mode = 2
+focus_mode = 0
+tooltip_text = "Floor (X): place on the floor under the cursor."
+theme_type_variation = &"SegmentButton"
+toggle_mode = true
+text = "Floor"
+
+[node name="MountWall" type="Button" parent="UI/Root/Layout/Body/Center/ViewArea/MountModeBar/HBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(72, 0)
+layout_mode = 2
+focus_mode = 0
+tooltip_text = "Wall (X): place on the wall under the cursor, facing out of it. In the top view, the wall nearest the cursor at the working elevation."
+theme_type_variation = &"SegmentButton"
+toggle_mode = true
+text = "Wall"
 
 [node name="WarningButton" type="Button" parent="UI/Root/Layout/Body/Center/ViewArea"]
 unique_name_in_owner = true
@@ -1169,7 +1241,7 @@ text = "Width"
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
-min_value = 32.0
+min_value = 8.0
 max_value = 2048.0
 step = 8.0
 value = 192.0

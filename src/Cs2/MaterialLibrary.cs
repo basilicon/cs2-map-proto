@@ -22,6 +22,8 @@ public sealed class MaterialLibrary
     public IReadOnlyList<string> Materials { get; }
     /// <summary>Skybox materials (materials/skybox/...), for env_sky.</summary>
     public IReadOnlyList<string> Skies { get; }
+    /// <summary>Decal and overlay materials (in a decals / overlays folder, or named like one), for decals.</summary>
+    public IReadOnlyList<string> Decals { get; }
     public string GameDir { get; }
     /// <summary>The game's main pak, for other readers of CS2's assets (models).</summary>
     public VpkArchive Pak => _pak;
@@ -36,11 +38,27 @@ public sealed class MaterialLibrary
             .Select(p => p[..^2])
             .Order(StringComparer.OrdinalIgnoreCase)
             .ToList();
+        Decals = pak.Paths
+            .Where(p => p.StartsWith("materials/", StringComparison.OrdinalIgnoreCase) && p.EndsWith(".vmat_c", StringComparison.OrdinalIgnoreCase))
+            .Where(IsDecal)
+            .Select(p => p[..^2])
+            .Order(StringComparer.OrdinalIgnoreCase)
+            .ToList();
         Skies = pak.Paths
             .Where(p => p.StartsWith("materials/skybox/", StringComparison.OrdinalIgnoreCase) && p.EndsWith(".vmat_c", StringComparison.OrdinalIgnoreCase))
             .Select(p => p[..^2])
             .Order(StringComparer.OrdinalIgnoreCase)
             .ToList();
+    }
+
+    static readonly string[] DecalWords = { "decal", "overlay", "graffiti", "poster", "crosswalk", "stripe", "roadline", "road_line" };
+
+    static bool IsDecal(string p)
+    {
+        var parts = p.ToLowerInvariant().Split('/');
+        if (parts.Length < 2 || parts[1] is "models" or "particle" or "effects" or "editor" or "ui" or "vgui" or "hud" || parts.Contains("system")) return false;
+        if (parts[..^1].Any(s => s is "decals" or "overlays" or "graffiti")) return true;
+        return DecalWords.Any(w => parts[^1].Contains(w));
     }
 
     /// <summary>Opens the library of a CS2 install: the one holding hintPath (e.g. the export target) if any,

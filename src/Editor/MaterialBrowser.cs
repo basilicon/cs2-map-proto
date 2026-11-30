@@ -6,7 +6,7 @@ using Godot;
 namespace Cs2MapProto.Editor;
 
 /// <summary>Which of CS2's materials a browser lists.</summary>
-public enum MaterialSet { World, Sky }
+public enum MaterialSet { World, Sky, Decal }
 
 /// <summary>Picks one of CS2's world materials: search by words of the path, narrow by folder, thumbnails stream
 /// in as they're decoded. Controls are premade in Main.tscn and bound here.</summary>
@@ -47,7 +47,7 @@ public partial class MaterialBrowser : Window
     {
         _chosen = chosen;
         _set = set;
-        Title = set == MaterialSet.Sky ? "CS2 skyboxes" : "CS2 materials";
+        Title = set switch { MaterialSet.Sky => "CS2 skyboxes", MaterialSet.Decal => "CS2 decals and overlays", _ => "CS2 materials" };
         _current = current;
         var previews = MaterialPreviews.Instance;
         if (previews.Library == null && previews.Opening)
@@ -71,7 +71,7 @@ public partial class MaterialBrowser : Window
         Refresh();
     }
 
-    IReadOnlyList<string> Source(Cs2.MaterialLibrary lib) => _set == MaterialSet.Sky ? lib.Skies : lib.Materials;
+    IReadOnlyList<string> Source(Cs2.MaterialLibrary lib) => _set switch { MaterialSet.Sky => lib.Skies, MaterialSet.Decal => lib.Decals, _ => lib.Materials };
 
     void FillFolders()
     {

@@ -35,6 +35,9 @@ public readonly record struct WallRef(Vector2 A, Vector2 B, float ZA, float ZB, 
 public sealed class BuiltMap
 {
     public readonly List<BuiltMesh> Meshes = new();
+    /// <summary>Decals: one flat quad each, just off their surface. Exported as meshes without collision; kept apart
+    /// from Meshes because they're not part of the level's shape (the preview draws them on their own).</summary>
+    public readonly List<BuiltMesh> Decals = new();
     public readonly List<BuiltEntity> Entities = new();
     public readonly List<string> Warnings = new();
     /// <summary>Materials that Surface regions put on floors (the editor previews these with their textures).</summary>
@@ -730,6 +733,21 @@ public static class MapBuilder
         if (!doc.Spawns.Any(sp => sp.Team == Team.T)) map.Warnings.Add("No T spawns.");
         if (!doc.Spawns.Any(sp => sp.Team == Team.CT)) map.Warnings.Add("No CT spawns.");
 
+        // ---- Decals.
+        for (int i = 0; i < doc.Decals.Count; i++)
+        {
+            var d = doc.Decals[i];
+            if (string.IsNullOrWhiteSpace(d.Material) || d.Width < 0.5f || d.Height < 0.5f) continue;
+            var m = new PolyMesh();
+            var (c, r, u, nrm) = DecalFrame(d);
+            c += nrm * DecalLift;
+            var corners = new[] { c - r - u, c + r - u, c + r + u, c - r + u }; // counter-clockwise seen from the front
+            m.AddFace(corners.Select(m.AddVertex).ToArray(), new Mat(d.Material));
+            if (m.Faces.Count == 0) continue;
+            m.FaceUvs[0] = new PolyMesh.FaceUv(c - r + u, Vector3.Normalize(r), -Vector3.Normalize(u), new Vector2(d.Width, d.Height));
+            map.Decals.Add(new BuiltMesh { Name = $"decal_{i}", Kind = MeshKind.Floor, Mesh = m });
+        }
+
         // ---- Sun, sky and point lights. The sun and sky act everywhere; they sit above the map so they're easy to
         // find in Hammer.
         var lit = doc.Lighting ?? new LightingSettings();
@@ -771,6 +789,24 @@ public static class MapBuilder
             });
 
         return map;
+    }
+
+    /// <summary>How far a decal floats off its surface, so it never fights with it for the same pixels.</summary>
+    public const float DecalLift = 0.5f;
+
+    /// <summary>A decal's centre, half-extent vectors along its width (right) and height (up), and its normal. On a
+    /// floor "up" is +Y before rotation; on a wall it's +Z; rotation turns both about the normal.</summary>
+    public static (Vector3 center, Vector3 right, Vector3 up, Vector3 normal) DecalFrame(Decal d)
+    {
+        var n = new Vector3(d.Normal.X, d.Normal.Y, d.Normal.Z);
+        n = n.LengthSquared() < 1e-6f ? Vector3.UnitZ : Vector3.Normalize(n);
+        Vector3 up = MathF.Abs(n.Z) > 0.9f ? Vector3.UnitY : Vector3.Normalize(Vector3.UnitZ - n * n.Z);
+        up = Vector3.Normalize(up - n * Vector3.Dot(up, n));
+        var right = Vector3.Cross(up, n);
+        float a = d.Rotation * MathF.PI / 180f;
+        var r2 = right * MathF.Cos(a) + up * MathF.Sin(a);
+        var u2 = up * MathF.Cos(a) - right * MathF.Sin(a);
+        return (new Vector3(d.Position.X, d.Position.Y, d.Position.Z), r2 * (d.Width * 0.5f), u2 * (d.Height * 0.5f), n);
     }
 
     static string F(float v) => v.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture);

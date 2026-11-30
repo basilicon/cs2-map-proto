@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Godot;
 using Cs2MapProto.Geometry;
 using Cs2MapProto.Model;
+using Decal = Cs2MapProto.Model.Decal;
 
 namespace Cs2MapProto.Editor;
 
@@ -31,6 +32,7 @@ public partial class OverlayRenderer : Node3D
     static readonly Color CTColor = new(0.35f, 0.55f, 1f);
     static readonly Color PropColor = new(0.5f, 0.88f, 0.72f);
     static readonly Color LightColor = new(1f, 0.84f, 0.36f);
+    static readonly Color DecalColor = new(0.96f, 0.6f, 0.86f);
 
     public override void _Ready()
     {
@@ -139,6 +141,7 @@ public partial class OverlayRenderer : Node3D
             else if (h.Type == HandleType.Spawn) col = doc.Spawns[h.Shape].Team == Team.T ? TColor : CTColor;
             else if (h.Type == HandleType.Prop) col = PropColor;
             else if (h.Type == HandleType.Light) col = LightColor;
+            else if (h.Type == HandleType.Decal) col = DecalColor;
             else if (h.Type == HandleType.PathPoint) col = doc.Paths[h.Shape].IsCurved(h.Point) ? CurvedPointColor : PathColor;
             else col = RegionColor(doc.Regions[h.Shape].Kind);
             bool ofSelection = h.Shape == ed.Selected.Shape && (h.Type == ed.Selected.Type || (h.Type == HandleType.PathPoint && ed.SelectedPath == h.Shape));
@@ -146,6 +149,7 @@ public partial class OverlayRenderer : Node3D
             Square(ed, Space.ToGodot(Lift(pos)), size, col);
             if (h.Type == HandleType.Spawn) SpawnMarker(ed, doc.Spawns[h.Shape], col);
             if (h.Type == HandleType.Light) LightMarker(ed, doc.Lights[h.Shape], col, h == ed.Selected);
+            if (h.Type == HandleType.Decal) DecalOutline(doc.Decals[h.Shape], h == ed.Selected || h == ed.Hovered ? col : col with { A = col.A * 0.45f });
             // Props show their model; the box marks the selected / hovered one, or stands in for a model not shown.
             if (h.Type == HandleType.Prop && (h == ed.Selected || h == ed.Hovered || ModelPreviews.Instance?.Loaded(doc.Props[h.Shape].Model) == null))
                 PropBox(doc.Props[h.Shape], col);
@@ -156,6 +160,7 @@ public partial class OverlayRenderer : Node3D
             Diamond(ed, Space.ToGodot(Lift(ed.PositionOf(h))), h == ed.Selected ? 7f : 5.5f, col);
         }
         foreach (var d in draft) Square(ed, Space.ToGodot(Lift(d)), 5f, DraftColor);
+        if (ed.DecalGhost is { } ghost) DecalOutline(ghost, DraftColor with { A = 0.8f });
         if (ed.CursorHammer is Vector3 cur && ed.CurrentTool != Tool.Select)
             Square(ed, Space.ToGodot(new Vec3(cur.X, cur.Y, ed.WorkZ)), 4f, DraftColor with { A = 0.7f });
 
@@ -224,6 +229,19 @@ public partial class OverlayRenderer : Node3D
             Line(new Vec3(p.X + Mathf.Cos(a0) * l.Range, p.Y + Mathf.Sin(a0) * l.Range, ed.WorkZ + 1),
                  new Vec3(p.X + Mathf.Cos(a1) * l.Range, p.Y + Mathf.Sin(a1) * l.Range, ed.WorkZ + 1), c with { A = 0.5f });
         }
+    }
+
+    /// <summary>A decal's rectangle, with a tick on its top edge so its rotation reads.</summary>
+    void DecalOutline(Decal d, Color c)
+    {
+        var (ctr, r, u, n) = MapBuilder.DecalFrame(d);
+        ctr += n * 1.5f;
+        Vec3 V3(System.Numerics.Vector3 v) => new(v.X, v.Y, v.Z);
+        var pts = new[] { ctr - r - u, ctr + r - u, ctr + r + u, ctr - r + u };
+        for (int i = 0; i < 4; i++) Line(V3(pts[i]), V3(pts[(i + 1) % 4]), c);
+        var top = ctr + u;
+        var tick = System.Numerics.Vector3.Normalize(u) * MathF.Min(12f, u.Length());
+        Line(V3(top), V3(top + tick), c);
     }
 
     /// <summary>The prop's bounding box as placed (yaw and scale applied).</summary>
