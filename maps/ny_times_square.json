@@ -3,174 +3,178 @@
   "GridSize": 16,
   "Paths": [
     {
-      "Id": "cfa2e307-b24a-574b-b99a-12675b229017",
+      "Id": "315bcc2e-18d7-585c-a564-1f5666742288",
       "Points": [
         [
-          0.0,
-          -1472.0,
-          0.0
+          -320.0,
+          432.0,
+          192.0
         ],
         [
-          0.0,
-          -256.0,
-          0.0
+          320.0,
+          432.0,
+          192.0
         ]
       ],
-      "Width": 320
+      "Width": 160,
+      "WallLeft": false,
+      "StartDepth": 0.0,
+      "EndDepth": 0.0,
+      "WallMaterial": "materials/cbble/plaster/cbble_painted_plaster_1.vmat"
     },
     {
-      "Id": "2ea44087-00ad-5003-a1e0-0f9155ae9a26",
+      "Id": "9dbd804c-7779-5587-a293-28c863e7b63b",
       "Points": [
         [
-          0.0,
-          -256.0,
+          272.0,
+          -32.0,
           0.0
         ],
         [
-          -416.0,
-          256.0,
+          272.0,
+          352.0,
+          192.0
+        ]
+      ],
+      "Width": 96,
+      "WallLeft": false,
+      "StartDepth": 0.0,
+      "EndDepth": 0.0,
+      "WallMaterial": "materials/cbble/plaster/cbble_painted_plaster_1.vmat"
+    },
+    {
+      "Id": "4ca538eb-aadd-5ad8-9db7-5227ec182962",
+      "Points": [
+        [
+          96.0,
+          -112.0,
           0.0
         ],
         [
-          -416.0,
-          640.0,
+          96.0,
+          -48.0,
           0.0
         ]
       ],
-      "Width": 288
+      "Width": 128,
+      "StartDepth": 0.0,
+      "EndDepth": 0.0
+    },
+    {
+      "Id": "9921f81b-b6a5-5fe2-a54b-23ace018ffe5",
+      "Points": [
+        [
+          -576.0,
+          -224.0,
+          0.0
+        ],
+        [
+          688.0,
+          -224.0,
+          0.0
+        ]
+      ],
+      "Width": 256,
+      "StartDepth": 0.0,
+      "EndDepth": 0.0
     },
     {
       "Id": "c554e3b5-6d1e-5953-ace4-f36eddb4b360",
       "Points": [
         [
-          0.0,
-          -256.0,
+          544.0,
+          -352.0,
           0.0
         ],
         [
-          416.0,
-          256.0,
-          0.0
-        ],
-        [
-          416.0,
+          544.0,
           640.0,
           0.0
         ]
       ],
-      "Width": 288
-    },
-    {
-      "Id": "ccc046a0-c427-5f47-b847-2fb1397a7221",
-      "Points": [
-        [
-          272.0,
-          416.0,
-          128.0
-        ],
-        [
-          560.0,
-          416.0,
-          128.0
-        ]
-      ],
-      "Width": 112,
-      "StartDepth": 0.0,
-      "EndDepth": 0.0,
-      "WallLeft": false,
-      "WallRight": false
-    },
-    {
-      "Id": "86829629-9819-58fa-85ec-33b927eba3e7",
-      "Points": [
-        [
-          416.0,
-          32.0,
-          0.0
-        ],
-        [
-          416.0,
-          416.0,
-          128.0
-        ]
-      ],
-      "Width": 64,
-      "StartDepth": 0.0,
-      "EndDepth": 0.0,
-      "WallLeft": false,
-      "WallRight": false
+      "Width": 288,
+      "StartDepth": 0.0
     },
     {
       "Id": "781dbf29-cf2c-5c64-b6b4-1627270ea4ee",
       "Points": [
         [
-          0.0,
-          -640.0,
+          -576.0,
+          -224.0,
           0.0
         ],
         [
-          -512.0,
-          -640.0,
-          0.0
-        ],
-        [
-          -896.0,
-          -640.0,
+          -992.0,
+          -224.0,
           -192.0
         ]
       ],
-      "Width": 192,
-      "StartDepth": 0.0
+      "Width": 128,
+      "CeilingHeight": 160.0,
+      "StartDepth": 0.0,
+      "EndDepth": 0.0,
+      "WallMaterial": "materials/shared_base/tile/wall_tile_ceramic_001.vmat",
+      "WallTextureScale": 0.125
     },
     {
       "Id": "77f06d24-46c7-5230-8639-a52cbcd78156",
       "Points": [
         [
-          -896.0,
-          -640.0,
+          -1216.0,
+          -432.0,
           -192.0
         ],
         [
-          -1152.0,
-          -640.0,
-          -192.0
-        ],
-        [
-          -1152.0,
-          1536.0,
-          -192.0
-        ],
-        [
-          -960.0,
-          1536.0,
+          -1216.0,
+          1760.0,
           -192.0
         ]
       ],
       "Width": 448,
       "CeilingHeight": 160.0,
       "StartDepth": 0.0,
-      "EndDepth": 0.0
+      "EndDepth": 0.0,
+      "WallMaterial": "materials/shared_base/tile/wall_tile_ceramic_001.vmat",
+      "WallTextureScale": 0.125
     },
     {
       "Id": "58d9a1c2-18e8-5a2f-8b46-d69a6bab2611",
       "Points": [
         [
-          -960.0,
+          -992.0,
           1536.0,
           -192.0
         ],
         [
-          -576.0,
-          1536.0,
-          0.0
-        ],
-        [
-          -480.0,
+          -656.0,
           1536.0,
           0.0
         ]
       ],
-      "Width": 192
+      "Width": 160,
+      "CeilingHeight": 160.0,
+      "StartDepth": 0.0,
+      "EndDepth": 0.0,
+      "WallMaterial": "materials/shared_base/tile/wall_tile_ceramic_001.vmat",
+      "WallTextureScale": 0.125
+    },
+    {
+      "Id": "12e54fb6-b7e6-5336-991c-45d7a37c1b73",
+      "Points": [
+        [
+          -656.0,
+          1536.0,
+          0.0
+        ],
+        [
+          -560.0,
+          1536.0,
+          0.0
+        ]
+      ],
+      "Width": 160,
+      "StartDepth": 0.0,
+      "EndDepth": 0.0
     },
     {
       "Id": "0fc469fc-aa0f-50e4-b72f-8810fffc8e5a",
@@ -197,198 +201,345 @@
   ],
   "Regions": [
     {
-      "Id": "977fe108-c08d-5f5b-8393-a284d4e1f49c",
+      "Id": "9a491cc3-2d7f-537b-aa36-6e7618cb6fc4",
       "Kind": "Floor",
       "Points": [
         [
-          -384.0,
-          -1856.0,
+          -320.0,
+          -64.0,
           0.0
         ],
         [
-          384.0,
-          -1856.0,
+          320.0,
+          -64.0,
           0.0
         ],
         [
-          384.0,
-          -1472.0,
+          320.0,
+          512.0,
           0.0
         ],
         [
-          -384.0,
-          -1472.0,
-          0.0
-        ]
-      ],
-      "Elevation": 0,
-      "Height": 128
-    },
-    {
-      "Id": "f6525ca4-80c8-5d2c-8854-1307b936a5b5",
-      "Kind": "Surface",
-      "Points": [
-        [
-          -384.0,
-          -1856.0,
-          0.0
-        ],
-        [
-          384.0,
-          -1856.0,
-          0.0
-        ],
-        [
-          384.0,
-          -1472.0,
-          0.0
-        ],
-        [
-          -384.0,
-          -1472.0,
-          0.0
-        ]
-      ],
-      "Elevation": 0,
-      "Height": 0,
-      "Material": "materials/de_train/hr_train_s2/concrete/hrts2_concrete_floor_02.vmat"
-    },
-    {
-      "Id": "0e5d6ce1-949f-5adf-8896-2166e040b6c3",
-      "Kind": "Obstacle",
-      "Points": [
-        [
-          256.0,
-          360.0,
-          0.0
-        ],
-        [
-          576.0,
-          360.0,
-          0.0
-        ],
-        [
-          576.0,
-          472.0,
-          0.0
-        ],
-        [
-          256.0,
-          472.0,
-          0.0
-        ]
-      ],
-      "Elevation": 0,
-      "Height": 112
-    },
-    {
-      "Id": "2a32b0c7-76f4-5df5-a4d1-921119417631",
-      "Kind": "Obstacle",
-      "Points": [
-        [
-          392.0,
-          256.0,
-          0.0
-        ],
-        [
-          440.0,
-          256.0,
-          0.0
-        ],
-        [
-          440.0,
-          360.0,
-          0.0
-        ],
-        [
-          392.0,
-          360.0,
-          0.0
-        ]
-      ],
-      "Elevation": 0,
-      "Height": 48
-    },
-    {
-      "Id": "2c801681-c2e7-5b30-b7d0-aba6a2066b66",
-      "Kind": "Surface",
-      "Points": [
-        [
-          256.0,
-          360.0,
-          0.0
-        ],
-        [
-          576.0,
-          360.0,
-          0.0
-        ],
-        [
-          576.0,
-          472.0,
-          0.0
-        ],
-        [
-          256.0,
-          472.0,
-          0.0
-        ]
-      ],
-      "Elevation": 128,
-      "Height": 0,
-      "Material": "materials/de_cache/metal/ch2_metal_diamondplate_rust_dust_blend.vmat"
-    },
-    {
-      "Id": "4274c9cd-0af8-59ff-a25b-c347d024a4df",
-      "Kind": "Surface",
-      "Points": [
-        [
-          384.0,
-          32.0,
-          0.0
-        ],
-        [
-          448.0,
-          32.0,
-          0.0
-        ],
-        [
-          448.0,
-          360.0,
-          0.0
-        ],
-        [
-          384.0,
-          360.0,
+          -320.0,
+          512.0,
           0.0
         ]
       ],
       "Elevation": 0,
       "Height": 128,
+      "WallMaterial": "materials/cbble/plaster/cbble_painted_plaster_1.vmat"
+    },
+    {
+      "Id": "33843e1c-5164-5492-b97e-fba4ae76783b",
+      "Kind": "Surface",
+      "Points": [
+        [
+          -320.0,
+          -64.0,
+          0.0
+        ],
+        [
+          320.0,
+          -64.0,
+          0.0
+        ],
+        [
+          320.0,
+          512.0,
+          0.0
+        ],
+        [
+          -320.0,
+          512.0,
+          0.0
+        ]
+      ],
+      "Elevation": 0,
+      "Height": 0,
+      "Material": "materials/cs_italy/ground/tile_floor_diamond_1.vmat"
+    },
+    {
+      "Id": "d6acbe13-a6e0-507a-9560-a44f30860b59",
+      "Kind": "Ceiling",
+      "Points": [
+        [
+          -320.0,
+          -64.0,
+          0.0
+        ],
+        [
+          320.0,
+          -64.0,
+          0.0
+        ],
+        [
+          320.0,
+          512.0,
+          0.0
+        ],
+        [
+          -320.0,
+          512.0,
+          0.0
+        ]
+      ],
+      "Elevation": 0,
+      "Height": 352
+    },
+    {
+      "Id": "dd2d8620-e220-56b3-8c79-f8b0612e75b1",
+      "Kind": "Obstacle",
+      "Points": [
+        [
+          -320.0,
+          496.0,
+          0.0
+        ],
+        [
+          320.0,
+          496.0,
+          0.0
+        ],
+        [
+          320.0,
+          512.0,
+          0.0
+        ],
+        [
+          -320.0,
+          512.0,
+          0.0
+        ]
+      ],
+      "Elevation": 0,
+      "Height": 176,
+      "Material": "materials/metal/hr_metal/rollup_door_001_grey.vmat"
+    },
+    {
+      "Id": "5f827edc-14ed-59e5-88d1-f9e4f68b9505",
+      "Kind": "Obstacle",
+      "Points": [
+        [
+          -320.0,
+          496.0,
+          0.0
+        ],
+        [
+          320.0,
+          496.0,
+          0.0
+        ],
+        [
+          320.0,
+          512.0,
+          0.0
+        ],
+        [
+          -320.0,
+          512.0,
+          0.0
+        ]
+      ],
+      "Elevation": 368,
+      "Height": 144,
+      "Material": "materials/de_inferno/brick/inferno_brick_02.vmat"
+    },
+    {
+      "Id": "96cad2b7-3597-50d1-92cf-5e8c8bc542d9",
+      "Kind": "Surface",
+      "Points": [
+        [
+          -320.0,
+          352.0,
+          0.0
+        ],
+        [
+          320.0,
+          352.0,
+          0.0
+        ],
+        [
+          320.0,
+          512.0,
+          0.0
+        ],
+        [
+          -320.0,
+          512.0,
+          0.0
+        ]
+      ],
+      "Elevation": 192,
+      "Height": 0,
+      "Material": "materials/cs_italy/ground/tile_floor_diamond_1.vmat"
+    },
+    {
+      "Id": "f8d2eaae-eb0c-5f3b-849e-9da3677cfbdb",
+      "Kind": "Surface",
+      "Points": [
+        [
+          224.0,
+          -32.0,
+          0.0
+        ],
+        [
+          320.0,
+          -32.0,
+          0.0
+        ],
+        [
+          320.0,
+          352.0,
+          0.0
+        ],
+        [
+          224.0,
+          352.0,
+          0.0
+        ]
+      ],
+      "Elevation": 0,
+      "Height": 192,
       "Material": "materials/de_cache/metal/ch2_metal_diamondplate_rust_dust_blend.vmat"
+    },
+    {
+      "Id": "3f4321b4-88fe-5168-a3d2-99e1362e3aad",
+      "Kind": "Surface",
+      "Points": [
+        [
+          32.0,
+          -112.0,
+          0.0
+        ],
+        [
+          160.0,
+          -112.0,
+          0.0
+        ],
+        [
+          160.0,
+          -48.0,
+          0.0
+        ],
+        [
+          32.0,
+          -48.0,
+          0.0
+        ]
+      ],
+      "Elevation": 0,
+      "Height": 0,
+      "Material": "materials/de_train/hr_train_s2/concrete/hrts2_concrete_floor_01.vmat"
+    },
+    {
+      "Id": "a955d1ad-0560-5606-843c-961fb429e3cd",
+      "Kind": "Obstacle",
+      "Points": [
+        [
+          528.0,
+          32.0,
+          0.0
+        ],
+        [
+          624.0,
+          32.0,
+          0.0
+        ],
+        [
+          624.0,
+          352.0,
+          0.0
+        ],
+        [
+          528.0,
+          352.0,
+          0.0
+        ]
+      ],
+      "Elevation": 0,
+      "Height": 112,
+      "Material": "materials/cs_italy/hpe_plaster_wall_red.vmat"
+    },
+    {
+      "Id": "dc585ae3-0c1e-5dae-9375-f0d85dfa348a",
+      "Kind": "Obstacle",
+      "Points": [
+        [
+          -592.0,
+          -304.0,
+          0.0
+        ],
+        [
+          -576.0,
+          -304.0,
+          0.0
+        ],
+        [
+          -576.0,
+          -144.0,
+          0.0
+        ],
+        [
+          -592.0,
+          -144.0,
+          0.0
+        ]
+      ],
+      "Elevation": 176,
+      "Height": 336,
+      "Material": "materials/de_inferno/brick/inferno_brick_02.vmat"
+    },
+    {
+      "Id": "532cf58f-5766-5f83-9302-69599a851101",
+      "Kind": "Obstacle",
+      "Points": [
+        [
+          -656.0,
+          1440.0,
+          0.0
+        ],
+        [
+          -640.0,
+          1440.0,
+          0.0
+        ],
+        [
+          -640.0,
+          1632.0,
+          0.0
+        ],
+        [
+          -656.0,
+          1632.0,
+          0.0
+        ]
+      ],
+      "Elevation": 176,
+      "Height": 336,
+      "Material": "materials/de_inferno/brick/inferno_brick_02.vmat"
     },
     {
       "Id": "630d8e3a-ac74-50ef-8f00-ee84a9f57c7a",
       "Kind": "Pit",
       "Points": [
         [
-          -1376.0,
-          -560.0,
+          -1440.0,
+          -432.0,
           0.0
         ],
         [
-          -1248.0,
-          -560.0,
+          -1312.0,
+          -432.0,
           0.0
         ],
         [
-          -1248.0,
-          1400.0,
+          -1312.0,
+          1760.0,
           0.0
         ],
         [
-          -1376.0,
-          1400.0,
+          -1440.0,
+          1760.0,
           0.0
         ]
       ],
@@ -396,26 +547,55 @@
       "Height": 40
     },
     {
-      "Id": "d540bb34-cfab-5643-878e-ce0979f2d38a",
-      "Kind": "Surface",
+      "Id": "f35b90fb-8c20-5b5d-8ea3-90da21f9da20",
+      "Kind": "Obstacle",
       "Points": [
         [
-          -1376.0,
-          -864.0,
+          -1440.0,
+          -432.0,
           0.0
         ],
         [
-          -928.0,
-          -864.0,
+          -1312.0,
+          -432.0,
           0.0
         ],
         [
-          -928.0,
+          -1312.0,
           1760.0,
           0.0
         ],
         [
-          -1376.0,
+          -1440.0,
+          1760.0,
+          0.0
+        ]
+      ],
+      "Elevation": -192,
+      "Height": 160,
+      "Material": "materials/tools/toolsplayerclip.vmat"
+    },
+    {
+      "Id": "d540bb34-cfab-5643-878e-ce0979f2d38a",
+      "Kind": "Surface",
+      "Points": [
+        [
+          -1312.0,
+          -432.0,
+          0.0
+        ],
+        [
+          -992.0,
+          -432.0,
+          0.0
+        ],
+        [
+          -992.0,
+          1760.0,
+          0.0
+        ],
+        [
+          -1312.0,
           1760.0,
           0.0
         ]
@@ -429,23 +609,23 @@
       "Kind": "Surface",
       "Points": [
         [
-          -1248.0,
-          -560.0,
+          -1312.0,
+          -432.0,
           0.0
         ],
         [
-          -1232.0,
-          -560.0,
+          -1296.0,
+          -432.0,
           0.0
         ],
         [
-          -1232.0,
-          1400.0,
+          -1296.0,
+          1760.0,
           0.0
         ],
         [
-          -1248.0,
-          1400.0,
+          -1312.0,
+          1760.0,
           0.0
         ]
       ],
@@ -458,23 +638,23 @@
       "Kind": "Surface",
       "Points": [
         [
-          -1376.0,
-          -560.0,
+          -1440.0,
+          -432.0,
           0.0
         ],
         [
-          -1248.0,
-          -560.0,
+          -1312.0,
+          -432.0,
           0.0
         ],
         [
-          -1248.0,
-          1400.0,
+          -1312.0,
+          1760.0,
           0.0
         ],
         [
-          -1376.0,
-          1400.0,
+          -1440.0,
+          1760.0,
           0.0
         ]
       ],
@@ -487,23 +667,23 @@
       "Kind": "Surface",
       "Points": [
         [
-          -896.0,
-          -736.0,
+          -992.0,
+          -288.0,
           0.0
         ],
         [
-          -512.0,
-          -736.0,
+          -576.0,
+          -288.0,
           0.0
         ],
         [
-          -512.0,
-          -544.0,
+          -576.0,
+          -160.0,
           0.0
         ],
         [
-          -896.0,
-          -544.0,
+          -992.0,
+          -160.0,
           0.0
         ]
       ],
@@ -516,23 +696,23 @@
       "Kind": "Surface",
       "Points": [
         [
-          -960.0,
-          1440.0,
+          -992.0,
+          1456.0,
           0.0
         ],
         [
-          -576.0,
-          1440.0,
+          -656.0,
+          1456.0,
           0.0
         ],
         [
-          -576.0,
-          1632.0,
+          -656.0,
+          1616.0,
           0.0
         ],
         [
-          -960.0,
-          1632.0,
+          -992.0,
+          1616.0,
           0.0
         ]
       ],
@@ -651,22 +831,22 @@
       "Kind": "Surface",
       "Points": [
         [
-          -169.0,
+          648.0,
           512.0,
           0.0
         ],
         [
-          -544.0,
+          299.0,
           512.0,
           0.0
         ],
         [
-          -71.0,
+          -264.0,
           1792.0,
           0.0
         ],
         [
-          304.0,
+          85.0,
           1792.0,
           0.0
         ]
@@ -804,141 +984,83 @@
       "Kind": "Surface",
       "Points": [
         [
+          400.0,
+          -352.0,
+          0.0
+        ],
+        [
+          -576.0,
+          -352.0,
+          0.0
+        ],
+        [
+          -576.0,
+          -96.0,
+          0.0
+        ],
+        [
+          400.0,
+          -96.0,
+          0.0
+        ],
+        [
+          400.0,
+          512.0,
+          0.0
+        ],
+        [
+          464.0,
+          512.0,
+          0.0
+        ],
+        [
+          464.0,
+          -160.0,
+          0.0
+        ],
+        [
           96.0,
-          -1472.0,
-          0.0
-        ],
-        [
-          96.0,
-          -265.0,
-          0.0
-        ],
-        [
-          496.0,
-          228.0,
-          0.0
-        ],
-        [
-          496.0,
-          576.0,
-          0.0
-        ],
-        [
-          560.0,
-          576.0,
-          0.0
-        ],
-        [
-          560.0,
-          205.0,
-          0.0
-        ],
-        [
-          160.0,
-          -287.0,
-          0.0
-        ],
-        [
-          160.0,
-          -1472.0,
-          0.0
-        ]
-      ],
-      "Elevation": 0,
-      "Height": 0,
-      "Material": "materials/cs_italy/ground/sidewalk_concrete_slabs_1.vmat"
-    },
-    {
-      "Id": "27d4e772-4ee6-5eb5-898f-b93c18c7095d",
-      "Kind": "Surface",
-      "Points": [
-        [
-          -512.0,
-          -544.0,
-          0.0
-        ],
-        [
           -160.0,
-          -544.0,
-          0.0
-        ],
-        [
-          -160.0,
-          -287.0,
-          0.0
-        ],
-        [
-          -560.0,
-          205.0,
-          0.0
-        ],
-        [
-          -560.0,
-          576.0,
-          0.0
-        ],
-        [
-          -496.0,
-          576.0,
-          0.0
-        ],
-        [
-          -496.0,
-          228.0,
-          0.0
-        ],
-        [
-          -96.0,
-          -265.0,
-          0.0
-        ],
-        [
-          -96.0,
-          -608.0,
           0.0
         ],
         [
           -512.0,
-          -608.0,
-          0.0
-        ]
-      ],
-      "Elevation": 0,
-      "Height": 0,
-      "Material": "materials/cs_italy/ground/sidewalk_concrete_slabs_1.vmat"
-    },
-    {
-      "Id": "c164b23e-5045-52f3-86a7-113ff6276778",
-      "Kind": "Surface",
-      "Points": [
-        [
           -160.0,
-          -1472.0,
-          0.0
-        ],
-        [
-          -160.0,
-          -736.0,
           0.0
         ],
         [
           -512.0,
-          -736.0,
+          -224.0,
           0.0
         ],
         [
           -512.0,
-          -672.0,
+          -288.0,
           0.0
         ],
         [
-          -96.0,
-          -672.0,
+          624.0,
+          -288.0,
           0.0
         ],
         [
+          624.0,
+          512.0,
+          0.0
+        ],
+        [
+          688.0,
+          512.0,
+          0.0
+        ],
+        [
+          688.0,
           -96.0,
-          -1472.0,
+          0.0
+        ],
+        [
+          688.0,
+          -352.0,
           0.0
         ]
       ],
@@ -952,8 +1074,8 @@
       "Id": "82973e09-ab59-5736-ade0-f4871051ac05",
       "Team": "T",
       "Position": [
-        -192.0,
-        -1648.0,
+        -224.0,
+        32.0,
         0.0
       ],
       "Yaw": 90.0
@@ -962,8 +1084,8 @@
       "Id": "04c87b21-7dab-58c0-88a4-3d748bb2e468",
       "Team": "T",
       "Position": [
-        -96.0,
-        -1648.0,
+        -128.0,
+        32.0,
         0.0
       ],
       "Yaw": 90.0
@@ -972,8 +1094,8 @@
       "Id": "c246e14c-26f4-5883-ac87-398b2d7edaaf",
       "Team": "T",
       "Position": [
-        0.0,
-        -1648.0,
+        -32.0,
+        32.0,
         0.0
       ],
       "Yaw": 90.0
@@ -982,8 +1104,8 @@
       "Id": "c58680bf-70e4-54ef-9d18-b51fa02b478d",
       "Team": "T",
       "Position": [
-        96.0,
-        -1648.0,
+        -176.0,
+        128.0,
         0.0
       ],
       "Yaw": 90.0
@@ -992,8 +1114,8 @@
       "Id": "bae06315-e69a-57ef-8818-eef8afe1c24d",
       "Team": "T",
       "Position": [
-        192.0,
-        -1648.0,
+        -80.0,
+        128.0,
         0.0
       ],
       "Yaw": 90.0
@@ -1051,111 +1173,111 @@
   ],
   "Props": [
     {
-      "Id": "0f4113db-bc84-56c6-8ad3-b928340e6226",
-      "Model": "models/props_vehicles/semi_trailer.vmdl",
+      "Id": "53ec6411-bf4c-5377-bd00-978ec28934c0",
+      "Model": "models/generic/interior_shelving/interior_shelving_001_c.vmdl",
       "Position": [
-        32.0,
-        -1792.0,
+        -300.0,
+        176.0,
         0.0
       ],
       "Yaw": 90.0,
       "Scale": 1.0
     },
     {
-      "Id": "55b3cbc6-1451-59ea-bba5-33cd318ed0f6",
-      "Model": "models/vehicles/forklift/forklift_small_1.vmdl",
+      "Id": "22ce2421-fe34-5376-a45e-6a414a7abe9b",
+      "Model": "models/generic/interior_shelving/interior_shelving_001_c.vmdl",
       "Position": [
-        -320.0,
-        -1560.0,
+        -300.0,
+        272.0,
         0.0
       ],
-      "Yaw": 200.0,
+      "Yaw": 90.0,
       "Scale": 1.0
     },
     {
-      "Id": "091f16db-c13a-5010-90cb-494e2425232f",
-      "Model": "models/props/de_vertigo/pallet_stack01.vmdl",
+      "Id": "58c0cdfa-88f5-5d76-bd85-93700b6f4be3",
+      "Model": "models/generic/interior_shelving/interior_shelving_001_c.vmdl",
       "Position": [
-        336.0,
-        -1800.0,
+        -300.0,
+        400.0,
         0.0
       ],
-      "Yaw": 10.0,
+      "Yaw": 90.0,
       "Scale": 1.0
     },
     {
-      "Id": "9b491c90-99f8-57fa-a979-2804a677111f",
-      "Model": "models/props/de_vertigo/pallet_stack01.vmdl",
+      "Id": "92d3d5cf-da31-5080-820b-cbf42ba1c35c",
+      "Model": "models/generic/interior_shelving/interior_shelving_001_c.vmdl",
       "Position": [
-        336.0,
-        -1720.0,
-        0.0
-      ],
-      "Yaw": 85.0,
-      "Scale": 1.0
-    },
-    {
-      "Id": "70064f17-fed1-548b-afbe-b5604c0eef4b",
-      "Model": "models/props_junk/dumpster_2.vmdl",
-      "Position": [
-        -350.0,
-        -1800.0,
+        -208.0,
+        424.0,
         0.0
       ],
       "Yaw": 0.0,
       "Scale": 1.0
     },
     {
-      "Id": "549e9f38-bb53-501a-acc6-70094c076673",
-      "Model": "models/de_overpass/vehicles/flatnose_truck/flatnose_truck_generic_1.vmdl",
+      "Id": "fd7d0561-0b2a-5012-85d5-740cde54f13b",
+      "Model": "models/generic/interior_shelving/interior_shelving_001_c.vmdl",
       "Position": [
-        72.0,
-        -944.0,
+        -112.0,
+        424.0,
         0.0
+      ],
+      "Yaw": 0.0,
+      "Scale": 1.0
+    },
+    {
+      "Id": "cb973142-dcca-5921-8aa7-f98df1de0cb7",
+      "Model": "models/de_overpass/overpass_cardboard_box/overpass_cardboard_box_stack_01.vmdl",
+      "Position": [
+        -280.0,
+        -20.0,
+        0.0
+      ],
+      "Yaw": 0.0,
+      "Scale": 1.0
+    },
+    {
+      "Id": "8185e1b0-a171-5c49-8db1-417cef7efe28",
+      "Model": "models/de_overpass/overpass_cardboard_box/overpass_cardboard_box_01.vmdl",
+      "Position": [
+        176.0,
+        440.0,
+        0.0
+      ],
+      "Yaw": 20.0,
+      "Scale": 1.0
+    },
+    {
+      "Id": "7cb88c94-61a9-537a-8160-063bbf9d38d4",
+      "Model": "models/de_overpass/overpass_cardboard_box/overpass_cardboard_box_01.vmdl",
+      "Position": [
+        176.0,
+        470.0,
+        34.0
+      ],
+      "Yaw": 60.0,
+      "Scale": 1.0
+    },
+    {
+      "Id": "a9a01b2c-e760-54f9-9b1e-d00acfb79999",
+      "Model": "models/de_overpass/overpass_cardboard_box/overpass_cardboard_box_stack_01.vmdl",
+      "Position": [
+        -200.0,
+        470.0,
+        192.0
       ],
       "Yaw": 90.0,
       "Scale": 1.0
     },
     {
-      "Id": "50d5e383-64fc-57b1-afd8-6489ca3c926a",
-      "Model": "models/props_vehicles/taxi_city.vmdl",
+      "Id": "4ca8b84c-a744-5f41-93b0-e2edbd16adbc",
+      "Model": "models/de_overpass/overpass_cardboard_box/overpass_cardboard_box_stack_01.vmdl",
       "Position": [
-        -104.0,
-        -376.0,
-        0.0
-      ],
-      "Yaw": 180.0,
-      "Scale": 1.0
-    },
-    {
-      "Id": "91f3b8f6-bb34-598a-ba88-93967bbeaf2c",
-      "Model": "models/generic/barrier_concrete_kit_01/barrier_concrete_01.vmdl",
-      "Position": [
-        150.0,
-        -60.0,
-        0.0
-      ],
-      "Yaw": 321.0,
-      "Scale": 1.0
-    },
-    {
-      "Id": "5732c6cb-56b5-5d8a-8d5f-6964cd151d8b",
-      "Model": "models/generic/barrier_concrete_kit_01/barrier_concrete_01.vmdl",
-      "Position": [
-        224.0,
-        30.0,
-        0.0
-      ],
-      "Yaw": 321.0,
-      "Scale": 1.0
-    },
-    {
-      "Id": "784e15b0-27e8-5af2-83d3-64ecffa9de55",
-      "Model": "models/props_vehicles/bus01_2.vmdl",
-      "Position": [
-        -488.0,
-        528.0,
-        0.0
+        200.0,
+        400.0,
+        192.0
       ],
       "Yaw": 90.0,
       "Scale": 1.0
@@ -1164,74 +1286,85 @@
       "Id": "f76c1190-f7c8-57f9-a094-0f1234c42a04",
       "Model": "models/de_overpass/construction/traffic_cone_1.vmdl",
       "Position": [
-        304.0,
-        320.0,
+        500.0,
+        20.0,
         0.0
       ],
-      "Yaw": 58.0,
+      "Yaw": 80.0,
       "Scale": 1.0
     },
     {
       "Id": "35185d4f-5cc8-53a1-97ea-d2494b646a48",
       "Model": "models/de_overpass/construction/traffic_cone_1.vmdl",
       "Position": [
-        520.0,
-        320.0,
+        500.0,
+        368.0,
         0.0
       ],
-      "Yaw": 40.0,
+      "Yaw": 80.0,
       "Scale": 1.0
     },
     {
       "Id": "6918bbc9-be19-5367-8776-320c0b638a20",
       "Model": "models/de_overpass/construction/traffic_cone_1.vmdl",
       "Position": [
-        560.0,
-        260.0,
+        480.0,
+        190.0,
         0.0
       ],
-      "Yaw": 50.0,
+      "Yaw": 30.0,
       "Scale": 1.0
     },
     {
-      "Id": "be4ef71c-f040-51fe-b615-a28bee041cd2",
-      "Model": "models/de_overpass/construction/traffic_cone_1.vmdl",
+      "Id": "50d5e383-64fc-57b1-afd8-6489ca3c926a",
+      "Model": "models/props_vehicles/taxi_city.vmdl",
       "Position": [
-        280.0,
-        250.0,
+        -260.0,
+        -224.0,
         0.0
       ],
-      "Yaw": 70.0,
+      "Yaw": 90.0,
       "Scale": 1.0
     },
     {
-      "Id": "6f686cb4-896c-596d-b4b4-9c3cddd7e25b",
-      "Model": "models/de_overpass/construction/traffic_cone_1.vmdl",
+      "Id": "3f027829-3b79-53ea-98f7-12347d618b5a",
+      "Model": "models/props_vehicles/taxi_city.vmdl",
       "Position": [
-        330.0,
-        520.0,
+        216.0,
+        -224.0,
         0.0
       ],
-      "Yaw": 60.0,
+      "Yaw": 270.0,
       "Scale": 1.0
     },
     {
-      "Id": "10d391b6-0ab9-53f0-8422-818a28107ed8",
-      "Model": "models/de_overpass/construction/traffic_cone_1.vmdl",
+      "Id": "91f3b8f6-bb34-598a-ba88-93967bbeaf2c",
+      "Model": "models/generic/barrier_concrete_kit_01/barrier_concrete_01.vmdl",
       "Position": [
-        520.0,
-        540.0,
+        420.0,
+        600.0,
         0.0
       ],
-      "Yaw": 40.0,
+      "Yaw": 30.0,
+      "Scale": 1.0
+    },
+    {
+      "Id": "5732c6cb-56b5-5d8a-8d5f-6964cd151d8b",
+      "Model": "models/generic/barrier_concrete_kit_01/barrier_concrete_01.vmdl",
+      "Position": [
+        480.0,
+        640.0,
+        0.0
+      ],
+      "Yaw": 30.0,
       "Scale": 1.0
     },
     {
       "Id": "128da23e-e3bb-5861-b619-e98b07ad5447",
       "Model": "models/props/de_train/hr_train_s2/train_tracks/train_track_straight_256_01.vmdl",
       "Position": [
-        -1312.0,
-        -304.0,
+        -1376.0,
+        -176.0,
         -228.0
       ],
       "Yaw": 0.0,
@@ -1241,8 +1374,8 @@
       "Id": "406529ab-d0d4-5f90-afa7-c512d93a0b86",
       "Model": "models/props/de_train/hr_train_s2/train_tracks/train_track_straight_256_01.vmdl",
       "Position": [
-        -1312.0,
-        -48.0,
+        -1376.0,
+        80.0,
         -228.0
       ],
       "Yaw": 0.0,
@@ -1252,8 +1385,8 @@
       "Id": "4b5ef32f-40aa-5e48-98c4-d7ec9ff26462",
       "Model": "models/props/de_train/hr_train_s2/train_tracks/train_track_straight_256_01.vmdl",
       "Position": [
-        -1312.0,
-        208.0,
+        -1376.0,
+        336.0,
         -228.0
       ],
       "Yaw": 0.0,
@@ -1263,8 +1396,8 @@
       "Id": "3aa3acc7-a0ab-5cc8-8192-e623c9c2e328",
       "Model": "models/props/de_train/hr_train_s2/train_tracks/train_track_straight_256_01.vmdl",
       "Position": [
-        -1312.0,
-        464.0,
+        -1376.0,
+        592.0,
         -228.0
       ],
       "Yaw": 0.0,
@@ -1274,8 +1407,8 @@
       "Id": "5c561ed5-7dcd-584b-9b77-bcd86be6b391",
       "Model": "models/props/de_train/hr_train_s2/train_tracks/train_track_straight_256_01.vmdl",
       "Position": [
-        -1312.0,
-        720.0,
+        -1376.0,
+        848.0,
         -228.0
       ],
       "Yaw": 0.0,
@@ -1285,8 +1418,8 @@
       "Id": "3e074ddc-d3ae-51d2-8490-cb6d25fca40a",
       "Model": "models/props/de_train/hr_train_s2/train_tracks/train_track_straight_256_01.vmdl",
       "Position": [
-        -1312.0,
-        976.0,
+        -1376.0,
+        1104.0,
         -228.0
       ],
       "Yaw": 0.0,
@@ -1296,8 +1429,30 @@
       "Id": "628a6ea9-f970-51e3-af3c-bf56fdd41243",
       "Model": "models/props/de_train/hr_train_s2/train_tracks/train_track_straight_256_01.vmdl",
       "Position": [
-        -1312.0,
-        1232.0,
+        -1376.0,
+        1360.0,
+        -228.0
+      ],
+      "Yaw": 0.0,
+      "Scale": 1.0
+    },
+    {
+      "Id": "c0ebaa97-ca9b-58d1-acd9-8032e988f84e",
+      "Model": "models/props/de_train/hr_train_s2/train_tracks/train_track_straight_256_01.vmdl",
+      "Position": [
+        -1376.0,
+        1616.0,
+        -228.0
+      ],
+      "Yaw": 0.0,
+      "Scale": 1.0
+    },
+    {
+      "Id": "ae224341-3b2d-5704-a388-7fbe84bdbb20",
+      "Model": "models/props/de_train/hr_train_s2/train_tracks/train_track_straight_256_01.vmdl",
+      "Position": [
+        -1376.0,
+        1872.0,
         -228.0
       ],
       "Yaw": 0.0,
@@ -1307,8 +1462,8 @@
       "Id": "3debc1db-0342-5919-8964-2db8aa69f112",
       "Model": "models/de_overpass/subway/overpass_subway_train_1.vmdl",
       "Position": [
-        -1312.0,
-        -540.0,
+        -1376.0,
+        -400.0,
         -150.0
       ],
       "Yaw": 0.0,
@@ -1318,8 +1473,8 @@
       "Id": "bf1a15b8-a765-5d63-ab2b-f6ce54f4d7bb",
       "Model": "models/de_overpass/subway/overpass_subway_train_1.vmdl",
       "Position": [
-        -1312.0,
-        340.0,
+        -1376.0,
+        500.0,
         -150.0
       ],
       "Yaw": 0.0,
@@ -1329,8 +1484,8 @@
       "Id": "07afb562-418e-582f-aa64-2fe99460b797",
       "Model": "models/props/de_vertigo/ibeam_vertical_medium.vmdl",
       "Position": [
-        -1104.0,
-        -384.0,
+        -1168.0,
+        -304.0,
         -96.0
       ],
       "Yaw": 0.0,
@@ -1340,8 +1495,8 @@
       "Id": "6d557690-9d5e-5354-b016-4953f6e648f0",
       "Model": "models/props/de_vertigo/ibeam_vertical_medium.vmdl",
       "Position": [
-        -1104.0,
-        -128.0,
+        -1168.0,
+        -48.0,
         -96.0
       ],
       "Yaw": 0.0,
@@ -1351,8 +1506,8 @@
       "Id": "c3312899-baa6-524a-afa0-823a483f4817",
       "Model": "models/props/de_vertigo/ibeam_vertical_medium.vmdl",
       "Position": [
-        -1104.0,
-        128.0,
+        -1168.0,
+        208.0,
         -96.0
       ],
       "Yaw": 0.0,
@@ -1362,8 +1517,8 @@
       "Id": "63b48980-e683-5729-93bc-360515337881",
       "Model": "models/props/de_vertigo/ibeam_vertical_medium.vmdl",
       "Position": [
-        -1104.0,
-        384.0,
+        -1168.0,
+        464.0,
         -96.0
       ],
       "Yaw": 0.0,
@@ -1373,8 +1528,8 @@
       "Id": "adaa6d95-647a-545e-93b9-03f9e2ea9649",
       "Model": "models/props/de_vertigo/ibeam_vertical_medium.vmdl",
       "Position": [
-        -1104.0,
-        640.0,
+        -1168.0,
+        720.0,
         -96.0
       ],
       "Yaw": 0.0,
@@ -1384,8 +1539,8 @@
       "Id": "b1f1f9d7-1c27-5302-83ef-0cde77fe81d8",
       "Model": "models/props/de_vertigo/ibeam_vertical_medium.vmdl",
       "Position": [
-        -1104.0,
-        896.0,
+        -1168.0,
+        976.0,
         -96.0
       ],
       "Yaw": 0.0,
@@ -1395,8 +1550,19 @@
       "Id": "0df274bd-8bea-5990-9e98-ed457d8d8561",
       "Model": "models/props/de_vertigo/ibeam_vertical_medium.vmdl",
       "Position": [
-        -1104.0,
-        1152.0,
+        -1168.0,
+        1232.0,
+        -96.0
+      ],
+      "Yaw": 0.0,
+      "Scale": 1.0
+    },
+    {
+      "Id": "7140d51d-96af-5075-9929-85ebab4a857b",
+      "Model": "models/props/de_vertigo/ibeam_vertical_medium.vmdl",
+      "Position": [
+        -1168.0,
+        1488.0,
         -96.0
       ],
       "Yaw": 0.0,
@@ -1406,8 +1572,8 @@
       "Id": "7f57ed23-480e-5f3f-b81e-5681062d0495",
       "Model": "models/de_overpass/lights/flourescent/flourescent_light_1.vmdl",
       "Position": [
-        -1200.0,
-        -256.0,
+        -1264.0,
+        -176.0,
         -32.0
       ],
       "Yaw": 90.0,
@@ -1417,8 +1583,8 @@
       "Id": "2f4b4e92-1cb2-5f6e-81fe-5602eb25a2cb",
       "Model": "models/de_overpass/lights/flourescent/flourescent_light_1.vmdl",
       "Position": [
-        -1000.0,
-        -256.0,
+        -1064.0,
+        -176.0,
         -32.0
       ],
       "Yaw": 90.0,
@@ -1428,8 +1594,8 @@
       "Id": "1de7f121-fa52-58c0-9936-cd975fb2b9ea",
       "Model": "models/de_overpass/lights/flourescent/flourescent_light_1.vmdl",
       "Position": [
-        -1200.0,
-        0.0,
+        -1264.0,
+        80.0,
         -32.0
       ],
       "Yaw": 90.0,
@@ -1439,8 +1605,8 @@
       "Id": "42b7aac8-f47e-55fc-8ff9-80b6a10fca25",
       "Model": "models/de_overpass/lights/flourescent/flourescent_light_1.vmdl",
       "Position": [
-        -1000.0,
-        0.0,
+        -1064.0,
+        80.0,
         -32.0
       ],
       "Yaw": 90.0,
@@ -1450,8 +1616,8 @@
       "Id": "5926b91e-329c-5bce-b457-da523439dd86",
       "Model": "models/de_overpass/lights/flourescent/flourescent_light_1.vmdl",
       "Position": [
-        -1200.0,
-        256.0,
+        -1264.0,
+        336.0,
         -32.0
       ],
       "Yaw": 90.0,
@@ -1461,8 +1627,8 @@
       "Id": "54588267-df2d-5adb-b7b9-6992c9de809a",
       "Model": "models/de_overpass/lights/flourescent/flourescent_light_1.vmdl",
       "Position": [
-        -1000.0,
-        256.0,
+        -1064.0,
+        336.0,
         -32.0
       ],
       "Yaw": 90.0,
@@ -1472,8 +1638,8 @@
       "Id": "121c00e9-48c0-5f61-abc3-1887eaecc18a",
       "Model": "models/de_overpass/lights/flourescent/flourescent_light_1.vmdl",
       "Position": [
-        -1200.0,
-        512.0,
+        -1264.0,
+        592.0,
         -32.0
       ],
       "Yaw": 90.0,
@@ -1483,8 +1649,8 @@
       "Id": "7fd25137-240a-5b69-9e5e-76abfbd71748",
       "Model": "models/de_overpass/lights/flourescent/flourescent_light_1.vmdl",
       "Position": [
-        -1000.0,
-        512.0,
+        -1064.0,
+        592.0,
         -32.0
       ],
       "Yaw": 90.0,
@@ -1494,8 +1660,8 @@
       "Id": "7b0f5b1b-0a21-5862-bcec-26fee6834dbf",
       "Model": "models/de_overpass/lights/flourescent/flourescent_light_1.vmdl",
       "Position": [
-        -1200.0,
-        768.0,
+        -1264.0,
+        848.0,
         -32.0
       ],
       "Yaw": 90.0,
@@ -1505,8 +1671,8 @@
       "Id": "6670cbf4-791a-5013-a724-52da392daf9e",
       "Model": "models/de_overpass/lights/flourescent/flourescent_light_1.vmdl",
       "Position": [
-        -1000.0,
-        768.0,
+        -1064.0,
+        848.0,
         -32.0
       ],
       "Yaw": 90.0,
@@ -1516,8 +1682,8 @@
       "Id": "38d4741b-0ed4-5eda-b4c3-822232558c68",
       "Model": "models/de_overpass/lights/flourescent/flourescent_light_1.vmdl",
       "Position": [
-        -1200.0,
-        1024.0,
+        -1264.0,
+        1104.0,
         -32.0
       ],
       "Yaw": 90.0,
@@ -1527,8 +1693,8 @@
       "Id": "c76e8b89-719f-5411-a0c1-2fcb96444f45",
       "Model": "models/de_overpass/lights/flourescent/flourescent_light_1.vmdl",
       "Position": [
-        -1000.0,
-        1024.0,
+        -1064.0,
+        1104.0,
         -32.0
       ],
       "Yaw": 90.0,
@@ -1538,8 +1704,8 @@
       "Id": "d1f4e4a3-a209-5cfa-a2f1-dd1511fc80a0",
       "Model": "models/de_overpass/lights/flourescent/flourescent_light_1.vmdl",
       "Position": [
-        -1200.0,
-        1280.0,
+        -1264.0,
+        1360.0,
         -32.0
       ],
       "Yaw": 90.0,
@@ -1549,8 +1715,30 @@
       "Id": "ef6bcc0d-3d71-5ff5-b248-0a7e102851db",
       "Model": "models/de_overpass/lights/flourescent/flourescent_light_1.vmdl",
       "Position": [
-        -1000.0,
-        1280.0,
+        -1064.0,
+        1360.0,
+        -32.0
+      ],
+      "Yaw": 90.0,
+      "Scale": 1.0
+    },
+    {
+      "Id": "62ae6eaf-0690-5cb2-9886-3d3c2bf5e475",
+      "Model": "models/de_overpass/lights/flourescent/flourescent_light_1.vmdl",
+      "Position": [
+        -1264.0,
+        1616.0,
+        -32.0
+      ],
+      "Yaw": 90.0,
+      "Scale": 1.0
+    },
+    {
+      "Id": "e7f46c34-28b2-5ae0-90be-457ef406a564",
+      "Model": "models/de_overpass/lights/flourescent/flourescent_light_1.vmdl",
+      "Position": [
+        -1064.0,
+        1616.0,
         -32.0
       ],
       "Yaw": 90.0,
@@ -1558,10 +1746,10 @@
     },
     {
       "Id": "c2486c6a-596d-5184-9ec9-423ffc5e5420",
-      "Model": "models/de_overpass/street/street_bench_1.vmdl",
+      "Model": "models/de_overpass/street/street_bench_1/street_bench_1.vmdl",
       "Position": [
-        -948.0,
-        128.0,
+        -1008.0,
+        160.0,
         -192.0
       ],
       "Yaw": 180.0,
@@ -1571,8 +1759,8 @@
       "Id": "cef860ab-0c2c-5151-8d66-f17243c8eb87",
       "Model": "models/de_overpass/garbage/garbage_can/garbage_can_1.vmdl",
       "Position": [
-        -948.0,
-        208.0,
+        -1012.0,
+        240.0,
         -192.0
       ],
       "Yaw": 0.0,
@@ -1580,10 +1768,10 @@
     },
     {
       "Id": "e83c2347-0eee-5116-95ae-be908d78f792",
-      "Model": "models/de_overpass/street/street_bench_1.vmdl",
+      "Model": "models/de_overpass/street/street_bench_1/street_bench_1.vmdl",
       "Position": [
-        -948.0,
-        896.0,
+        -1008.0,
+        672.0,
         -192.0
       ],
       "Yaw": 180.0,
@@ -1593,15 +1781,37 @@
       "Id": "559e26ad-1c99-5b64-b562-16ce730a910e",
       "Model": "models/de_overpass/garbage/garbage_can/garbage_can_1.vmdl",
       "Position": [
-        -948.0,
-        976.0,
+        -1012.0,
+        752.0,
         -192.0
       ],
       "Yaw": 0.0,
       "Scale": 1.0
     },
     {
-      "Id": "38fb7b28-c488-59ef-9082-a9cd82faed70",
+      "Id": "c63c3807-c17c-5bc6-8b75-6fa3932e144a",
+      "Model": "models/de_overpass/street/street_bench_1/street_bench_1.vmdl",
+      "Position": [
+        -1008.0,
+        1184.0,
+        -192.0
+      ],
+      "Yaw": 180.0,
+      "Scale": 1.0
+    },
+    {
+      "Id": "f90ccf99-7fd0-5d2e-bceb-e8db4b00403e",
+      "Model": "models/de_overpass/garbage/garbage_can/garbage_can_1.vmdl",
+      "Position": [
+        -1012.0,
+        1264.0,
+        -192.0
+      ],
+      "Yaw": 0.0,
+      "Scale": 1.0
+    },
+    {
+      "Id": "784e15b0-27e8-5af2-83d3-64ecffa9de55",
       "Model": "models/props_vehicles/bus01_2.vmdl",
       "Position": [
         -64.0,
@@ -1612,29 +1822,29 @@
       "Scale": 1.0
     },
     {
-      "Id": "3f027829-3b79-53ea-98f7-12347d618b5a",
+      "Id": "ee4c4708-3579-5903-9100-fb106e077c41",
       "Model": "models/props_vehicles/taxi_city.vmdl",
       "Position": [
-        -616.0,
-        728.0,
+        -560.0,
+        760.0,
         0.0
       ],
       "Yaw": 0.0,
       "Scale": 1.0
     },
     {
-      "Id": "ee4c4708-3579-5903-9100-fb106e077c41",
+      "Id": "56940952-7a93-5b5a-8e1e-34a237148e1c",
       "Model": "models/props_vehicles/taxi_city.vmdl",
       "Position": [
         472.0,
-        712.0,
+        760.0,
         0.0
       ],
       "Yaw": 90.0,
       "Scale": 1.0
     },
     {
-      "Id": "56940952-7a93-5b5a-8e1e-34a237148e1c",
+      "Id": "041f5ba6-c625-5a1f-8276-d00810787ee5",
       "Model": "models/props_vehicles/taxi_city.vmdl",
       "Position": [
         -112.0,
@@ -1667,7 +1877,7 @@
       "Scale": 1.0
     },
     {
-      "Id": "041f5ba6-c625-5a1f-8276-d00810787ee5",
+      "Id": "c947836f-6c53-5090-8494-c9af94fb3b76",
       "Model": "models/props_vehicles/taxi_city.vmdl",
       "Position": [
         40.0,
@@ -1681,7 +1891,7 @@
       "Id": "2cebf5cc-74e9-5802-8894-0c9b2651f257",
       "Model": "models/vehicles/van_assault_01/van_assault_01.vmdl",
       "Position": [
-        496.0,
+        464.0,
         1440.0,
         0.0
       ],
@@ -1703,8 +1913,8 @@
       "Id": "c0f1b174-adb6-5475-a544-f5978341e077",
       "Model": "models/props_street/trashbin01.vmdl",
       "Position": [
-        290.0,
-        1124.0,
+        300.0,
+        1128.0,
         0.0
       ],
       "Yaw": 0.0,
@@ -1714,8 +1924,8 @@
       "Id": "bae97073-d885-57aa-84af-642b337f3990",
       "Model": "models/de_overpass/overpass_bus_station/overpass_bus_station.vmdl",
       "Position": [
-        572.0,
-        900.0,
+        528.0,
+        960.0,
         0.0
       ],
       "Yaw": 194.0,
@@ -1733,10 +1943,10 @@
       "Scale": 1.0
     },
     {
-      "Id": "870f8e34-7064-5a51-8fba-eef76c94a010",
+      "Id": "70064f17-fed1-548b-afbe-b5604c0eef4b",
       "Model": "models/props_junk/dumpster_2.vmdl",
       "Position": [
-        1104.0,
+        1100.0,
         1888.0,
         0.0
       ],
@@ -1748,7 +1958,7 @@
       "Model": "models/props_junk/trashcluster01a.vmdl",
       "Position": [
         896.0,
-        1552.0,
+        1560.0,
         0.0
       ],
       "Yaw": 90.0,
@@ -1759,7 +1969,7 @@
       "Model": "models/de_overpass/garbage/garbage_bag_1.vmdl",
       "Position": [
         1110.0,
-        1950.0,
+        1975.0,
         0.0
       ],
       "Yaw": 10.0,
@@ -1767,28 +1977,6 @@
     },
     {
       "Id": "940ba4b0-feb4-54d9-ab6d-d7128e0bf29b",
-      "Model": "models/de_overpass/garbage/garbage_bag_1.vmdl",
-      "Position": [
-        1090.0,
-        1975.0,
-        0.0
-      ],
-      "Yaw": 70.0,
-      "Scale": 1.0
-    },
-    {
-      "Id": "5bdde60d-8901-51ff-a40d-304ee559f3cd",
-      "Model": "models/de_overpass/garbage/garbage_bag_1.vmdl",
-      "Position": [
-        1118.0,
-        1990.0,
-        0.0
-      ],
-      "Yaw": 130.0,
-      "Scale": 1.0
-    },
-    {
-      "Id": "748a79a4-f624-5477-b2bf-92bc759d346b",
       "Model": "models/de_overpass/garbage/garbage_bag_1.vmdl",
       "Position": [
         1000.0,
@@ -1799,22 +1987,22 @@
       "Scale": 1.0
     },
     {
-      "Id": "bb35e883-1387-50af-890d-fada992dcbce",
+      "Id": "5bdde60d-8901-51ff-a40d-304ee559f3cd",
       "Model": "models/de_overpass/garbage/garbage_bag_1.vmdl",
       "Position": [
         930.0,
-        1600.0,
+        1640.0,
         0.0
       ],
       "Yaw": 200.0,
       "Scale": 1.0
     },
     {
-      "Id": "fbe22b3d-6435-51ce-b38b-69035dfe58fe",
+      "Id": "870f8e34-7064-5a51-8fba-eef76c94a010",
       "Model": "models/props_junk/dumpster_2.vmdl",
       "Position": [
-        930.0,
-        2330.0,
+        940.0,
+        2320.0,
         0.0
       ],
       "Yaw": 90.0,
@@ -1912,74 +2100,52 @@
       "Id": "d291e410-e3de-560d-93ae-3e39bad0fe81",
       "Model": "models/props_urban/curb_straight001_256.vmdl",
       "Position": [
-        -96.0,
-        -1344.0,
+        624.0,
+        384.0,
         0.0
       ],
-      "Yaw": 0.0,
+      "Yaw": 180.0,
       "Scale": 1.0
     },
     {
       "Id": "dc8f2d9d-1320-516a-b1b5-e2da8e3c0c43",
       "Model": "models/props_urban/curb_straight001_256.vmdl",
       "Position": [
-        -96.0,
-        -1088.0,
+        624.0,
+        -128.0,
         0.0
       ],
-      "Yaw": 0.0,
-      "Scale": 1.0
-    },
-    {
-      "Id": "e8394b7c-f97b-55db-a671-7127148e0fea",
-      "Model": "models/props_urban/curb_straight001_256.vmdl",
-      "Position": [
-        -96.0,
-        -832.0,
-        0.0
-      ],
-      "Yaw": 0.0,
+      "Yaw": 180.0,
       "Scale": 1.0
     },
     {
       "Id": "2ebfd721-721e-594e-8e76-f116ba221126",
       "Model": "models/props_urban/curb_straight001_32.vmdl",
       "Position": [
-        -96.0,
-        -688.0,
+        624.0,
+        -272.0,
         0.0
       ],
-      "Yaw": 0.0,
+      "Yaw": 180.0,
+      "Scale": 1.0
+    },
+    {
+      "Id": "e8394b7c-f97b-55db-a671-7127148e0fea",
+      "Model": "models/props_urban/curb_straight001_256.vmdl",
+      "Position": [
+        496.0,
+        -288.0,
+        0.0
+      ],
+      "Yaw": 90.0,
       "Scale": 1.0
     },
     {
       "Id": "8a62bcb3-99d7-52a4-bf06-d2cfae15384f",
       "Model": "models/props_urban/curb_straight001_256.vmdl",
       "Position": [
-        -224.0,
-        -672.0,
-        0.0
-      ],
-      "Yaw": 90.0,
-      "Scale": 1.0
-    },
-    {
-      "Id": "c2d06106-d5bb-506b-a273-49362fbe5de5",
-      "Model": "models/props_urban/curb_straight001_128.vmdl",
-      "Position": [
-        -416.0,
-        -672.0,
-        0.0
-      ],
-      "Yaw": 90.0,
-      "Scale": 1.0
-    },
-    {
-      "Id": "e1be6ebc-fbdc-5b1e-a95c-72457af50150",
-      "Model": "models/props_urban/curb_straight001_32.vmdl",
-      "Position": [
-        -496.0,
-        -672.0,
+        240.0,
+        -288.0,
         0.0
       ],
       "Yaw": 90.0,
@@ -1989,52 +2155,63 @@
       "Id": "f65c4d9f-f3f0-5e6b-a1a2-d30a0574e938",
       "Model": "models/props_urban/curb_straight001_256.vmdl",
       "Position": [
-        -384.0,
-        -608.0,
+        -16.0,
+        -288.0,
         0.0
       ],
-      "Yaw": 270.0,
-      "Scale": 1.0
-    },
-    {
-      "Id": "59b0045e-10dd-59a2-9d1d-3890e675bdc9",
-      "Model": "models/props_urban/curb_straight001_128.vmdl",
-      "Position": [
-        -192.0,
-        -608.0,
-        0.0
-      ],
-      "Yaw": 270.0,
-      "Scale": 1.0
-    },
-    {
-      "Id": "23e2af53-aa2b-52f5-837e-6564b60a7cf5",
-      "Model": "models/props_urban/curb_straight001_32.vmdl",
-      "Position": [
-        -112.0,
-        -608.0,
-        0.0
-      ],
-      "Yaw": 270.0,
+      "Yaw": 90.0,
       "Scale": 1.0
     },
     {
       "Id": "e80dc1ad-e4d1-5ffd-bb02-7bdcda3f57aa",
       "Model": "models/props_urban/curb_straight001_256.vmdl",
       "Position": [
-        -96.0,
-        -480.0,
+        -272.0,
+        -288.0,
         0.0
       ],
-      "Yaw": 0.0,
+      "Yaw": 90.0,
       "Scale": 1.0
     },
     {
       "Id": "ee96519d-18cd-5a07-9cc2-96ee14620773",
       "Model": "models/props_urban/curb_straight001_64.vmdl",
       "Position": [
-        -96.0,
-        -320.0,
+        -432.0,
+        -288.0,
+        0.0
+      ],
+      "Yaw": 90.0,
+      "Scale": 1.0
+    },
+    {
+      "Id": "e1be6ebc-fbdc-5b1e-a95c-72457af50150",
+      "Model": "models/props_urban/curb_straight001_32.vmdl",
+      "Position": [
+        -480.0,
+        -288.0,
+        0.0
+      ],
+      "Yaw": 90.0,
+      "Scale": 1.0
+    },
+    {
+      "Id": "b44cca36-d6f5-5f19-86fe-42d4d910bc01",
+      "Model": "models/props_urban/curb_straight001_64.vmdl",
+      "Position": [
+        -512.0,
+        -256.0,
+        0.0
+      ],
+      "Yaw": 0.0,
+      "Scale": 1.0
+    },
+    {
+      "Id": "d4234635-fb79-54f6-8fb4-fb9c0e0d9c9d",
+      "Model": "models/props_urban/curb_straight001_64.vmdl",
+      "Position": [
+        -512.0,
+        -192.0,
         0.0
       ],
       "Yaw": 0.0,
@@ -2044,206 +2221,151 @@
       "Id": "f8cb238d-ffb6-5700-8208-d207c77a316e",
       "Model": "models/props_urban/curb_straight001_256.vmdl",
       "Position": [
-        -177.0,
-        -165.0,
+        -384.0,
+        -160.0,
         0.0
       ],
-      "Yaw": 39.0,
+      "Yaw": 270.0,
       "Scale": 1.0
     },
     {
       "Id": "e1d47082-5d37-512a-866a-48a703c583ac",
       "Model": "models/props_urban/curb_straight001_256.vmdl",
       "Position": [
-        -338.0,
-        33.0,
+        -128.0,
+        -160.0,
         0.0
       ],
-      "Yaw": 39.0,
-      "Scale": 1.0
-    },
-    {
-      "Id": "b44cca36-d6f5-5f19-86fe-42d4d910bc01",
-      "Model": "models/props_urban/curb_straight001_64.vmdl",
-      "Position": [
-        -439.0,
-        157.0,
-        0.0
-      ],
-      "Yaw": 39.0,
-      "Scale": 1.0
-    },
-    {
-      "Id": "2511a4fd-5550-5372-8167-9d717468d2b7",
-      "Model": "models/props_urban/curb_straight001_32.vmdl",
-      "Position": [
-        -469.0,
-        195.0,
-        0.0
-      ],
-      "Yaw": 39.0,
-      "Scale": 1.0
-    },
-    {
-      "Id": "d4234635-fb79-54f6-8fb4-fb9c0e0d9c9d",
-      "Model": "models/props_urban/curb_straight001_64.vmdl",
-      "Position": [
-        528.0,
-        576.0,
-        0.0
-      ],
-      "Yaw": 90.0,
+      "Yaw": 270.0,
       "Scale": 1.0
     },
     {
       "Id": "24493951-15e5-5362-9df1-1313752b5fe6",
       "Model": "models/props_urban/curb_straight001_64.vmdl",
       "Position": [
-        496.0,
-        288.0,
+        32.0,
+        -160.0,
         0.0
       ],
-      "Yaw": 180.0,
+      "Yaw": 270.0,
+      "Scale": 1.0
+    },
+    {
+      "Id": "23e2af53-aa2b-52f5-837e-6564b60a7cf5",
+      "Model": "models/props_urban/curb_straight001_32.vmdl",
+      "Position": [
+        80.0,
+        -160.0,
+        0.0
+      ],
+      "Yaw": 270.0,
       "Scale": 1.0
     },
     {
       "Id": "8e285362-2c1b-5e44-8ba5-64175ddd480d",
       "Model": "models/props_urban/curb_straight001_256.vmdl",
       "Position": [
-        254.0,
-        -70.0,
+        224.0,
+        -160.0,
         0.0
       ],
-      "Yaw": 141.0,
+      "Yaw": 270.0,
       "Scale": 1.0
     },
     {
       "Id": "631a2981-8dd2-5e0d-b5e9-46b7fbe081e1",
       "Model": "models/props_urban/curb_straight001_64.vmdl",
       "Position": [
-        153.0,
-        -195.0,
+        384.0,
+        -160.0,
         0.0
       ],
-      "Yaw": 141.0,
+      "Yaw": 270.0,
       "Scale": 1.0
     },
     {
-      "Id": "84c3cde2-43cb-5039-8a3b-d0895786a9dc",
+      "Id": "2511a4fd-5550-5372-8167-9d717468d2b7",
       "Model": "models/props_urban/curb_straight001_32.vmdl",
       "Position": [
-        123.0,
-        -232.0,
+        432.0,
+        -160.0,
         0.0
       ],
-      "Yaw": 141.0,
+      "Yaw": 270.0,
       "Scale": 1.0
     },
     {
       "Id": "1b259e63-0fe5-5cb9-9c20-7db0c573d217",
       "Model": "models/props_urban/curb_straight001_256.vmdl",
       "Position": [
-        96.0,
-        -393.0,
-        0.0
-      ],
-      "Yaw": 180.0,
-      "Scale": 1.0
-    },
-    {
-      "Id": "e666ccf5-ebd4-5715-93fd-79b1f59bed54",
-      "Model": "models/props_urban/curb_straight001_256.vmdl",
-      "Position": [
-        96.0,
-        -649.0,
-        0.0
-      ],
-      "Yaw": 180.0,
-      "Scale": 1.0
-    },
-    {
-      "Id": "17004f2b-b4ce-553c-83dc-b0d0d3b1390d",
-      "Model": "models/props_urban/curb_straight001_256.vmdl",
-      "Position": [
-        96.0,
-        -905.0,
-        0.0
-      ],
-      "Yaw": 180.0,
-      "Scale": 1.0
-    },
-    {
-      "Id": "eb589698-3991-5879-adf4-63797cc9d608",
-      "Model": "models/props_urban/curb_straight001_256.vmdl",
-      "Position": [
-        96.0,
-        -1161.0,
-        0.0
-      ],
-      "Yaw": 180.0,
-      "Scale": 1.0
-    },
-    {
-      "Id": "e3fdc8a2-ce20-519e-bc2d-db42a02c4cdd",
-      "Model": "models/props_urban/curb_straight001_128.vmdl",
-      "Position": [
-        96.0,
-        -1353.0,
-        0.0
-      ],
-      "Yaw": 180.0,
-      "Scale": 1.0
-    },
-    {
-      "Id": "b5a5ad1c-3520-5af9-b4d7-afe5e5c176ad",
-      "Model": "models/props_urban/curb_straight001_32.vmdl",
-      "Position": [
-        96.0,
-        -1433.0,
-        0.0
-      ],
-      "Yaw": 180.0,
-      "Scale": 1.0
-    },
-    {
-      "Id": "3411dcb5-cdf0-535d-a1f5-56c5c421c4f5",
-      "Model": "models/de_overpass/lights/streetlight/street_light_03.vmdl",
-      "Position": [
-        -116.0,
-        -1376.0,
+        464.0,
+        -32.0,
         0.0
       ],
       "Yaw": 0.0,
       "Scale": 1.0
     },
     {
-      "Id": "a1316e86-f1a3-5962-9de5-6105d9efc0ba",
-      "Model": "models/props_street/firehydrant.vmdl",
+      "Id": "e666ccf5-ebd4-5715-93fd-79b1f59bed54",
+      "Model": "models/props_urban/curb_straight001_256.vmdl",
       "Position": [
-        -116.0,
-        -1056.0,
+        464.0,
+        224.0,
         0.0
       ],
-      "Yaw": 90.0,
+      "Yaw": 0.0,
+      "Scale": 1.0
+    },
+    {
+      "Id": "c2d06106-d5bb-506b-a273-49362fbe5de5",
+      "Model": "models/props_urban/curb_straight001_128.vmdl",
+      "Position": [
+        464.0,
+        416.0,
+        0.0
+      ],
+      "Yaw": 0.0,
+      "Scale": 1.0
+    },
+    {
+      "Id": "84c3cde2-43cb-5039-8a3b-d0895786a9dc",
+      "Model": "models/props_urban/curb_straight001_32.vmdl",
+      "Position": [
+        464.0,
+        496.0,
+        0.0
+      ],
+      "Yaw": 0.0,
+      "Scale": 1.0
+    },
+    {
+      "Id": "3411dcb5-cdf0-535d-a1f5-56c5c421c4f5",
+      "Model": "models/de_overpass/lights/streetlight/street_light_03.vmdl",
+      "Position": [
+        648.0,
+        416.0,
+        0.0
+      ],
+      "Yaw": 180.0,
       "Scale": 1.0
     },
     {
       "Id": "815c0e3d-9a68-5907-bc9b-e28e16e78b8d",
       "Model": "models/props_street/trashbin01.vmdl",
       "Position": [
-        -116.0,
-        -896.0,
+        648.0,
+        -64.0,
         0.0
       ],
-      "Yaw": 90.0,
+      "Yaw": 270.0,
       "Scale": 1.0
     },
     {
       "Id": "8e235003-128b-5bc4-81f5-253ea8f0f20d",
       "Model": "models/de_overpass/lights/streetlight/street_light_03.vmdl",
       "Position": [
-        -192.0,
-        -692.0,
+        528.0,
+        -312.0,
         0.0
       ],
       "Yaw": 90.0,
@@ -2253,8 +2375,30 @@
       "Id": "bbdf2d43-ac85-503e-9489-404814964aeb",
       "Model": "models/props_street/mail_dropbox.vmdl",
       "Position": [
+        208.0,
+        -312.0,
+        0.0
+      ],
+      "Yaw": 180.0,
+      "Scale": 1.0
+    },
+    {
+      "Id": "a1316e86-f1a3-5962-9de5-6105d9efc0ba",
+      "Model": "models/props_street/firehydrant.vmdl",
+      "Position": [
         -416.0,
-        -588.0,
+        -136.0,
+        0.0
+      ],
+      "Yaw": 0.0,
+      "Scale": 1.0
+    },
+    {
+      "Id": "1b32e52e-dbc8-51b3-aa63-47da56a473fc",
+      "Model": "models/props_street/trashbin01.vmdl",
+      "Position": [
+        -256.0,
+        -136.0,
         0.0
       ],
       "Yaw": 0.0,
@@ -2264,95 +2408,40 @@
       "Id": "e1d811b0-86db-548d-a6d3-d12e811ac4c1",
       "Model": "models/de_overpass/lights/streetlight/street_light_03.vmdl",
       "Position": [
-        -116.0,
-        -512.0,
-        0.0
-      ],
-      "Yaw": 0.0,
-      "Scale": 1.0
-    },
-    {
-      "Id": "fda93e0a-825c-5dbf-b23f-45e1ee9f5f83",
-      "Model": "models/props_street/firehydrant.vmdl",
-      "Position": [
-        -273.0,
-        -79.0,
-        0.0
-      ],
-      "Yaw": 129.0,
-      "Scale": 1.0
-    },
-    {
-      "Id": "1b32e52e-dbc8-51b3-aa63-47da56a473fc",
-      "Model": "models/props_street/trashbin01.vmdl",
-      "Position": [
-        -374.0,
-        46.0,
-        0.0
-      ],
-      "Yaw": 129.0,
-      "Scale": 1.0
-    },
-    {
-      "Id": "8ee1e46e-3d93-5bde-b5f8-d7df8ddef1fb",
-      "Model": "models/de_overpass/lights/streetlight/street_light_03.vmdl",
-      "Position": [
-        249.0,
-        -108.0,
-        0.0
-      ],
-      "Yaw": 141.0,
-      "Scale": 1.0
-    },
-    {
-      "Id": "371e14d0-7a2a-508b-b6e4-1d4105c746c2",
-      "Model": "models/props_street/firehydrant.vmdl",
-      "Position": [
-        116.0,
-        -521.0,
+        -96.0,
+        -136.0,
         0.0
       ],
       "Yaw": 270.0,
-      "Scale": 1.0
-    },
-    {
-      "Id": "5df25b60-3742-594a-89ed-8ccc82561d9c",
-      "Model": "models/props_street/trashbin01.vmdl",
-      "Position": [
-        116.0,
-        -681.0,
-        0.0
-      ],
-      "Yaw": 270.0,
-      "Scale": 1.0
-    },
-    {
-      "Id": "91ca854a-b79a-5ac5-8227-abac404c8fef",
-      "Model": "models/de_overpass/lights/streetlight/street_light_03.vmdl",
-      "Position": [
-        116.0,
-        -841.0,
-        0.0
-      ],
-      "Yaw": 180.0,
       "Scale": 1.0
     },
     {
       "Id": "bc43a847-06ba-5cf1-8e84-8b04edaf4ffe",
       "Model": "models/props_street/mail_dropbox.vmdl",
       "Position": [
-        116.0,
-        -1161.0,
+        352.0,
+        -136.0,
         0.0
       ],
-      "Yaw": 270.0,
+      "Yaw": 0.0,
       "Scale": 1.0
     },
     {
-      "Id": "8c1eb690-30eb-5900-8c01-00a56ddef5af",
+      "Id": "8ee1e46e-3d93-5bde-b5f8-d7df8ddef1fb",
       "Model": "models/de_overpass/lights/streetlight/street_light_03.vmdl",
       "Position": [
-        -108.0,
+        440.0,
+        96.0,
+        0.0
+      ],
+      "Yaw": 0.0,
+      "Scale": 1.0
+    },
+    {
+      "Id": "91ca854a-b79a-5ac5-8227-abac404c8fef",
+      "Model": "models/de_overpass/lights/streetlight/street_light_03.vmdl",
+      "Position": [
+        -564.0,
         540.0,
         0.0
       ],
@@ -2360,40 +2449,18 @@
       "Scale": 1.0
     },
     {
+      "Id": "8c1eb690-30eb-5900-8c01-00a56ddef5af",
+      "Model": "models/de_overpass/lights/streetlight/street_light_03.vmdl",
+      "Position": [
+        638.0,
+        663.0,
+        0.0
+      ],
+      "Yaw": 194.0,
+      "Scale": 1.0
+    },
+    {
       "Id": "cb0b25f0-4b0e-5c5b-a607-7e3604bad05c",
-      "Model": "models/de_overpass/lights/streetlight/street_light_03.vmdl",
-      "Position": [
-        672.0,
-        525.0,
-        0.0
-      ],
-      "Yaw": 194.0,
-      "Scale": 1.0
-    },
-    {
-      "Id": "6d4d07ed-29e8-54a9-b8b3-a5549c26d19a",
-      "Model": "models/de_overpass/lights/streetlight/street_light_03.vmdl",
-      "Position": [
-        570.0,
-        932.0,
-        0.0
-      ],
-      "Yaw": 194.0,
-      "Scale": 1.0
-    },
-    {
-      "Id": "b90435ca-f8fa-5252-ae32-64320c9d5d85",
-      "Model": "models/de_overpass/lights/streetlight/street_light_03.vmdl",
-      "Position": [
-        565.0,
-        1353.0,
-        0.0
-      ],
-      "Yaw": 166.0,
-      "Scale": 1.0
-    },
-    {
-      "Id": "95cc920b-7fc9-5f53-8b7f-ca8fdfc872b1",
       "Model": "models/de_overpass/lights/streetlight/street_light_03.vmdl",
       "Position": [
         655.0,
@@ -2404,7 +2471,7 @@
       "Scale": 1.0
     },
     {
-      "Id": "9889689a-c014-597c-9ff4-0db31a713346",
+      "Id": "6d4d07ed-29e8-54a9-b8b3-a5549c26d19a",
       "Model": "models/de_overpass/lights/streetlight/street_light_03.vmdl",
       "Position": [
         235.0,
@@ -2415,7 +2482,7 @@
       "Scale": 1.0
     },
     {
-      "Id": "b95cf04f-e6a8-51f0-83fd-c2b168f4ec1b",
+      "Id": "b90435ca-f8fa-5252-ae32-64320c9d5d85",
       "Model": "models/de_overpass/lights/streetlight/street_light_03.vmdl",
       "Position": [
         -185.0,
@@ -2426,7 +2493,7 @@
       "Scale": 1.0
     },
     {
-      "Id": "9a3b9dc3-7725-5532-916e-e80b405758db",
+      "Id": "95cc920b-7fc9-5f53-8b7f-ca8fdfc872b1",
       "Model": "models/de_overpass/lights/streetlight/street_light_03.vmdl",
       "Position": [
         -605.0,
@@ -2437,7 +2504,7 @@
       "Scale": 1.0
     },
     {
-      "Id": "53012672-65a2-5dc8-bae3-53d98ea60f01",
+      "Id": "9889689a-c014-597c-9ff4-0db31a713346",
       "Model": "models/de_overpass/lights/streetlight/street_light_03.vmdl",
       "Position": [
         -549.0,
@@ -2446,19 +2513,390 @@
       ],
       "Yaw": 14.0,
       "Scale": 1.0
-    },
-    {
-      "Id": "4053f416-1483-5875-9ddc-2fedd810a877",
-      "Model": "models/de_overpass/lights/streetlight/street_light_03.vmdl",
-      "Position": [
-        -587.0,
-        866.0,
-        0.0
-      ],
-      "Yaw": 346.0,
-      "Scale": 1.0
     }
   ],
+  "Lights": [
+    {
+      "Id": "39ec4832-4859-5cb3-b675-cc7343d31fbc",
+      "Position": [
+        -160.0,
+        160.0,
+        320.0
+      ],
+      "Color": "255 226 186",
+      "Brightness": 1500.0,
+      "Range": 600.0,
+      "CastShadows": true
+    },
+    {
+      "Id": "a7c9becf-694b-50de-a223-89621ed6f312",
+      "Position": [
+        128.0,
+        160.0,
+        320.0
+      ],
+      "Color": "255 226 186",
+      "Brightness": 1500.0,
+      "Range": 600.0,
+      "CastShadows": true
+    },
+    {
+      "Id": "b9b552cc-0443-59b9-a780-475c1a540e2a",
+      "Position": [
+        -64.0,
+        424.0,
+        160.0
+      ],
+      "Color": "255 226 186",
+      "Brightness": 800.0,
+      "Range": 400.0,
+      "CastShadows": true
+    },
+    {
+      "Id": "6d0532d9-6031-5069-9b4e-f8cefb2a8fd2",
+      "Position": [
+        0.0,
+        432.0,
+        320.0
+      ],
+      "Color": "255 226 186",
+      "Brightness": 1200.0,
+      "Range": 500.0,
+      "CastShadows": true
+    },
+    {
+      "Id": "000774e2-4048-50dc-894b-e25c8155e2e5",
+      "Position": [
+        -1176.0,
+        -176.0,
+        -56.0
+      ],
+      "Color": "215 230 255",
+      "Brightness": 1100.0,
+      "Range": 420.0,
+      "CastShadows": true
+    },
+    {
+      "Id": "cc63af9f-2286-59b0-8ed2-891b9fa0aced",
+      "Position": [
+        -1176.0,
+        208.0,
+        -56.0
+      ],
+      "Color": "215 230 255",
+      "Brightness": 1100.0,
+      "Range": 420.0,
+      "CastShadows": true
+    },
+    {
+      "Id": "45b9d6c1-b7b8-574e-ac74-b398f2a8e211",
+      "Position": [
+        -1176.0,
+        592.0,
+        -56.0
+      ],
+      "Color": "215 230 255",
+      "Brightness": 1100.0,
+      "Range": 420.0,
+      "CastShadows": true
+    },
+    {
+      "Id": "18bd0b00-9ccb-5cbe-b3ec-c1239cb5634c",
+      "Position": [
+        -1176.0,
+        976.0,
+        -56.0
+      ],
+      "Color": "215 230 255",
+      "Brightness": 1100.0,
+      "Range": 420.0,
+      "CastShadows": true
+    },
+    {
+      "Id": "27524782-cb1a-5ad1-a44b-5daae86b09e0",
+      "Position": [
+        -1176.0,
+        1360.0,
+        -56.0
+      ],
+      "Color": "215 230 255",
+      "Brightness": 1100.0,
+      "Range": 420.0,
+      "CastShadows": true
+    },
+    {
+      "Id": "1a8eb3d5-0a4d-5259-9acb-d196e580fa49",
+      "Position": [
+        -780.0,
+        -224.0,
+        40.0
+      ],
+      "Color": "215 230 255",
+      "Brightness": 600.0,
+      "Range": 300.0,
+      "CastShadows": true
+    },
+    {
+      "Id": "3686bec9-b46c-5847-90ca-e51d5f9a2933",
+      "Position": [
+        -820.0,
+        1536.0,
+        40.0
+      ],
+      "Color": "215 230 255",
+      "Brightness": 600.0,
+      "Range": 300.0,
+      "CastShadows": true
+    },
+    {
+      "Id": "9b3af8d2-47d7-58b7-a131-7ea7855da320",
+      "Position": [
+        1056.0,
+        1800.0,
+        160.0
+      ],
+      "Color": "255 200 140",
+      "Brightness": 600.0,
+      "Range": 400.0,
+      "CastShadows": true
+    }
+  ],
+  "Decals": [
+    {
+      "Id": "6032c73e-d570-5d09-9555-19b17ed4e0a0",
+      "Material": "materials/decals/bombsite_letter_a_spray.vmat",
+      "Position": [
+        -16.0,
+        1290.0,
+        0.0
+      ],
+      "Normal": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "Rotation": 0.0,
+      "Width": 192.0,
+      "Height": 192.0
+    },
+    {
+      "Id": "3cf79e21-eb27-58c4-8207-3a3bcd45a447",
+      "Material": "materials/de_inferno/decals/inferno_bombsite_signs_a_01.vmat",
+      "Position": [
+        48.0,
+        1792.0,
+        176.0
+      ],
+      "Normal": [
+        0.0,
+        -1.0,
+        0.0
+      ],
+      "Rotation": 0.0,
+      "Width": 256.0,
+      "Height": 256.0
+    },
+    {
+      "Id": "1e878b28-c48b-5a75-a2ce-9099d19a7b12",
+      "Material": "materials/decals/bombsite_a.vmat",
+      "Position": [
+        -686.0,
+        1720.0,
+        160.0
+      ],
+      "Normal": [
+        0.97,
+        0.243,
+        0.0
+      ],
+      "Rotation": 0.0,
+      "Width": 160.0,
+      "Height": 160.0
+    },
+    {
+      "Id": "4b9892c0-9399-507b-8a87-465105acfece",
+      "Material": "materials/concrete/roadcrosswalk_overlay_2.vmat",
+      "Position": [
+        368.0,
+        -224.0,
+        0.0
+      ],
+      "Normal": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "Rotation": 90.0,
+      "Width": 128.0,
+      "Height": 96.0
+    },
+    {
+      "Id": "75f51408-0d9d-5837-ab47-33363341123c",
+      "Material": "materials/concrete/roadcrosswalk_overlay_2.vmat",
+      "Position": [
+        544.0,
+        -40.0,
+        0.0
+      ],
+      "Normal": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "Rotation": 0.0,
+      "Width": 160.0,
+      "Height": 96.0
+    },
+    {
+      "Id": "ceaf4cd0-ef6f-5e92-9c1b-2536e55fa9bf",
+      "Material": "materials/cs_office/cs_poster_achieve_opaque.vmat",
+      "Position": [
+        -288.0,
+        1792.0,
+        352.0
+      ],
+      "Normal": [
+        0.0,
+        -1.0,
+        0.0
+      ],
+      "Rotation": 0.0,
+      "Width": 192.0,
+      "Height": 256.0
+    },
+    {
+      "Id": "0a7e452d-7984-5552-b0c1-e3cce2655d0b",
+      "Material": "materials/cs_office/cs_poster_mondays_opaque.vmat",
+      "Position": [
+        352.0,
+        1792.0,
+        352.0
+      ],
+      "Normal": [
+        0.0,
+        -1.0,
+        0.0
+      ],
+      "Rotation": 0.0,
+      "Width": 192.0,
+      "Height": 256.0
+    },
+    {
+      "Id": "73f4bb16-9287-5bf2-b122-a88425bd42ff",
+      "Material": "materials/cs_office/cs_poster_toys.vmat",
+      "Position": [
+        -512.0,
+        512.0,
+        352.0
+      ],
+      "Normal": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "Rotation": 0.0,
+      "Width": 192.0,
+      "Height": 256.0
+    },
+    {
+      "Id": "62afd07b-8635-5c44-82d1-2fb3b5492a01",
+      "Material": "materials/cs_office/cs_poster_greed.vmat",
+      "Position": [
+        624.0,
+        832.0,
+        352.0
+      ],
+      "Normal": [
+        -0.97,
+        -0.243,
+        0.0
+      ],
+      "Rotation": 0.0,
+      "Width": 192.0,
+      "Height": 256.0
+    },
+    {
+      "Id": "9ba24cc4-866e-575b-94a7-af518d658c12",
+      "Material": "materials/models/props/de_overpass/overpass_billboard_3.vmat",
+      "Position": [
+        0.0,
+        512.0,
+        440.0
+      ],
+      "Normal": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "Rotation": 0.0,
+      "Width": 448.0,
+      "Height": 112.0
+    },
+    {
+      "Id": "0b9eeb4f-b72d-51e5-9b76-2d46466de07e",
+      "Material": "materials/de_overpass/graffiti/overpass_graffiti_monster_1.vmat",
+      "Position": [
+        1136.0,
+        1840.0,
+        80.0
+      ],
+      "Normal": [
+        -1.0,
+        0.0,
+        0.0
+      ],
+      "Rotation": 0.0,
+      "Width": 192.0,
+      "Height": 128.0
+    },
+    {
+      "Id": "10b29d69-dd07-5f50-8921-07accceaf398",
+      "Material": "materials/de_overpass/graffiti/overpass_graffiti_dragon_01.vmat",
+      "Position": [
+        800.0,
+        1680.0,
+        80.0
+      ],
+      "Normal": [
+        0.0,
+        -1.0,
+        0.0
+      ],
+      "Rotation": 0.0,
+      "Width": 224.0,
+      "Height": 112.0
+    },
+    {
+      "Id": "2ffa689f-aeb7-5661-9008-2e4e3b0c7146",
+      "Material": "materials/de_overpass/graffiti/overpass_graffiti_tspawn_01.vmat",
+      "Position": [
+        -320.0,
+        64.0,
+        96.0
+      ],
+      "Normal": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "Rotation": 0.0,
+      "Width": 160.0,
+      "Height": 96.0
+    }
+  ],
+  "Lighting": {
+    "Sun": true,
+    "SunPitch": 55.0,
+    "SunYaw": 60.0,
+    "SunColor": "255 240 220",
+    "SunBrightness": 2.0,
+    "SunShadows": true,
+    "AmbientColor": "150 180 225",
+    "AmbientIntensity": 1.0,
+    "Sky": true,
+    "SkyMaterial": "materials/skybox/sky_cs15_daylight01_hdr.vmat",
+    "SkyBrightness": 1.0
+  },
   "Build": {
     "FloorThickness": 16,
     "PerimeterWalls": true,
@@ -2469,6 +2907,9 @@
     "WallMaterial": "materials/de_inferno/brick/inferno_brick_02.vmat",
     "ObstacleMaterial": "materials/cs_italy/hpe_plaster_wall_red.vmat",
     "CeilingMaterial": "materials/de_train/hr_train_s2/concrete/hrts2_concrete_floor_01.vmat"
+  },
+  "Export": {
+    "BakeLighting": true
   },
   "Plugins": {
     "concept-sketch": {
@@ -2486,18 +2927,22 @@
       "TextureViews": 32,
       "TexelSize": 0,
       "Labels": {
-        "977fe108-c08d-5f5b-8393-a284d4e1f49c": "loading dock yard behind a theatre, roll-up doors",
-        "cfa2e307-b24a-574b-b99a-12675b229017": "Manhattan avenue, asphalt street with lane markings, shop fronts",
-        "2ea44087-00ad-5003-a1e0-0f9155ae9a26": "Manhattan avenue, asphalt street with lane markings, theatre marquees",
+        "9a491cc3-2d7f-537b-aa36-6e7618cb6fc4": "souvenir shop interior, I love NY t-shirts, shelves, fluorescent lights",
+        "dd2d8620-e220-56b3-8c79-f8b0612e75b1": "shop front, pulled-down grey security shutter",
+        "5f827edc-14ed-59e5-88d1-f9e4f68b9505": "building facade above the shop, brick",
+        "315bcc2e-18d7-585c-a564-1f5666742288": "shop upper floor, broken shop window overlooking Times Square",
+        "9dbd804c-7779-5587-a293-28c863e7b63b": "stopped escalator, steel steps",
+        "4ca538eb-aadd-5ad8-9db7-5227ec182962": "shop back door",
+        "9921f81b-b6a5-5fe2-a54b-23ace018ffe5": "West 42nd Street, asphalt with lane markings, shop fronts",
         "c554e3b5-6d1e-5953-ace4-f36eddb4b360": "Broadway, asphalt street with lane markings, neon billboards",
-        "0e5d6ce1-949f-5adf-8896-2166e040b6c3": "red FDNY fire engine, chrome details",
-        "ccc046a0-c427-5f47-b847-2fb1397a7221": "top of a red FDNY fire engine, diamond plate",
-        "86829629-9819-58fa-85ec-33b927eba3e7": "fire engine aerial ladder, steel rungs",
-        "2a32b0c7-76f4-5df5-a4d1-921119417631": "fire engine ladder turntable",
-        "781dbf29-cf2c-5c64-b6b4-1627270ea4ee": "subway station entrance stairs, green railings, white tiled walls",
+        "a955d1ad-0560-5606-843c-961fb429e3cd": "red FDNY fire engine parked at the curb",
+        "781dbf29-cf2c-5c64-b6b4-1627270ea4ee": "subway station entrance stairs, white tiled walls",
+        "dc585ae3-0c1e-5dae-9375-f0d85dfa348a": "subway entrance lintel, brick",
         "77f06d24-46c7-5230-8639-a52cbcd78156": "subway station platform, white ceramic tiles, fluorescent lights",
-        "58d9a1c2-18e8-5a2f-8b46-d69a6bab2611": "subway station exit stairs, green railings, white tiled walls",
+        "58d9a1c2-18e8-5a2f-8b46-d69a6bab2611": "subway station exit stairs, white tiled walls",
+        "532cf58f-5766-5f83-9302-69599a851101": "subway exit lintel, brick",
         "630d8e3a-ac74-50ef-8f00-ee84a9f57c7a": "subway track bed, rails and ballast",
+        "f35b90fb-8c20-5b5d-8ea3-90da21f9da20": "invisible player clip over the tracks",
         "4e453dac-e16b-5533-8936-ffee6ce1f117": "Times Square plaza, red asphalt, giant LED billboards, neon signs",
         "d5b4600d-9e30-5170-accb-baeee368547a": "red glass bleacher steps",
         "1fcb5ad8-a17e-5067-adce-f621bc86964b": "narrow back alley courtyard, fire escapes, brick walls",
