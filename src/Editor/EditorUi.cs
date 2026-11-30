@@ -197,6 +197,8 @@ public partial class EditorUi : Control
     public event Action PropertiesEdited;   // any selection property control changed
     public event Action SettingsEdited;     // build/export/grid controls changed
     public event Action WallProfileRequested, MaterialPickRequested, PropModelPickRequested;
+    /// <summary>The Material field was right-clicked: back to the map's material (obstacles).</summary>
+    public event Action MaterialResetRequested;
     /// <summary>A build material field was clicked (pick) or right-clicked (reset).</summary>
     public event Action<BuildMaterial> BuildMaterialPickRequested, BuildMaterialResetRequested;
     public event Action ProfileKindChanged, ProfileResetRequested, ProfileEditStarted, ProfileChanged;
@@ -334,7 +336,7 @@ public partial class EditorUi : Control
         LightColor.Pressed += () => ColorPickOpened?.Invoke();
         LightColor.PopupClosed += () => ColorPickClosed?.Invoke();
         WallProfile.Pressed += () => WallProfileRequested?.Invoke();
-        MaterialPick.Pressed += () => MaterialPickRequested?.Invoke();
+        BindPick(MaterialPick, () => MaterialPickRequested?.Invoke(), () => MaterialResetRequested?.Invoke());
         PropModelPick.Pressed += () => PropModelPickRequested?.Invoke();
         foreach (var (b, which) in BuildMaterialButtons())
         {
@@ -537,7 +539,21 @@ public partial class EditorUi : Control
     public void SetMaterial(string material)
     {
         ShowMaterial(MaterialPick, material);
+        MaterialPick.Modulate = SurfaceScaleRow.Modulate = Colors.White;
+        SurfaceScale.Editable = true;
         MaterialPick.TooltipText = string.IsNullOrEmpty(material) ? "Choose a CS2 material for this surface." : material + "\nClick to choose another.";
+    }
+
+    /// <summary>The Material field of a shape that can follow a map default (obstacles): its own material, or the
+    /// default shown faded (and its scale locked: that one is set in the Build section).</summary>
+    public void SetOwnMaterial(string own, string mapDefault)
+    {
+        ShowMaterial(MaterialPick, own ?? mapDefault);
+        MaterialPick.Modulate = SurfaceScaleRow.Modulate = own == null ? new Color(1, 1, 1, 0.55f) : Colors.White;
+        SurfaceScale.Editable = own != null;
+        MaterialPick.TooltipText = own == null
+            ? $"Map default ({mapDefault})\nClick to give this one its own CS2 material."
+            : $"{own}\nClick to choose another, right-click to go back to the map's material.";
     }
 
     string _propShown;

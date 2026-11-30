@@ -480,7 +480,10 @@ public static class MapBuilder
             foreach (var shape in Poly2.ToShapes(new PathsD { Poly2.Ccw(r.Points.Select(p => new Vector2(p.X, p.Y))) }))
             {
                 var m = new PolyMesh();
-                Prism(m, shape, _ => top, _ => r.Elevation - thick, obstacleMat, obstacleMat);
+                // An obstacle with its own material (a vehicle, a stair block) uses it; others the build's.
+                var mat = Own(r.Material, r.TextureScale) ?? obstacleMat;
+                if (r.Material != null) map.SurfaceMaterials.Add(r.Material);
+                Prism(m, shape, _ => top, _ => r.Elevation - thick, mat, mat);
                 map.Meshes.Add(new BuiltMesh { Name = $"obstacle_{n++}", Kind = MeshKind.Obstacle, Mesh = m });
             }
             if (r.Height < s.ObstacleUnjumpableHeight)

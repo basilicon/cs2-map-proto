@@ -90,6 +90,10 @@ faded while the shape uses the map's wall material; right-click goes back to it)
 shape whose edge it stands along, on both of its faces, so a white-tiled subway corridor can open onto a plaza with
 storefront walls. Where two shapes meet, the wall changes material at the corner between their edges.
 
+An obstacle can have its own material too (a fire engine and the steps next to it no longer have to share one):
+select it and click **Material** (faded while it uses the map's **Obstacle material**; right-click goes back). With the
+Obstacle tool and nothing selected, the same field sets the material of the next obstacle you draw.
+
 Every material field has a **texture scale** under it (Hammer units per texel: 0.25 is Hammer's default, 0.5 makes
 the texture twice as big): surfaces, a shape's own wall material, and the four build defaults. The viewport and the
 export both use it, and texture coordinates now follow the texture's real width *and* height, so non-square textures

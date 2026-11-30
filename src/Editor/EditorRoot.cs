@@ -154,6 +154,7 @@ public partial class EditorRoot : Node3D
         Ui.ProfileEnabledToggled += SetProfileEnabled;
         Ui.ProfileResetRequested += ResetProfile;
         Ui.MaterialPickRequested += PickMaterialField;
+        Ui.MaterialResetRequested += () => SetObstacleMaterial(null);
         Ui.SurfaceModeChosen += SetSurfaceClipMode;
         Ui.MountModeChosen += SetMountOnWall;
         Ui.BuildMaterialPickRequested += PickBuildMaterial;
@@ -1096,6 +1097,8 @@ public partial class EditorRoot : Node3D
             Doc.Regions.Add(new RegionShape
             {
                 Kind = kind, Elevation = Draft[0].Z, Height = height,
+                Material = kind == Model.RegionKind.Obstacle ? _obstacleMaterial : null,
+                TextureScale = kind == Model.RegionKind.Obstacle && _obstacleMaterial != null ? ScaleOrNull(_obstacleScale) : null,
                 Points = Draft.Select(p => new Vec3(p.X, p.Y, 0)).ToList(),
             });
             Selected = new Handle(HandleType.RegionPoint, Doc.Regions.Count - 1, 0);
@@ -1609,9 +1612,41 @@ public partial class EditorRoot : Node3D
         RefreshSelectionUi();
     }
 
-    /// <summary>The inspector's Material field: the selected decal's (or the Decal tool's) material, else the surface's.</summary>
+    /// <summary>Material of new obstacles (null = the map's obstacle material) and its texture scale.</summary>
+    string _obstacleMaterial;
+    float _obstacleScale = Mat.DefaultScale;
+
+    /// <summary>The selected obstacle (or, with the Obstacle tool and nothing selected, the next one) gets this
+    /// material; null = back to the map's obstacle material.</summary>
+    void SetObstacleMaterial(string material)
+    {
+        int sel = SelectedRegion;
+        if (sel >= 0 && Doc.Regions[sel].Kind == Model.RegionKind.Obstacle)
+        {
+            var r = Doc.Regions[sel];
+            if (r.Material == material) return;
+            PushUndo();
+            r.Material = material;
+            if (material == null) r.TextureScale = null;
+            AfterEdit();
+        }
+        else if (Selected.IsNone && CurrentTool == Tool.Obstacle) { _obstacleMaterial = material; RefreshSelectionUi(); }
+        else return;
+        if (material != null) _obstacleMaterial = material;
+        Ui.SetStatus(material == null ? "Obstacle back to the map's obstacle material." : $"Obstacle material: {material}");
+    }
+
+    /// <summary>The inspector's Material field: the selected decal's (or the Decal tool's) material, an obstacle's,
+    /// else the surface's.</summary>
     void PickMaterialField()
     {
+        int region = SelectedRegion;
+        if ((region >= 0 && Doc.Regions[region].Kind == Model.RegionKind.Obstacle) || (Selected.IsNone && CurrentTool == Tool.Obstacle))
+        {
+            var current = region >= 0 ? Doc.Regions[region].Material : _obstacleMaterial;
+            Ui.MaterialBrowser.Open(current ?? Doc.Build.ObstacleMaterial, SetObstacleMaterial);
+            return;
+        }
         if (Selected.Type == HandleType.Decal && Selected.Shape < Doc.Decals.Count)
         {
             int sel = Selected.Shape;
@@ -1788,6 +1823,12 @@ public partial class EditorRoot : Node3D
                     Ui.KindRow.Visible = true; Ui.RegionKind.Selected = (int)r.Kind;
                     if (r.Kind == Model.RegionKind.Area) { Ui.BombSiteRow.Visible = true; Ui.BombSite.Selected = (int)r.BombSite; }
                     if (r.Kind == Model.RegionKind.Surface) { Ui.MaterialRow.Visible = true; Ui.SetMaterial(r.Material); Ui.SurfaceScale.Value = Mat.Valid(r.TextureScale); }
+                    if (r.Kind == Model.RegionKind.Obstacle)
+                    {
+                        Ui.MaterialRow.Visible = true;
+                        Ui.SetOwnMaterial(r.Material, Doc.Build.ObstacleMaterial);
+                        Ui.SurfaceScale.Value = r.Material != null ? Mat.Valid(r.TextureScale) : Mat.Valid(Doc.Build.ObstacleTextureScale);
+                    }
                     if (r.Kind == Model.RegionKind.Floor && Doc.Build.PerimeterWalls)
                     {
                         Ui.ShapeWallRow.Visible = true;
@@ -1865,6 +1906,11 @@ public partial class EditorRoot : Node3D
                             break;
                         case Tool.Decal:
                             ShowDecal(_decalTemplate);
+                            break;
+                        case Tool.Obstacle:
+                            Ui.MaterialRow.Visible = true;
+                            Ui.SetOwnMaterial(_obstacleMaterial, Doc.Build.ObstacleMaterial);
+                            Ui.SurfaceScale.Value = _obstacleMaterial != null ? _obstacleScale : Mat.Valid(Doc.Build.ObstacleTextureScale);
                             break;
                         case Tool.Light:
                             Ui.ZRow.Visible = true; Ui.ZLabel.Text = "Height"; Ui.PointZ.Value = _lightTemplate.Position.Z;
@@ -1976,6 +2022,7 @@ public partial class EditorRoot : Node3D
             // The tool's settings for the next one placed: nothing in the document changes, so no undo.
             if (CurrentTool == Tool.Surface) _surfaceScale = Mat.Valid((float)Ui.SurfaceScale.Value);
             if (CurrentTool == Tool.Decal) ReadDecal(_decalTemplate);
+            if (CurrentTool == Tool.Obstacle && _obstacleMaterial != null) _obstacleScale = Mat.Valid((float)Ui.SurfaceScale.Value);
             if (CurrentTool == Tool.Light)
             {
                 ReadLight(_lightTemplate);
@@ -2035,14 +2082,24 @@ public partial class EditorRoot : Node3D
                 if (kind == Model.RegionKind.Area && r.Kind == kind) r.BombSite = (Model.BombSite)Math.Max(0, Ui.BombSite.Selected);
                 else if (kind != Model.RegionKind.Area) r.BombSite = Model.BombSite.None;
                 // A region turned into a surface takes the current material; one that stops being a surface drops it.
-                if (kind == Model.RegionKind.Surface && r.Kind != kind) { r.Material ??= _surfaceMaterial; r.Height = 0; }
-                else if (kind != Model.RegionKind.Surface) r.Material = null;
-                if (kind == Model.RegionKind.Surface && r.Kind == kind)
+                // A region keeps its Material while it stays a surface or an obstacle; changing kind starts afresh
+                // (a surface takes the current paint, anything else the map's material).
+                if (kind != r.Kind)
+                {
+                    r.Material = kind == Model.RegionKind.Surface ? _surfaceMaterial ?? r.Material : null;
+                    r.TextureScale = kind == Model.RegionKind.Surface ? ScaleOrNull(_surfaceScale) : null;
+                    if (kind == Model.RegionKind.Surface) r.Height = 0;
+                }
+                else if (kind == Model.RegionKind.Surface)
                 {
                     r.TextureScale = ScaleOrNull((float)Ui.SurfaceScale.Value);
                     _surfaceScale = Mat.Valid(r.TextureScale);
                 }
-                else if (kind != Model.RegionKind.Surface) r.TextureScale = null;
+                else if (kind == Model.RegionKind.Obstacle && r.Material != null)
+                {
+                    r.TextureScale = ScaleOrNull((float)Ui.SurfaceScale.Value);
+                    _obstacleScale = Mat.Valid(r.TextureScale);
+                }
                 if (kind == Model.RegionKind.Floor && r.Kind == kind && r.WallMaterial != null) r.WallTextureScale = ScaleOrNull((float)Ui.ShapeWallScale.Value);
                 r.Kind = kind;
                 break;
