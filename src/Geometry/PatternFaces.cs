@@ -118,6 +118,9 @@ public static class PatternFaces
                 var poly = ClipRect(outline, x0, x1, y0, y1);
                 if (poly.Count < 3 || MathF.Abs(Poly2.SignedArea(poly)) < 0.05f) continue;
                 float d = MathF.Min(depth, maxDepth);
+                // A piece cut off by the face's side edge stays flush: at a corner the neighbouring face's recess
+                // would put its reveal on the same edge, which Hammer's mesh format can't hold (non-manifold).
+                if (x0 < 0.01f || x1 > u1 - u0 - 0.01f) d = 0f;
                 var idx = new List<int>(poly.Count);
                 foreach (var q in poly)
                 {
