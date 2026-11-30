@@ -123,6 +123,32 @@ or removing a point keeps them on the same stretch. A section reaching a path's 
 end wall. Under a roof (a covered path or a ceiling) a wall keeps meeting the roof whatever its own height; its
 material still applies. With the Wall tool active every section's outline shows, so you can see where walls were cut.
 
+### Wall patterns (Pattern Designer)
+
+A **pattern** textures a wall with several materials at once, in a repeating arrangement: glass windows in a steel
+frame for a skyscraper, concrete floor slabs between brick, pillars along a facade. A wall section or an obstacle can
+have one: select it (Wall tool / Select tool) and pick it in the inspector's **Pattern** field, or choose
+**New pattern...** there to start one (a steel frame with dark glass windows). **Design...** opens the
+**Pattern Designer**:
+
+- **Patterns** (left): the map's patterns, with how many walls and obstacles use each; New, Duplicate, Delete, and
+  the name. Deleting one takes it off everything using it.
+- **Preview** (middle): 768 x 512u of wall with the pattern on it, with the real CS2 textures at their texture scale and
+  a ruler every 128u. The layer being edited is outlined.
+- **Base** (right): the material wherever no layer covers the wall (the frame).
+- **Layers**: each lays one material over the base, repeating as a **grid of panels**, **horizontal bands** or
+  **vertical bands**. Set how often it repeats (**Every** across / up), the panel or stripe **Width** / **Height**,
+  where the first one **Starts**, and optionally a height range (**Only from** / **Up to**: e.g. no windows on the
+  ground floor). Later layers cover earlier ones; Add copies the selected layer, Up / Down reorder.
+- **Use on selection** puts the pattern on the selected wall section or obstacle. The designer stays open beside
+  the viewport, so you can pick walls with the Wall tool while it's up; every change rebuilds the map and is undoable.
+
+On the built walls each vertical face is cut along the panel and stripe edges, and each piece gets its material: the
+pattern runs from the face's left end (seen from outside) along it, and up from the floor the wall stands on (an
+obstacle's elevation), so each side of a building starts its windows from its corner. The pieces are flat (no
+recessed glass) and the wall's top keeps the section's material or the pattern's base. Patterns are saved in the
+layout file and exported as ordinary faces with their materials.
+
 ### Props (CS2 models)
 
 The **Prop** tool (0) places real CS2 models, read from the same paks as the materials (about 13,000 models: crates,

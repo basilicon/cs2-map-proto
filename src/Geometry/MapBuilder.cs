@@ -582,6 +582,8 @@ public static class MapBuilder
                 var mat = Own(r.Material, r.TextureScale) ?? obstacleMat;
                 if (r.Material != null) map.SurfaceMaterials.Add(r.Material);
                 Prism(m, shape, _ => top, _ => r.Elevation - thick, mat, mat);
+                // A pattern on its sides runs up from its elevation.
+                if (doc.PatternById(r.Pattern) is { } pattern) { PatternFaces.Apply(m, pattern, r.Elevation); AddPatternMaterials(map, pattern); }
                 map.Meshes.Add(new BuiltMesh { Name = $"obstacle_{n++}", Kind = MeshKind.Obstacle, Mesh = m });
             }
             if (r.Height < s.ObstacleUnjumpableHeight)
@@ -798,8 +800,17 @@ public static class MapBuilder
                 {
                     var m = new PolyMesh();
                     var secMat = section != null ? Own(section.Material, section.TextureScale) : null;
+                    // A pattern on the section's faces runs up from its lowest floor; the wall's top takes the
+                    // section's material, or else the pattern's base.
+                    var pattern = section != null ? doc.PatternById(section.Pattern) : null;
+                    if (pattern != null) secMat ??= PatternFaces.BaseMat(pattern);
                     Prism(m, shape, top, bottom, secMat ?? wallMat, secMat ?? wallMat);
                     if (m.Faces.Count == 0) continue;
+                    if (pattern != null)
+                    {
+                        PatternFaces.Apply(m, pattern, sectionZones.First(z => z.sec == section).zMin);
+                        AddPatternMaterials(map, pattern);
+                    }
                     if (secMat == null && ownMaterials)
                         for (int f = 0; f < m.Faces.Count; f++)
                         {
@@ -1025,6 +1036,12 @@ public static class MapBuilder
             i0 = i1 + 1;
         }
         return tp;
+    }
+
+    static void AddPatternMaterials(BuiltMap map, WallPattern p)
+    {
+        if (!string.IsNullOrWhiteSpace(p.BaseMaterial)) map.SurfaceMaterials.Add(p.BaseMaterial);
+        foreach (var l in p.Layers) if (!string.IsNullOrWhiteSpace(l.Material)) map.SurfaceMaterials.Add(l.Material);
     }
 
     static Mat? Own(string material, float? scale) => string.IsNullOrWhiteSpace(material) ? (Mat?)null : new Mat(material, Mat.Valid(scale));

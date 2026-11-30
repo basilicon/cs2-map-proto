@@ -1,0 +1,535 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/Editor/PatternDesigner.cs" id="1_p"]
+[ext_resource type="Script" path="res://src/Editor/PatternPreview.cs" id="2_p"]
+
+[node name="PatternDesigner" type="Window" node_paths=PackedStringArray("PatternList", "NewButton", "DuplicateButton", "DeleteButton", "NameEdit", "Preview", "Info", "BaseMaterialPick", "BaseScale", "LayerList", "AddLayerButton", "RemoveLayerButton", "LayerUpButton", "LayerDownButton", "LayerProps", "LayerKind", "LayerMaterialPick", "LayerScale", "SpacingX", "LayerWidth", "OffsetX", "SpacingY", "LayerHeight", "OffsetY", "FromHeight", "ToHeight", "UseButton", "CloseButton", "SpacingXRow", "WidthRow", "OffsetXRow", "SpacingYRow", "HeightRow", "OffsetYRow")]
+title = "Pattern Designer"
+initial_position = 2
+size = Vector2i(1180, 700)
+visible = false
+transient = true
+min_size = Vector2i(960, 560)
+script = ExtResource("1_p")
+PatternList = NodePath("%PatternList")
+NewButton = NodePath("%NewButton")
+DuplicateButton = NodePath("%DuplicateButton")
+DeleteButton = NodePath("%DeleteButton")
+NameEdit = NodePath("%NameEdit")
+Preview = NodePath("%Preview")
+Info = NodePath("%Info")
+BaseMaterialPick = NodePath("%BaseMaterialPick")
+BaseScale = NodePath("%BaseScale")
+LayerList = NodePath("%LayerList")
+AddLayerButton = NodePath("%AddLayerButton")
+RemoveLayerButton = NodePath("%RemoveLayerButton")
+LayerUpButton = NodePath("%LayerUpButton")
+LayerDownButton = NodePath("%LayerDownButton")
+LayerProps = NodePath("%LayerProps")
+LayerKind = NodePath("%LayerKind")
+LayerMaterialPick = NodePath("%LayerMaterialPick")
+LayerScale = NodePath("%LayerScale")
+SpacingX = NodePath("%SpacingX")
+LayerWidth = NodePath("%LayerWidth")
+OffsetX = NodePath("%OffsetX")
+SpacingY = NodePath("%SpacingY")
+LayerHeight = NodePath("%LayerHeight")
+OffsetY = NodePath("%OffsetY")
+FromHeight = NodePath("%FromHeight")
+ToHeight = NodePath("%ToHeight")
+UseButton = NodePath("%UseButton")
+CloseButton = NodePath("%CloseButton")
+SpacingXRow = NodePath("%SpacingXRow")
+WidthRow = NodePath("%WidthRow")
+OffsetXRow = NodePath("%OffsetXRow")
+SpacingYRow = NodePath("%SpacingYRow")
+HeightRow = NodePath("%HeightRow")
+OffsetYRow = NodePath("%OffsetYRow")
+
+[node name="Panel" type="PanelContainer" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_type_variation = &"InspectorPanel"
+
+[node name="Margin" type="MarginContainer" parent="Panel"]
+layout_mode = 2
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 12
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 12
+
+[node name="VBox" type="VBoxContainer" parent="Panel/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Body" type="HBoxContainer" parent="Panel/Margin/VBox"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 14
+
+[node name="Left" type="VBoxContainer" parent="Panel/Margin/VBox/Body"]
+custom_minimum_size = Vector2(230, 0)
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Title" type="Label" parent="Panel/Margin/VBox/Body/Left"]
+layout_mode = 2
+theme_type_variation = &"TitleLabel"
+text = "Patterns"
+
+[node name="PatternList" type="ItemList" parent="Panel/Margin/VBox/Body/Left"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+focus_mode = 0
+tooltip_text = "The map's patterns, with how many walls and obstacles use each."
+
+[node name="Buttons" type="HBoxContainer" parent="Panel/Margin/VBox/Body/Left"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="NewButton" type="Button" parent="Panel/Margin/VBox/Body/Left/Buttons"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+text = "New"
+tooltip_text = "A new pattern: a steel frame with glass windows, to start from."
+
+[node name="DuplicateButton" type="Button" parent="Panel/Margin/VBox/Body/Left/Buttons"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+text = "Duplicate"
+
+[node name="DeleteButton" type="Button" parent="Panel/Margin/VBox/Body/Left/Buttons"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+text = "Delete"
+tooltip_text = "Delete the pattern; walls and obstacles using it go back to their own material."
+
+[node name="NameRow" type="HBoxContainer" parent="Panel/Margin/VBox/Body/Left"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Label" type="Label" parent="Panel/Margin/VBox/Body/Left/NameRow"]
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+text = "Name"
+
+[node name="NameEdit" type="LineEdit" parent="Panel/Margin/VBox/Body/Left/NameRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+placeholder_text = "Pattern name"
+
+[node name="Center" type="VBoxContainer" parent="Panel/Margin/VBox/Body"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="PreviewTitle" type="Label" parent="Panel/Margin/VBox/Body/Center"]
+layout_mode = 2
+theme_type_variation = &"TitleLabel"
+text = "Preview"
+
+[node name="Preview" type="Control" parent="Panel/Margin/VBox/Body/Center"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(420, 320)
+layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 2
+script = ExtResource("2_p")
+
+[node name="Info" type="Label" parent="Panel/Margin/VBox/Body/Center"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+autowrap_mode = 3
+
+[node name="Right" type="ScrollContainer" parent="Panel/Margin/VBox/Body"]
+custom_minimum_size = Vector2(340, 0)
+layout_mode = 2
+horizontal_scroll_mode = 0
+
+[node name="VBox" type="VBoxContainer" parent="Panel/Margin/VBox/Body/Right"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="BaseTitle" type="Label" parent="Panel/Margin/VBox/Body/Right/VBox"]
+layout_mode = 2
+theme_type_variation = &"TitleLabel"
+text = "Base"
+
+[node name="BaseHint" type="Label" parent="Panel/Margin/VBox/Body/Right/VBox"]
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+autowrap_mode = 3
+text = "What shows wherever no layer covers the wall: the frame."
+
+[node name="BaseMaterialRow" type="HBoxContainer" parent="Panel/Margin/VBox/Body/Right/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Label" type="Label" parent="Panel/Margin/VBox/Body/Right/VBox/BaseMaterialRow"]
+custom_minimum_size = Vector2(104, 0)
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+text = "Material"
+
+[node name="BaseMaterialPick" type="Button" parent="Panel/Margin/VBox/Body/Right/VBox/BaseMaterialRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(0, 40)
+focus_mode = 0
+text = "Choose..."
+text_overrun_behavior = 3
+clip_text = true
+alignment = 0
+
+[node name="BaseScaleRow" type="HBoxContainer" parent="Panel/Margin/VBox/Body/Right/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Label" type="Label" parent="Panel/Margin/VBox/Body/Right/VBox/BaseScaleRow"]
+custom_minimum_size = Vector2(104, 0)
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+text = "Texture scale"
+
+[node name="BaseScale" type="SpinBox" parent="Panel/Margin/VBox/Body/Right/VBox/BaseScaleRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+min_value = 0.01
+max_value = 16
+step = 0.01
+value = 0.25
+allow_greater = true
+custom_arrow_step = 0.05
+tooltip_text = "Hammer units per texel; 0.25 is Hammer's default."
+
+[node name="Sep" type="HSeparator" parent="Panel/Margin/VBox/Body/Right/VBox"]
+layout_mode = 2
+
+[node name="LayersTitle" type="Label" parent="Panel/Margin/VBox/Body/Right/VBox"]
+layout_mode = 2
+theme_type_variation = &"TitleLabel"
+text = "Layers"
+
+[node name="LayerList" type="ItemList" parent="Panel/Margin/VBox/Body/Right/VBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 120)
+layout_mode = 2
+focus_mode = 0
+tooltip_text = "Layers from the bottom up: later ones cover earlier ones."
+
+[node name="LayerButtons" type="HBoxContainer" parent="Panel/Margin/VBox/Body/Right/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="AddLayerButton" type="Button" parent="Panel/Margin/VBox/Body/Right/VBox/LayerButtons"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+text = "Add"
+tooltip_text = "Add a layer above the selected one (a copy of it)."
+
+[node name="RemoveLayerButton" type="Button" parent="Panel/Margin/VBox/Body/Right/VBox/LayerButtons"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+text = "Remove"
+
+[node name="LayerUpButton" type="Button" parent="Panel/Margin/VBox/Body/Right/VBox/LayerButtons"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+text = "Down"
+tooltip_text = "Move the layer down (under the ones before it)."
+
+[node name="LayerDownButton" type="Button" parent="Panel/Margin/VBox/Body/Right/VBox/LayerButtons"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+text = "Up"
+tooltip_text = "Move the layer up (over the ones after it)."
+
+[node name="LayerProps" type="VBoxContainer" parent="Panel/Margin/VBox/Body/Right/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="KindRow" type="HBoxContainer" parent="Panel/Margin/VBox/Body/Right/VBox/LayerProps"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Label" type="Label" parent="Panel/Margin/VBox/Body/Right/VBox/LayerProps/KindRow"]
+custom_minimum_size = Vector2(104, 0)
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+text = "Repeats as"
+
+[node name="LayerKind" type="OptionButton" parent="Panel/Margin/VBox/Body/Right/VBox/LayerProps/KindRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+
+[node name="LayerMaterialRow" type="HBoxContainer" parent="Panel/Margin/VBox/Body/Right/VBox/LayerProps"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Label" type="Label" parent="Panel/Margin/VBox/Body/Right/VBox/LayerProps/LayerMaterialRow"]
+custom_minimum_size = Vector2(104, 0)
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+text = "Material"
+
+[node name="LayerMaterialPick" type="Button" parent="Panel/Margin/VBox/Body/Right/VBox/LayerProps/LayerMaterialRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(0, 40)
+focus_mode = 0
+text = "Choose..."
+text_overrun_behavior = 3
+clip_text = true
+alignment = 0
+
+[node name="LayerScaleRow" type="HBoxContainer" parent="Panel/Margin/VBox/Body/Right/VBox/LayerProps"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Label" type="Label" parent="Panel/Margin/VBox/Body/Right/VBox/LayerProps/LayerScaleRow"]
+custom_minimum_size = Vector2(104, 0)
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+text = "Texture scale"
+
+[node name="LayerScale" type="SpinBox" parent="Panel/Margin/VBox/Body/Right/VBox/LayerProps/LayerScaleRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+min_value = 0.01
+max_value = 16
+step = 0.01
+value = 0.25
+allow_greater = true
+custom_arrow_step = 0.05
+tooltip_text = "Hammer units per texel; 0.25 is Hammer's default."
+
+[node name="SpacingXRow" type="HBoxContainer" parent="Panel/Margin/VBox/Body/Right/VBox/LayerProps"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Label" type="Label" parent="Panel/Margin/VBox/Body/Right/VBox/LayerProps/SpacingXRow"]
+custom_minimum_size = Vector2(104, 0)
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+text = "Every (across)"
+
+[node name="SpacingX" type="SpinBox" parent="Panel/Margin/VBox/Body/Right/VBox/LayerProps/SpacingXRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+min_value = 1
+max_value = 4096
+step = 1.0
+value = 128
+suffix = "u"
+allow_greater = true
+tooltip_text = "Distance from one panel / column to the next, along the wall."
+
+[node name="WidthRow" type="HBoxContainer" parent="Panel/Margin/VBox/Body/Right/VBox/LayerProps"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Label" type="Label" parent="Panel/Margin/VBox/Body/Right/VBox/LayerProps/WidthRow"]
+custom_minimum_size = Vector2(104, 0)
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+text = "Width"
+
+[node name="LayerWidth" type="SpinBox" parent="Panel/Margin/VBox/Body/Right/VBox/LayerProps/WidthRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+min_value = 0
+max_value = 4096
+step = 1.0
+value = 96
+suffix = "u"
+allow_greater = true
+tooltip_text = "Width of each panel / column."
+
+[node name="OffsetXRow" type="HBoxContainer" parent="Panel/Margin/VBox/Body/Right/VBox/LayerProps"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Label" type="Label" parent="Panel/Margin/VBox/Body/Right/VBox/LayerProps/OffsetXRow"]
+custom_minimum_size = Vector2(104, 0)
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+text = "Start (across)"
+
+[node name="OffsetX" type="SpinBox" parent="Panel/Margin/VBox/Body/Right/VBox/LayerProps/OffsetXRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+min_value = -4096
+max_value = 4096
+step = 1.0
+value = 16
+suffix = "u"
+allow_greater = true
+allow_lesser = true
+tooltip_text = "Where the first panel / column starts, from the wall's left end."
+
+[node name="SpacingYRow" type="HBoxContainer" parent="Panel/Margin/VBox/Body/Right/VBox/LayerProps"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Label" type="Label" parent="Panel/Margin/VBox/Body/Right/VBox/LayerProps/SpacingYRow"]
+custom_minimum_size = Vector2(104, 0)
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+text = "Every (up)"
+
+[node name="SpacingY" type="SpinBox" parent="Panel/Margin/VBox/Body/Right/VBox/LayerProps/SpacingYRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+min_value = 1
+max_value = 4096
+step = 1.0
+value = 128
+suffix = "u"
+allow_greater = true
+tooltip_text = "Distance from one row / band to the next, up the wall (a storey)."
+
+[node name="HeightRow" type="HBoxContainer" parent="Panel/Margin/VBox/Body/Right/VBox/LayerProps"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Label" type="Label" parent="Panel/Margin/VBox/Body/Right/VBox/LayerProps/HeightRow"]
+custom_minimum_size = Vector2(104, 0)
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+text = "Height"
+
+[node name="LayerHeight" type="SpinBox" parent="Panel/Margin/VBox/Body/Right/VBox/LayerProps/HeightRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+min_value = 0
+max_value = 4096
+step = 1.0
+value = 96
+suffix = "u"
+allow_greater = true
+tooltip_text = "Height of each panel / band."
+
+[node name="OffsetYRow" type="HBoxContainer" parent="Panel/Margin/VBox/Body/Right/VBox/LayerProps"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Label" type="Label" parent="Panel/Margin/VBox/Body/Right/VBox/LayerProps/OffsetYRow"]
+custom_minimum_size = Vector2(104, 0)
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+text = "Start (up)"
+
+[node name="OffsetY" type="SpinBox" parent="Panel/Margin/VBox/Body/Right/VBox/LayerProps/OffsetYRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+min_value = -4096
+max_value = 4096
+step = 1.0
+value = 16
+suffix = "u"
+allow_greater = true
+allow_lesser = true
+tooltip_text = "Where the first row / band starts, up from the floor."
+
+[node name="FromRow" type="HBoxContainer" parent="Panel/Margin/VBox/Body/Right/VBox/LayerProps"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Label" type="Label" parent="Panel/Margin/VBox/Body/Right/VBox/LayerProps/FromRow"]
+custom_minimum_size = Vector2(104, 0)
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+text = "Only from"
+
+[node name="FromHeight" type="SpinBox" parent="Panel/Margin/VBox/Body/Right/VBox/LayerProps/FromRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+min_value = 0
+max_value = 8192
+step = 1.0
+value = 0
+suffix = "u"
+allow_greater = true
+tooltip_text = "Leave the wall below this height bare (0 = from the bottom), e.g. no windows on the ground floor."
+
+[node name="ToRow" type="HBoxContainer" parent="Panel/Margin/VBox/Body/Right/VBox/LayerProps"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Label" type="Label" parent="Panel/Margin/VBox/Body/Right/VBox/LayerProps/ToRow"]
+custom_minimum_size = Vector2(104, 0)
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+text = "Up to"
+
+[node name="ToHeight" type="SpinBox" parent="Panel/Margin/VBox/Body/Right/VBox/LayerProps/ToRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+min_value = 0
+max_value = 8192
+step = 1.0
+value = 0
+suffix = "u"
+allow_greater = true
+tooltip_text = "Leave the wall above this height bare (0 = to the top)."
+
+[node name="Bottom" type="HBoxContainer" parent="Panel/Margin/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Spacer" type="Control" parent="Panel/Margin/VBox/Bottom"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="UseButton" type="Button" parent="Panel/Margin/VBox/Bottom"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"PrimaryButton"
+text = "Use on selection"
+
+[node name="CloseButton" type="Button" parent="Panel/Margin/VBox/Bottom"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Close"

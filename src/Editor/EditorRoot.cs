@@ -170,6 +170,14 @@ public partial class EditorRoot : Node3D
             if (SelectedWallOwner() is { } owner) Ui.MaterialBrowser.Open(owner.material ?? Doc.Build.WallMaterial, SetShapeWallMaterial);
         };
         Ui.ShapeWallMaterialResetRequested += () => SetShapeWallMaterial(null);
+        var designer = Ui.PatternDesigner;
+        designer.Document = () => Doc;
+        designer.BeforeEdit = PushUndo;
+        designer.AfterEdit = () => AfterEdit();
+        designer.Browser = Ui.MaterialBrowser;
+        designer.UseOnSelection = () => SelectionTakesPattern ? id => AssignPattern(id) : null;
+        Ui.PatternChosen += ChoosePattern;
+        Ui.PatternDesignRequested += () => designer.Open(SelectedPattern);
         Ui.ColorPickOpened += () => _colorPicking = false;
         Ui.ColorPickClosed += () => _colorPicking = false;
         // Default materials from CS2 show their textures once the paks are open, so rebuild the preview then.
@@ -1925,6 +1933,54 @@ public partial class EditorRoot : Node3D
             ? $"{unit}s {F(w.From)}–{F(w.To)}" : $"from {unit} {F(w.From)} to {F(w.To)}";
     }
 
+    // ------------------------------------------------------------------ wall patterns
+
+    /// <summary>A wall section or an obstacle is selected: it can have a pattern.</summary>
+    bool SelectionTakesPattern => SelectedWallSection >= 0 || (SelectedRegion >= 0 && Doc.Regions[SelectedRegion].Kind == Model.RegionKind.Obstacle);
+
+    Guid? SelectedPattern => SelectedWallSection >= 0 ? Doc.WallSections[SelectedWallSection].Pattern
+        : SelectedRegion >= 0 ? Doc.Regions[SelectedRegion].Pattern : null;
+
+    void SetSelectedPattern(Guid? id)
+    {
+        if (SelectedWallSection >= 0) Doc.WallSections[SelectedWallSection].Pattern = id;
+        else if (SelectedRegion >= 0) Doc.Regions[SelectedRegion].Pattern = id;
+    }
+
+    /// <summary>The selected wall section / obstacle gets this pattern on its sides (null = none).</summary>
+    void AssignPattern(Guid? id)
+    {
+        if (!SelectionTakesPattern || SelectedPattern == id) return;
+        PushUndo();
+        SetSelectedPattern(id);
+        AfterEdit();
+        Ui.SetStatus(Doc.PatternById(id) is { } p ? $"Pattern: {p.Name}" : "No pattern.");
+    }
+
+    /// <summary>The inspector's Pattern field: a pattern by index, None (-1), or New pattern (-2): a new one to start from
+    /// (glass windows in a steel frame), used on the selection and opened in the designer.</summary>
+    void ChoosePattern(int choice)
+    {
+        if (choice == -1) { AssignPattern(null); return; }
+        if (choice >= 0 && choice < Doc.Patterns.Count) { AssignPattern(Doc.Patterns[choice].Id); return; }
+        if (choice != -2) return;
+        PushUndo();
+        int k = 1;
+        while (Doc.Patterns.Any(p => p.Name == $"Pattern {k}")) k++;
+        var created = WallPattern.Windows($"Pattern {k}");
+        Doc.Patterns.Add(created);
+        if (SelectionTakesPattern) SetSelectedPattern(created.Id);
+        AfterEdit();
+        Ui.PatternDesigner.Open(created.Id);
+        Ui.SetStatus($"New pattern {created.Name}: shape it in the Pattern Designer.");
+    }
+
+    void ShowPatternRow(Guid? current)
+    {
+        Ui.PatternRow.Visible = true;
+        Ui.SetPatterns(Doc.Patterns.Select(p => p.Name).ToList(), Doc.Patterns.FindIndex(p => p.Id == current));
+    }
+
     /// <summary>The selected wall section gets this material; null = back to its shape's wall material.</summary>
     void SetWallSectionMaterial(string material)
     {
@@ -2010,7 +2066,7 @@ public partial class EditorRoot : Node3D
             // Only the rows that apply to the selection are shown.
             Ui.KindRow.Visible = Ui.BombSiteRow.Visible = Ui.MaterialRow.Visible = Ui.ZRow.Visible = Ui.HeightRow.Visible = Ui.WidthRow.Visible = false;
             Ui.CornerRow.Visible = Ui.EndpointRow.Visible = Ui.YawRow.Visible = Ui.WallsRow.Visible = false;
-            Ui.PropModelRow.Visible = Ui.ScaleRow.Visible = Ui.LightRow.Visible = Ui.ShapeWallRow.Visible = false;
+            Ui.PropModelRow.Visible = Ui.ScaleRow.Visible = Ui.LightRow.Visible = Ui.ShapeWallRow.Visible = Ui.PatternRow.Visible = false;
             Ui.PropsSection.Title = "Properties";
             Ui.HeightRow.Modulate = Colors.White;
             Ui.WidthLabel.Text = "Width";
@@ -2078,6 +2134,7 @@ public partial class EditorRoot : Node3D
                         Ui.MaterialRow.Visible = true;
                         Ui.SetOwnMaterial(r.Material, Doc.Build.ObstacleMaterial);
                         Ui.SurfaceScale.Value = r.Material != null ? Mat.Valid(r.TextureScale) : Mat.Valid(Doc.Build.ObstacleTextureScale);
+                        ShowPatternRow(r.Pattern);
                     }
                     if (r.Kind == Model.RegionKind.Floor && Doc.Build.PerimeterWalls)
                     {
@@ -2140,6 +2197,7 @@ public partial class EditorRoot : Node3D
                     Ui.MaterialRow.Visible = true;
                     Ui.SetOwnMaterial(w.Material, material, "its shape's wall material");
                     Ui.SurfaceScale.Value = w.Material != null ? Mat.Valid(w.TextureScale) : scale;
+                    ShowPatternRow(w.Pattern);
                     break;
                 }
                 case HandleType.Light:
@@ -2206,6 +2264,7 @@ public partial class EditorRoot : Node3D
             Ui.BuildSection.Visible = Ui.ExportSection.Visible = Ui.LightingSection.Visible = mapSettings;
         });
         Ui.SetPathWallsEnabled(Doc.Build.PerimeterWalls);
+        if (Ui.PatternDesigner.Visible) Ui.PatternDesigner.Refresh(); // its Use button follows the selection
         RefreshProfileUi();
         SelectionChanged?.Invoke();
     }
@@ -2607,6 +2666,20 @@ public partial class EditorRoot : Node3D
                 Selected = Handle.WholeRegion(regionIdx);
                 RefreshSelectionUi();
             }
+            // --use-pattern N: put pattern N on the selection (after --select-region / --select-wall); --new-pattern
+            // first adds a starting pattern. --pattern-designer [N]: open the Pattern Designer (on pattern N).
+            if (args.Contains("--new-pattern")) Doc.Patterns.Add(WallPattern.Windows($"Pattern {Doc.Patterns.Count + 1}"));
+            int up = Array.IndexOf(args, "--use-pattern");
+            if (up >= 0 && up + 1 < args.Length && int.TryParse(args[up + 1], out int usePattern) && usePattern < Doc.Patterns.Count)
+            {
+                SetSelectedPattern(Doc.Patterns[usePattern].Id);
+                AfterEdit();
+                RebuildNow();
+            }
+            if ((args.Contains("--new-pattern") || up >= 0) && Array.IndexOf(args, "--save") is int sv2 && sv2 >= 0 && sv2 + 1 < args.Length) Doc.Save(args[sv2 + 1]);
+            int pd = Array.IndexOf(args, "--pattern-designer");
+            if (pd >= 0)
+                Ui.PatternDesigner.Open(pd + 1 < args.Length && int.TryParse(args[pd + 1], out int pdi) && pdi < Doc.Patterns.Count ? Doc.Patterns[pdi].Id : null);
             int sq = Array.IndexOf(args, "--select-prop");
             if (sq >= 0 && sq + 1 < args.Length && int.TryParse(args[sq + 1], out int propIdx) && propIdx < Doc.Props.Count)
             {

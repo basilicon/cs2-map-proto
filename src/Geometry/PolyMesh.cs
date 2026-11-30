@@ -67,6 +67,25 @@ public sealed class PolyMesh
         FaceScales.Add(Mat.Valid(material.Scale));
     }
 
+    /// <summary>Replaces faces by others (each original face index -> the faces that take its place, in its spot).
+    /// Faces with their own texture coordinates (FaceUvs) keep them only when left alone.</summary>
+    public void ReplaceFaces(Dictionary<int, List<(List<int> loop, Mat mat)>> replace)
+    {
+        var faces = new List<int[]>(Faces); var mats = new List<int>(FaceMaterials); var scales = new List<float>(FaceScales);
+        var uvs = new Dictionary<int, FaceUv>(FaceUvs);
+        Faces.Clear(); FaceMaterials.Clear(); FaceScales.Clear(); FaceUvs.Clear();
+        for (int f = 0; f < faces.Count; f++)
+        {
+            if (replace.TryGetValue(f, out var with))
+            {
+                foreach (var (loop, mat) in with) AddFace(loop, mat);
+                continue;
+            }
+            if (uvs.TryGetValue(f, out var uv)) FaceUvs[Faces.Count] = uv;
+            Faces.Add(faces[f]); FaceMaterials.Add(mats[f]); FaceScales.Add(scales[f]);
+        }
+    }
+
     public Mat FaceMaterial(int f) => new(Materials[FaceMaterials[f]], FaceScales[f]);
 
     public void SetFaceMaterial(int f, Mat material)

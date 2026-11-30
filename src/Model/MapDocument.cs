@@ -158,6 +158,9 @@ public sealed class RegionShape
     /// <summary>Texture scale of Material (Hammer units per texel); null = Hammer's default (0.25).</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public float? TextureScale { get; set; }
+    /// <summary>Obstacles only: id of the WallPattern on its sides (over Material); null = none.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Guid? Pattern { get; set; }
     /// <summary>Floor regions only: material of the walls along its edges; null = the build's wall material.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string WallMaterial { get; set; }
@@ -166,6 +169,72 @@ public sealed class RegionShape
 }
 
 public enum BombSite { None, A, B }
+
+/// <summary>How a pattern layer repeats over a wall.</summary>
+public enum PatternLayerKind
+{
+    /// <summary>Panels Width x Height, one every SpacingX along the wall and every SpacingY up it (windows).</summary>
+    Grid,
+    /// <summary>Stripes Height tall across the whole wall, one every SpacingY up it (floor slabs, trims).</summary>
+    HorizontalBands,
+    /// <summary>Stripes Width wide up the whole wall, one every SpacingX along it (columns, mullions).</summary>
+    VerticalBands,
+}
+
+/// <summary>One material laid over a pattern's base in a repeating arrangement. Distances are Hammer units on the
+/// wall's face: X along the wall, Y up from the bottom of what the pattern is on (an obstacle's elevation, the
+/// floor a wall stands on).</summary>
+public sealed class PatternLayer
+{
+    public PatternLayerKind Kind { get; set; } = PatternLayerKind.Grid;
+    public string Material { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public float? TextureScale { get; set; }
+    public float SpacingX { get; set; } = 128f;
+    public float SpacingY { get; set; } = 128f;
+    public float Width { get; set; } = 96f;
+    public float Height { get; set; } = 96f;
+    /// <summary>Where the first panel / stripe starts.</summary>
+    public float OffsetX { get; set; } = 16f;
+    public float OffsetY { get; set; } = 16f;
+    /// <summary>Only between these heights (Y, as above); null = no limit. E.g. no windows on the ground floor.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public float? From { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public float? To { get; set; }
+
+    public PatternLayer Clone() => (PatternLayer)MemberwiseClone();
+}
+
+/// <summary>A wall texturing pattern, made in the Pattern Designer: a base material (e.g. a steel frame) with layers
+/// of other materials over it (glass panels, concrete bands). Later layers cover earlier ones. Wall sections and
+/// obstacles use one by its Id; their vertical faces are then split into pieces with the pattern's materials.</summary>
+public sealed class WallPattern
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public string Name { get; set; } = "Pattern";
+    public string BaseMaterial { get; set; } = "materials/dev/dev_measuregeneric01.vmat";
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public float? BaseTextureScale { get; set; }
+    public List<PatternLayer> Layers { get; set; } = new();
+
+    /// <summary>A starting point: glass windows in a frame, the skyscraper look.</summary>
+    public static WallPattern Windows(string name) => new()
+    {
+        Name = name,
+        BaseMaterial = "materials/de_train/hr_train_s2/metal/hrts2_metal_panelling_02.vmat",
+        Layers =
+        {
+            new PatternLayer { Kind = PatternLayerKind.Grid, Material = "materials/glass/window_opaque_1c.vmat", SpacingX = 128, SpacingY = 128, Width = 96, Height = 80, OffsetX = 16, OffsetY = 32 },
+        },
+    };
+
+    public WallPattern Clone(string name) => new()
+    {
+        Name = name, BaseMaterial = BaseMaterial, BaseTextureScale = BaseTextureScale,
+        Layers = Layers.ConvertAll(l => l.Clone()),
+    };
+}
 
 /// <summary>A stretch of the walls along one side of a path, or along a floor region's outline, with its own height
 /// and / or material. It's tied to its shape by a range along it, so it follows when the shape is edited: for a path
@@ -189,6 +258,9 @@ public sealed class WallSection
     public string Material { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public float? TextureScale { get; set; }
+    /// <summary>Id of the WallPattern on these walls' faces (over Material); null = none.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Guid? Pattern { get; set; }
 
     public bool Covers(Guid owner, int side, float t) => owner == Owner && side == Side && t >= From - 1e-3f && t <= To + 1e-3f;
 }
@@ -309,6 +381,8 @@ public sealed class MapDocument
     public List<Decal> Decals { get; set; } = new();
     /// <summary>Stretches of path / floor walls with their own height or material (see WallSection).</summary>
     public List<WallSection> WallSections { get; set; } = new();
+    /// <summary>Wall texturing patterns (Pattern Designer), used by wall sections and obstacles.</summary>
+    public List<WallPattern> Patterns { get; set; } = new();
     public LightingSettings Lighting { get; set; } = new();
     public BuildSettings Build { get; set; } = new();
     public ExportSettings Export { get; set; } = new();
@@ -331,6 +405,7 @@ public sealed class MapDocument
         d.Lights ??= new();
         d.Decals ??= new();
         d.WallSections ??= new();
+        d.Patterns ??= new();
         d.Lighting ??= new();
         return d;
     }
@@ -360,6 +435,8 @@ public sealed class MapDocument
     /// <summary>Point i of a shape removed: the two segments next to it become one.</summary>
     public void WallSectionsPointRemoved(Guid owner, int i) => RemapWallSections(owner, t =>
         t >= i + 1 ? t - 1 : t > i - 1 ? (i - 1) + (t - (i - 1)) * 0.5f : t);
+
+    public WallPattern PatternById(Guid? id) => id is Guid g ? Patterns.Find(p => p.Id == g) : null;
 
     /// <summary>Drops wall sections whose shape no longer exists.</summary>
     public void PruneWallSections()

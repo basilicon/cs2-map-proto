@@ -33,6 +33,7 @@
 
 [ext_resource type="Texture2D" path="res://ui/icons/decal.svg" id="30_x"]
 [ext_resource type="Texture2D" path="res://ui/icons/wall.svg" id="31_x"]
+[ext_resource type="PackedScene" path="res://scenes/PatternDesigner.tscn" id="32_x"]
 
 [sub_resource type="Environment" id="Env"]
 background_mode = 1
@@ -77,7 +78,7 @@ script = ExtResource("4_x")
 
 [node name="UI" type="CanvasLayer" parent="."]
 
-[node name="Root" type="Control" parent="UI" node_paths=PackedStringArray("DocName", "DirtyChip", "UndoButton", "RedoButton", "TopViewButton", "FreeViewButton", "FileMenu", "ToolsMenu", "ExportButton", "SelectTool", "PathTool", "FloorTool", "ObstacleTool", "PitTool", "CeilingTool", "SurfaceTool", "PropTool", "SpawnTTool", "SpawnCTTool", "ToolInfo", "SurfaceModeBar", "SurfacePaint", "SurfaceClip", "WarningButton", "WarningsPopover", "WarningsClose", "Warnings", "ProfilePanel", "ProfileKind", "ProfileEnabled", "ProfileReset", "ProfileEditor", "SelectionIcon", "SelectionLabel", "SelectionSub", "PropsSection", "KindRow", "RegionKind", "BombSiteRow", "BombSite", "MaterialRow", "MaterialPick", "PropModelRow", "PropModelLabel", "PropModelPick", "ZRow", "ZLabel", "PointZ", "HeightRow", "HeightLabel", "RegionHeight", "WidthRow", "WidthLabel", "PathWidth", "CornerRow", "CornerSharp", "CornerBevel", "CornerRound", "CornerSmooth", "EndpointRow", "EndpointDepth", "WallsRow", "WallLeftOn", "WallLeftHeight", "WallRightOn", "WallRightHeight", "WallProfile", "PathCeilingOn", "PathCeilingHeight", "WallsSection", "YawRow", "YawLabel", "SpawnYaw", "ScaleRow", "PropScale", "WorkElevation", "GridSize", "PerimeterWalls", "WallHeight", "FloorThickness", "FloorMaterialPick", "WallMaterialPick", "ObstacleMaterialPick", "CeilingMaterialPick", "VmapPath", "BrowseVmap", "ConvertBinary", "CompileAfter", "Status", "LastExport", "CursorLabel", "OpenDialog", "SaveDialog", "ExportDialog", "MaterialBrowser", "PropBrowser", "DrawSection", "BuildSection", "ExportSection", "MapWallRow", "LightTool", "LightRow", "LightColor", "LightBrightness", "LightRange", "LightShadows", "LightingSection", "SunOn", "SunPitch", "SunYaw", "SunColor", "SunBrightness", "SunShadows", "AmbientColor", "AmbientIntensity", "SkyOn", "SkyMaterialPick", "SkyBrightness", "BakeLighting", "ShapeWallRow", "ShapeWallMaterialPick", "SurfaceScale", "ShapeWallScale", "FloorScale", "WallScale", "ObstacleScale", "CeilingScale", "SurfaceScaleRow", "ShapeWallScaleRow", "DecalTool", "MountModeBar", "MountFloor", "MountWall", "WallTool")]
+[node name="Root" type="Control" parent="UI" node_paths=PackedStringArray("DocName", "DirtyChip", "UndoButton", "RedoButton", "TopViewButton", "FreeViewButton", "FileMenu", "ToolsMenu", "ExportButton", "SelectTool", "PathTool", "FloorTool", "ObstacleTool", "PitTool", "CeilingTool", "SurfaceTool", "PropTool", "SpawnTTool", "SpawnCTTool", "ToolInfo", "SurfaceModeBar", "SurfacePaint", "SurfaceClip", "WarningButton", "WarningsPopover", "WarningsClose", "Warnings", "ProfilePanel", "ProfileKind", "ProfileEnabled", "ProfileReset", "ProfileEditor", "SelectionIcon", "SelectionLabel", "SelectionSub", "PropsSection", "KindRow", "RegionKind", "BombSiteRow", "BombSite", "MaterialRow", "MaterialPick", "PropModelRow", "PropModelLabel", "PropModelPick", "ZRow", "ZLabel", "PointZ", "HeightRow", "HeightLabel", "RegionHeight", "WidthRow", "WidthLabel", "PathWidth", "CornerRow", "CornerSharp", "CornerBevel", "CornerRound", "CornerSmooth", "EndpointRow", "EndpointDepth", "WallsRow", "WallLeftOn", "WallLeftHeight", "WallRightOn", "WallRightHeight", "WallProfile", "PathCeilingOn", "PathCeilingHeight", "WallsSection", "YawRow", "YawLabel", "SpawnYaw", "ScaleRow", "PropScale", "WorkElevation", "GridSize", "PerimeterWalls", "WallHeight", "FloorThickness", "FloorMaterialPick", "WallMaterialPick", "ObstacleMaterialPick", "CeilingMaterialPick", "VmapPath", "BrowseVmap", "ConvertBinary", "CompileAfter", "Status", "LastExport", "CursorLabel", "OpenDialog", "SaveDialog", "ExportDialog", "MaterialBrowser", "PropBrowser", "DrawSection", "BuildSection", "ExportSection", "MapWallRow", "LightTool", "LightRow", "LightColor", "LightBrightness", "LightRange", "LightShadows", "LightingSection", "SunOn", "SunPitch", "SunYaw", "SunColor", "SunBrightness", "SunShadows", "AmbientColor", "AmbientIntensity", "SkyOn", "SkyMaterialPick", "SkyBrightness", "BakeLighting", "ShapeWallRow", "ShapeWallMaterialPick", "SurfaceScale", "ShapeWallScale", "FloorScale", "WallScale", "ObstacleScale", "CeilingScale", "SurfaceScaleRow", "ShapeWallScaleRow", "DecalTool", "MountModeBar", "MountFloor", "MountWall", "WallTool", "PatternRow", "PatternPick", "PatternEdit", "PatternDesigner")]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -191,6 +192,10 @@ MountModeBar = NodePath("%MountModeBar")
 MountFloor = NodePath("%MountFloor")
 MountWall = NodePath("%MountWall")
 WallTool = NodePath("%WallTool")
+PatternRow = NodePath("%PatternRow")
+PatternPick = NodePath("%PatternPick")
+PatternEdit = NodePath("%PatternEdit")
+PatternDesigner = NodePath("%PatternDesigner")
 SurfaceScale = NodePath("%SurfaceScale")
 ShapeWallScale = NodePath("%ShapeWallScale")
 FloorScale = NodePath("%FloorScale")
@@ -1145,6 +1150,32 @@ value = 0.25
 tooltip_text = "Texture scale: Hammer units per texel. 0.25 is Hammer's default; 0.5 makes the texture twice as big, 0.125 half."
 custom_arrow_step = 0.05
 allow_greater = true
+
+[node name="PatternRow" type="HBoxContainer" parent="UI/Root/Layout/Body/Inspector/Scroll/VBox/PropsSection/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Label" type="Label" parent="UI/Root/Layout/Body/Inspector/Scroll/VBox/PropsSection/Rows/PatternRow"]
+custom_minimum_size = Vector2(96, 0)
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+text = "Pattern"
+
+[node name="PatternPick" type="OptionButton" parent="UI/Root/Layout/Body/Inspector/Scroll/VBox/PropsSection/Rows/PatternRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+tooltip_text = "A wall texturing pattern on its sides (made in the Pattern Designer), e.g. glass windows in a steel frame."
+fit_to_longest_item = false
+
+[node name="PatternEdit" type="Button" parent="UI/Root/Layout/Body/Inspector/Scroll/VBox/PropsSection/Rows/PatternRow"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+tooltip_text = "Open the Pattern Designer."
+text = "Design..."
 
 [node name="ShapeWallRow" type="HBoxContainer" parent="UI/Root/Layout/Body/Inspector/Scroll/VBox/PropsSection/Rows"]
 unique_name_in_owner = true
@@ -2341,3 +2372,6 @@ text = "Cancel"
 layout_mode = 2
 theme_type_variation = &"PrimaryButton"
 text = "Use model"
+
+[node name="PatternDesigner" parent="UI/Root" instance=ExtResource("32_x")]
+unique_name_in_owner = true

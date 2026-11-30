@@ -80,6 +80,11 @@ public partial class EditorUi : Control
     [Export] public Control ShapeWallScaleRow { get; set; }
     /// <summary>Paths and floor regions: the material of their walls (empty = the map's wall material).</summary>
     [Export] public Control ShapeWallRow { get; set; }
+    /// <summary>Wall sections and obstacles: the pattern on their sides, and a button opening the Pattern Designer.</summary>
+    [Export] public Control PatternRow { get; set; }
+    [Export] public OptionButton PatternPick { get; set; }
+    [Export] public Button PatternEdit { get; set; }
+    [Export] public PatternDesigner PatternDesigner { get; set; }
     [Export] public Button ShapeWallMaterialPick { get; set; }
     [Export] public SpinBox ShapeWallScale { get; set; }
     /// <summary>Props: the CS2 model (thumbnail and name); pressing opens the prop browser. With nothing
@@ -206,6 +211,10 @@ public partial class EditorUi : Control
     public event Action<bool> ProfileEnabledToggled;
     /// <summary>The selected shape's wall material field was clicked (pick) or right-clicked (back to the map's).</summary>
     public event Action ShapeWallMaterialPickRequested, ShapeWallMaterialResetRequested;
+    /// <summary>The Pattern field: a pattern picked (its index in the document), None (-1) or New pattern (-2); and
+    /// the Design button.</summary>
+    public event Action<int> PatternChosen;
+    public event Action PatternDesignRequested;
     /// <summary>The skybox field was clicked (pick) or right-clicked (reset).</summary>
     public event Action SkyPickRequested, SkyResetRequested;
     /// <summary>A colour picker of the selection opened / closed: one undo step covers the whole pick.</summary>
@@ -383,6 +392,14 @@ public partial class EditorUi : Control
         foreach (var c in new[] { SunColor, AmbientColor })
             c.ColorChanged += _ => { if (!_silent) SettingsEdited?.Invoke(); };
         BindPick(SkyMaterialPick, () => SkyPickRequested?.Invoke(), () => SkyResetRequested?.Invoke());
+        // Item ids: None 0, pattern i is i + 1, New pattern NewPatternId (an id of -1 would mean "the index" to Godot).
+        PatternPick.ItemSelected += i =>
+        {
+            if (_silent) return;
+            int id = PatternPick.GetItemId((int)i);
+            PatternChosen?.Invoke(id == NewPatternId ? -2 : id - 1);
+        };
+        PatternEdit.Pressed += () => PatternDesignRequested?.Invoke();
         BindPick(ShapeWallMaterialPick, () => ShapeWallMaterialPickRequested?.Invoke(), () => ShapeWallMaterialResetRequested?.Invoke());
         PerimeterWalls.Toggled += _ => { if (!_silent) SettingsEdited?.Invoke(); };
         ConvertBinary.Toggled += _ => { if (!_silent) SettingsEdited?.Invoke(); };
@@ -599,6 +616,19 @@ public partial class EditorUi : Control
             ? $"Map default ({mapDefault})\nClick to give this shape's walls their own CS2 material."
             : $"{own}\nClick to choose another, right-click to go back to the map's wall material.";
     }
+
+    /// <summary>The Pattern field: None, the map's patterns (selected: index, or -1 for None), then New pattern.</summary>
+    public void SetPatterns(IReadOnlyList<string> names, int selected)
+    {
+        PatternPick.Clear();
+        PatternPick.AddItem("None", 0);
+        for (int i = 0; i < names.Count; i++) PatternPick.AddItem(names[i], i + 1);
+        PatternPick.AddSeparator();
+        PatternPick.AddItem("New pattern...", NewPatternId);
+        PatternPick.Select(PatternPick.GetItemIndex(selected + 1));
+    }
+
+    const int NewPatternId = 100000;
 
     /// <summary>The skybox field of the Lighting section.</summary>
     public void SetSkyMaterial(string material)
