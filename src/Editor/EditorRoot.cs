@@ -10,7 +10,7 @@ using Decal = Cs2MapProto.Model.Decal;
 
 namespace Cs2MapProto.Editor;
 
-public enum HandleType { None, PathPoint, RegionPoint, Spawn, TangentOut, TangentIn, Prop, Light, Decal }
+public enum HandleType { None, PathPoint, RegionPoint, Spawn, TangentOut, TangentIn, Prop, Light, Decal, WallSection }
 
 /// <summary>Something the user can pick. Point = -1 on a PathPoint/RegionPoint handle means the whole shape.</summary>
 public readonly record struct Handle(HandleType Type, int Shape, int Point)
@@ -54,6 +54,7 @@ public partial class EditorRoot : Node3D
     /// <summary>Path whose curve handles are shown (selected path, point or tangent), or -1.</summary>
     public int SelectedPath => Selected.Type is HandleType.PathPoint or HandleType.TangentOut or HandleType.TangentIn ? Selected.Shape : -1;
     public int SelectedRegion => Selected.Type == HandleType.RegionPoint ? Selected.Shape : -1;
+    public int SelectedWallSection => Selected.Type == HandleType.WallSection ? Selected.Shape : -1;
 
     readonly Stack<string> _undo = new(), _redo = new();
     string _docPath;
@@ -85,6 +86,8 @@ public partial class EditorRoot : Node3D
     float _surfaceScale = Mat.DefaultScale;
     /// <summary>Surface tool mode: false = paint (click a floor), true = clip (drag a line to split a surface).</summary>
     public bool SurfaceClipMode { get; private set; }
+    /// <summary>Wall tool mode: false = pick (click a wall to select its stretch), true = split (click to cut it).</summary>
+    public bool WallSplitMode { get; private set; }
     Vector2 _clipPress; // where the clip line's first point was pressed (screen), to tell a drag from a click
 
     /// <summary>Model the Prop tool places: the one last picked or placed.</summary>
@@ -154,8 +157,8 @@ public partial class EditorRoot : Node3D
         Ui.ProfileEnabledToggled += SetProfileEnabled;
         Ui.ProfileResetRequested += ResetProfile;
         Ui.MaterialPickRequested += PickMaterialField;
-        Ui.MaterialResetRequested += () => SetObstacleMaterial(null);
-        Ui.SurfaceModeChosen += SetSurfaceClipMode;
+        Ui.MaterialResetRequested += () => { if (SelectedWallSection >= 0) SetWallSectionMaterial(null); else SetObstacleMaterial(null); };
+        Ui.SurfaceModeChosen += split => { if (CurrentTool == Tool.Wall) SetWallSplitMode(split); else SetSurfaceClipMode(split); };
         Ui.MountModeChosen += SetMountOnWall;
         Ui.BuildMaterialPickRequested += PickBuildMaterial;
         Ui.BuildMaterialResetRequested += which => SetBuildMaterial(which, BuildMaterialOf(new BuildSettings(), which));
@@ -401,6 +404,7 @@ public partial class EditorRoot : Node3D
         HandleType.Prop => h.Shape < Doc.Props.Count,
         HandleType.Light => h.Shape < Doc.Lights.Count,
         HandleType.Decal => h.Shape < Doc.Decals.Count,
+        HandleType.WallSection => h.Shape < Doc.WallSections.Count,
         _ => false,
     };
 
@@ -417,6 +421,7 @@ public partial class EditorRoot : Node3D
             case HandleType.Prop: return Doc.Props[h.Shape].Position;
             case HandleType.Light: return Doc.Lights[h.Shape].Position;
             case HandleType.Decal: return Doc.Decals[h.Shape].Position;
+            case HandleType.WallSection: return WallSectionAnchor(Doc.WallSections[h.Shape]);
             case HandleType.TangentOut or HandleType.TangentIn:
                 var path = Doc.Paths[h.Shape];
                 var p = path.Points[h.Point]; var t = path.TangentAt(h.Point);
@@ -614,6 +619,8 @@ public partial class EditorRoot : Node3D
             case Key.Key0: SetTool(Tool.Prop); break;
             case Key.L when !ctrl: SetTool(Tool.Light); break;
             case Key.O when !ctrl: SetTool(Tool.Decal); break;
+            case Key.K when !ctrl: SetTool(Tool.Wall); break;
+            case Key.X when !ctrl && CurrentTool == Tool.Wall: SetWallSplitMode(!WallSplitMode); break;
             case Key.X when !ctrl && CurrentTool is Tool.Decal or Tool.Prop: SetMountOnWall(!MountOnWall); break;
             case Key.R when !ctrl: Rotate(k.ShiftPressed ? -15f : 15f); break;
             case Key.D when ctrl: Duplicate(); break;
@@ -625,7 +632,7 @@ public partial class EditorRoot : Node3D
                 break;
             case Key.Backspace when Draft.Count > 0: Draft.RemoveAt(Draft.Count - 1); break;
             case Key.Delete or Key.Backspace:
-                if (k.ShiftPressed && !Selected.IsNone && !Selected.IsTangent && Selected.Type is not (HandleType.Spawn or HandleType.Prop or HandleType.Light or HandleType.Decal))
+                if (k.ShiftPressed && !Selected.IsNone && !Selected.IsTangent && Selected.Type is not (HandleType.Spawn or HandleType.Prop or HandleType.Light or HandleType.Decal or HandleType.WallSection))
                     Delete(new Handle(Selected.Type, Selected.Shape, -1));
                 else Delete(Selected);
                 break;
@@ -726,6 +733,7 @@ public partial class EditorRoot : Node3D
             case Tool.Prop: PlaceProp(mb.Position); break;
             case Tool.Light: PlaceLight(mb.Position); break;
             case Tool.Decal: PlaceDecal(mb.Position); break;
+            case Tool.Wall: WallClick(mb.Position); break;
             case Tool.SpawnT or Tool.SpawnCT:
                 if (PickPlane(mb.Position, WorkZ) is Vector3 h)
                 {
@@ -762,7 +770,7 @@ public partial class EditorRoot : Node3D
     }
 
     /// <summary>The shape a handle belongs to (its points, curve handles and the whole shape count as one).</summary>
-    static (int kind, int shape) ShapeOf(Handle h) => (h.Type switch { HandleType.RegionPoint => 1, HandleType.Spawn => 2, HandleType.Prop => 3, HandleType.Light => 4, HandleType.Decal => 5, _ => 0 }, h.Shape);
+    static (int kind, int shape) ShapeOf(Handle h) => (h.Type switch { HandleType.RegionPoint => 1, HandleType.Spawn => 2, HandleType.Prop => 3, HandleType.Light => 4, HandleType.Decal => 5, HandleType.WallSection => 6, _ => 0 }, h.Shape);
 
     /// <summary>The shapes a click here could select, best first, each by its best hit: a marker if one is under
     /// the cursor, otherwise the whole shape by its edge.</summary>
@@ -879,11 +887,12 @@ public partial class EditorRoot : Node3D
             if (type == HandleType.PathPoint)
             {
                 var path = Doc.Paths[shape];
+                Doc.WallSectionsPointInserted(path.Id, at);
                 path.InsertPoint(at, new Vec3(v.X, v.Y, Snap(z)));
                 if (path.IsCurved(at - 1) || (at + 1 < path.Points.Count && path.IsCurved(at + 1)))
                     path.SetTangent(at, path.AutoTangent(at));
             }
-            else Doc.Regions[shape].Points.Insert(at, new Vec3(v.X, v.Y, 0));
+            else { Doc.WallSectionsPointInserted(Doc.Regions[shape].Id, at); Doc.Regions[shape].Points.Insert(at, new Vec3(v.X, v.Y, 0)); }
             Selected = new Handle(type, shape, at);
             AfterEdit();
             BeginDrag(mb.Position, pushedUndo: true, detach: true);
@@ -983,14 +992,15 @@ public partial class EditorRoot : Node3D
         {
             case HandleType.PathPoint:
                 var path = Doc.Paths[h.Shape];
-                if (h.IsWhole || path.Points.Count <= 2) Doc.Paths.RemoveAt(h.Shape);
-                else path.RemovePoint(h.Point);
+                if (h.IsWhole || path.Points.Count <= 2) { Doc.Paths.RemoveAt(h.Shape); Doc.PruneWallSections(); }
+                else { Doc.WallSectionsPointRemoved(path.Id, h.Point); path.RemovePoint(h.Point); }
                 break;
             case HandleType.RegionPoint:
                 var r = Doc.Regions[h.Shape];
-                if (h.IsWhole || r.Points.Count <= 3) Doc.Regions.RemoveAt(h.Shape);
-                else r.Points.RemoveAt(h.Point);
+                if (h.IsWhole || r.Points.Count <= 3) { Doc.Regions.RemoveAt(h.Shape); Doc.PruneWallSections(); }
+                else { Doc.WallSectionsPointRemoved(r.Id, h.Point); r.Points.RemoveAt(h.Point); }
                 break;
+            case HandleType.WallSection: Doc.WallSections.RemoveAt(h.Shape); break;
             case HandleType.Spawn: Doc.Spawns.RemoveAt(h.Shape); break;
             case HandleType.Prop: Doc.Props.RemoveAt(h.Shape); break;
             case HandleType.Light: Doc.Lights.RemoveAt(h.Shape); break;
@@ -1076,7 +1086,7 @@ public partial class EditorRoot : Node3D
             }
             else if (target != null && branch.Point == 0)
             {
-                foreach (var d in Draft.Skip(1)) target.InsertPoint(0, d);
+                foreach (var d in Draft.Skip(1)) { Doc.WallSectionsPointInserted(target.Id, 0); target.InsertPoint(0, d); }
                 Selected = new Handle(HandleType.PathPoint, branch.Shape, 0);
                 Ui.SetStatus($"Extended path {branch.Shape}");
             }
@@ -1334,7 +1344,7 @@ public partial class EditorRoot : Node3D
         if (Draft.Count > 0 && t != CurrentTool) { Draft.Clear(); _branchFrom = Handle.None; }
         CurrentTool = t;
         Ui.SetTool(t);
-        Ui.SetSurfaceMode(t == Tool.Surface, SurfaceClipMode);
+        Ui.SetSurfaceMode(t is Tool.Surface or Tool.Wall, t == Tool.Wall ? WallSplitMode : SurfaceClipMode, t == Tool.Wall);
         Ui.SetMountMode(t is Tool.Decal or Tool.Prop, MountOnWall);
         _propOnWall = null;
         DecalGhost = null;
@@ -1350,6 +1360,7 @@ public partial class EditorRoot : Node3D
             Tool.Surface => SurfaceHint(),
             Tool.Prop => PropHint(),
             Tool.Decal => DecalHint(),
+            Tool.Wall => WallHint(),
             Tool.Light => "Light: click to place a point light (height above the working elevation, colour and brightness in the inspector). The sun and sky are in the Lighting section.",
             _ => "Spawn: click to place.",
         });
@@ -1495,14 +1506,18 @@ public partial class EditorRoot : Node3D
     /// <summary>The nearest built face the mouse ray hits whose (outward) normal passes the filter, in Hammer space:
     /// the hit point and the face's normal. Faces hidden in the current view (roofs and upper levels in the top
     /// view) are skipped, and only faces turned towards the camera count.</summary>
-    (System.Numerics.Vector3 p, System.Numerics.Vector3 n)? RayHit(Vector2 mouse, Func<System.Numerics.Vector3, bool> faceFilter, Func<MeshKind, bool> kindFilter = null)
+    (System.Numerics.Vector3 p, System.Numerics.Vector3 n)? RayHit(Vector2 mouse, Func<System.Numerics.Vector3, bool> faceFilter, Func<MeshKind, bool> kindFilter = null) =>
+        RayHitMesh(mouse, faceFilter, kindFilter) is var (p, n, _) ? (p, n) : null;
+
+    /// <summary>RayHit, with the built mesh that was hit.</summary>
+    (System.Numerics.Vector3 p, System.Numerics.Vector3 n, BuiltMesh mesh)? RayHitMesh(Vector2 mouse, Func<System.Numerics.Vector3, bool> faceFilter, Func<MeshKind, bool> kindFilter = null)
     {
         if (Built == null) return null;
         var cam = Rig.Camera;
         var o = N(Space.ToHammer(cam.ProjectRayOrigin(mouse)));
         var d = System.Numerics.Vector3.Normalize(N(Space.ToHammer(cam.ProjectRayNormal(mouse))));
         float best = float.MaxValue;
-        (System.Numerics.Vector3, System.Numerics.Vector3)? hit = null;
+        (System.Numerics.Vector3, System.Numerics.Vector3, BuiltMesh)? hit = null;
         foreach (var bm in Built.Meshes)
         {
             if (kindFilter != null && !kindFilter(bm.Kind)) continue;
@@ -1528,7 +1543,7 @@ public partial class EditorRoot : Node3D
                 }
                 if (!inside) continue;
                 best = t;
-                hit = (p, n);
+                hit = (p, n, bm);
             }
         }
         return hit;
@@ -1538,15 +1553,20 @@ public partial class EditorRoot : Node3D
 
     /// <summary>A wall under the cursor: the vertical face the ray hits; in the top view (where rays only meet wall
     /// tops) the vertical face nearest the cursor at the working elevation, within a few pixels, facing it.</summary>
-    (System.Numerics.Vector3 p, System.Numerics.Vector3 n)? WallAt(Vector2 mouse)
+    (System.Numerics.Vector3 p, System.Numerics.Vector3 n)? WallAt(Vector2 mouse) =>
+        WallMeshAt(mouse) is var (p, n, _) ? (p, n) : null;
+
+    /// <summary>WallAt, with the built mesh the wall belongs to.</summary>
+    (System.Numerics.Vector3 p, System.Numerics.Vector3 n, BuiltMesh mesh)? WallMeshAt(Vector2 mouse, Func<MeshKind, bool> kindFilter = null)
     {
-        if (RayHit(mouse, IsWallFace) is { } hit) return hit;
+        if (RayHitMesh(mouse, IsWallFace, kindFilter) is { } hit) return hit;
         if (!Rig.IsTopDown || Built == null || PickPlane(mouse, WorkZ) is not Vector3 c) return null;
         var p0 = new System.Numerics.Vector2(c.X, c.Y);
         float z = WorkZ + 1f, tol = Rig.WorldPerPixel(Space.ToGodot(new Vec3(c.X, c.Y, WorkZ))) * 24f, best = tol;
-        (System.Numerics.Vector3, System.Numerics.Vector3)? found = null;
+        (System.Numerics.Vector3, System.Numerics.Vector3, BuiltMesh)? found = null;
         foreach (var bm in Built.Meshes)
         {
+            if (kindFilter != null && !kindFilter(bm.Kind)) continue;
             var m = bm.Mesh;
             var (min, max) = m.Bounds();
             if (min.Z > z || max.Z < z || p0.X < min.X - tol || p0.X > max.X + tol || p0.Y < min.Y - tol || p0.Y > max.Y + tol) continue;
@@ -1572,7 +1592,7 @@ public partial class EditorRoot : Node3D
                 float dist = System.Numerics.Vector2.Distance(p0, onWall);
                 if (dist >= best) continue;
                 best = dist;
-                found = (new System.Numerics.Vector3(onWall.X, onWall.Y, WorkZ), new System.Numerics.Vector3(n2.X, n2.Y, 0));
+                found = (new System.Numerics.Vector3(onWall.X, onWall.Y, WorkZ), new System.Numerics.Vector3(n2.X, n2.Y, 0), bm);
             }
         }
         return found;
@@ -1678,6 +1698,16 @@ public partial class EditorRoot : Node3D
     /// else the surface's.</summary>
     void PickMaterialField()
     {
+        if (SelectedWallSection is var ws && ws >= 0)
+        {
+            var w = Doc.WallSections[ws];
+            Ui.MaterialBrowser.Open(w.Material ?? WallSectionDefaults(w).material, m =>
+            {
+                // Undo / redo replace the document: only a section that's still selected gets the material.
+                if (SelectedWallSection == ws) SetWallSectionMaterial(m);
+            });
+            return;
+        }
         int region = SelectedRegion;
         if ((region >= 0 && Doc.Regions[region].Kind == Model.RegionKind.Obstacle) || (Selected.IsNone && CurrentTool == Tool.Obstacle))
         {
@@ -1725,6 +1755,187 @@ public partial class EditorRoot : Node3D
         d.Width = MathF.Max(1, (float)Ui.PathWidth.Value);
         d.Height = MathF.Max(1, (float)Ui.RegionHeight.Value);
         d.Rotation = (float)Ui.SpawnYaw.Value;
+    }
+
+    // ------------------------------------------------------------------ wall sections
+
+    string WallHint() => WallSplitMode
+        ? "Wall split: click a wall where it should be cut in two (snapped to the grid along it). X switches back to Pick."
+        : "Wall: click a wall to select its stretch (one side of a path between two points, or one edge of a floor) and set its own height or material in the inspector. X switches to Split; Del puts a stretch back to its shape's walls.";
+
+    void SetWallSplitMode(bool split)
+    {
+        WallSplitMode = split;
+        Ui.SetSurfaceMode(CurrentTool is Tool.Surface or Tool.Wall, CurrentTool == Tool.Wall ? split : SurfaceClipMode, CurrentTool == Tool.Wall);
+        if (CurrentTool == Tool.Wall) Ui.SetStatus(WallHint());
+    }
+
+    /// <summary>The shape whose wall stands at p (a point on a wall's face): its id, the side (+1 left / -1 right of a
+    /// path, 0 for a floor region) and the position along it, as wall sections count them. The floor it stands on is
+    /// below p with the wall reaching up to p; in the top view, the one on the working level.</summary>
+    (Guid owner, int side, float t)? WallOwnerAt(System.Numerics.Vector3 p)
+    {
+        if (Built == null || Built.WallRefs.Count == 0) return null;
+        var p2 = new System.Numerics.Vector2(p.X, p.Y);
+        float thick = MathF.Max(1f, Doc.Build.FloorThickness);
+        (WallRef w, float u, bool left, float score) best = (default, 0, false, float.MaxValue);
+        for (int pass = 0; pass < 3 && best.score == float.MaxValue; pass++)
+            foreach (var w in Built.WallRefs)
+            {
+                var near = MapBuilder.NearestWallRef(new List<WallRef> { w }, p2, false, null, Built.Headroom);
+                if (near.score >= best.score) continue;
+                float zf = w.ZAt(near.u);
+                bool fits = pass switch
+                {
+                    0 when Rig.IsTopDown => MathF.Abs(zf - p.Z) < Built.Headroom,
+                    0 => zf <= p.Z + 1f && p.Z - zf <= MathF.Max(MathF.Max(w.HeightAt(near.u, true), w.HeightAt(near.u, false)), float.IsNaN(w.Ceil) ? 0 : w.Ceil) + thick + 1f,
+                    1 => zf <= p.Z + thick + 1f,
+                    _ => true,
+                };
+                if (fits) best = near;
+            }
+        if (best.score == float.MaxValue) return null;
+        var owner = best.w.Owner;
+        int side = Doc.Paths.Any(x => x.Id == owner) ? (best.left ? 1 : -1) : 0;
+        return (owner, side, best.w.TAt(best.u));
+    }
+
+    /// <summary>The stretch a new section takes when a wall without one is picked: its side of the path between the two
+    /// points around t (or its edge of a floor region), short of any sections already on it.</summary>
+    (float from, float to) DefaultWallRange(Guid owner, int side, float t)
+    {
+        int segments = Doc.Paths.FirstOrDefault(x => x.Id == owner) is { } path ? path.Points.Count - 1 : Doc.Regions.FirstOrDefault(x => x.Id == owner)?.Points.Count ?? 1;
+        float lo = Math.Clamp(MathF.Floor(t), 0, Math.Max(0, segments - 1)), hi = lo + 1;
+        foreach (var w in Doc.WallSections)
+        {
+            if (w.Owner != owner || w.Side != side) continue;
+            if (w.To <= t + 1e-3f) lo = MathF.Max(lo, w.To);
+            if (w.From >= t - 1e-3f) hi = MathF.Min(hi, w.From);
+        }
+        return (lo, hi);
+    }
+
+    /// <summary>Wall tool click. Pick: the wall's section is selected (one is made for the wall's stretch when it has
+    /// none); an opening is picked by its outline. Split: the section at the wall point is cut in two there.</summary>
+    void WallClick(Vector2 mouse)
+    {
+        if (Built == null) return;
+        if (!Doc.Build.PerimeterWalls) { Ui.SetStatus("Walls are off for this map (Walls section, Select tool)."); return; }
+        var hit = WallMeshAt(mouse, k => k == MeshKind.Wall);
+        if (!WallSplitMode)
+        {
+            if (hit is { mesh.WallSection: var id } && id != Guid.Empty && Doc.WallSections.FindIndex(w => w.Id == id) is var si && si >= 0)
+            {
+                SelectWallSection(si, "Wall section selected: set its height or material in the inspector. Del puts it back to its shape's walls.");
+                return;
+            }
+            if (hit == null)
+            {
+                int open = OpeningAt(mouse);
+                if (open >= 0) SelectWallSection(open, "Opening selected: give it a height to put the wall back, or Del.");
+                else Ui.SetStatus("No wall under the cursor (in the top view: none near it at the working elevation).");
+                return;
+            }
+            if (WallOwnerAt(hit.Value.p) is not var (owner, side, t)) { Ui.SetStatus("That wall doesn't belong to a path or floor."); return; }
+            int existing = Doc.WallSections.FindLastIndex(w => w.Covers(owner, side, t));
+            if (existing >= 0) { SelectWallSection(existing, "Wall section selected."); return; }
+            var (from, to) = DefaultWallRange(owner, side, t);
+            if (to - from < 1e-3f) { Ui.SetStatus("No stretch of wall left here to pick."); return; }
+            PushUndo();
+            Doc.WallSections.Add(new WallSection { Owner = owner, Side = side, From = from, To = to });
+            Selected = new Handle(HandleType.WallSection, Doc.WallSections.Count - 1, 0);
+            AfterEdit();
+            Ui.SetStatus("Wall picked: give it its own height or material in the inspector (X splits it further).");
+            return;
+        }
+
+        if (hit is not var (hp, hn, _)) { Ui.SetStatus("No wall under the cursor to split."); return; }
+        var at = SnapOnSurface(hp, hn);
+        if (WallOwnerAt(at) is not var (o, sd, ts)) { Ui.SetStatus("That wall doesn't belong to a path or floor."); return; }
+        int idx = Doc.WallSections.FindLastIndex(w => w.Covers(o, sd, ts));
+        var (dfrom, dto) = idx >= 0 ? (Doc.WallSections[idx].From, Doc.WallSections[idx].To) : DefaultWallRange(o, sd, ts);
+        if (ts <= dfrom + 0.01f || ts >= dto - 0.01f) { Ui.SetStatus("The wall already ends here; split it further along."); return; }
+        PushUndo();
+        if (idx < 0) { Doc.WallSections.Add(new WallSection { Owner = o, Side = sd, From = dfrom, To = dto }); idx = Doc.WallSections.Count - 1; }
+        var sec = Doc.WallSections[idx];
+        Doc.WallSections.Insert(idx + 1, new WallSection { Owner = sec.Owner, Side = sec.Side, From = ts, To = sec.To, Height = sec.Height, Material = sec.Material, TextureScale = sec.TextureScale });
+        sec.To = ts;
+        Selected = Handle.None;
+        AfterEdit();
+        Ui.SetStatus("Wall split in two. Switch to Pick (X) and click each part to give it its own height or material.");
+    }
+
+    void SelectWallSection(int index, string status)
+    {
+        Selected = new Handle(HandleType.WallSection, index, 0);
+        RefreshSelectionUi();
+        Ui.SetStatus(status);
+    }
+
+    /// <summary>A section without walls (an opening) whose outline is under the cursor, or -1.</summary>
+    int OpeningAt(Vector2 mouse)
+    {
+        if (Built == null) return -1;
+        for (int i = Doc.WallSections.Count - 1; i >= 0; i--)
+        {
+            if (Doc.WallSections[i].Height is not float h || h >= 0.5f) continue;
+            if (!Built.WallSectionAreas.TryGetValue(Doc.WallSections[i].Id, out var areas)) continue;
+            foreach (var (area, z) in areas)
+            {
+                if (PickPlane(mouse, z) is not Vector3 c) continue;
+                var grown = Poly2.Inflate(area, Rig.WorldPerPixel(Space.ToGodot(new Vec3(c.X, c.Y, z))) * 6f);
+                if (grown.Any(a => Clipper2Lib.Clipper.PointInPolygon(new Clipper2Lib.PointD(c.X, c.Y), a) != Clipper2Lib.PointInPolygonResult.IsOutside)) return i;
+            }
+        }
+        return -1;
+    }
+
+    /// <summary>Where a section is (for the selection's position): the first corner of its built area, at its floor.</summary>
+    Vec3 WallSectionAnchor(WallSection w)
+    {
+        if (Built != null && Built.WallSectionAreas.TryGetValue(w.Id, out var areas) && areas.Count > 0 && areas[0].Area.Count > 0 && areas[0].Area[0].Count > 0)
+            return new Vec3((float)areas[0].Area[0][0].x, (float)areas[0].Area[0][0].y, areas[0].Z);
+        return new Vec3(0, 0, WorkZ);
+    }
+
+    /// <summary>What a section takes from its shape when it has nothing of its own: the shape's name, its wall height
+    /// at the middle of the stretch, and its wall material with the texture scale.</summary>
+    (string name, float height, string material, float scale) WallSectionDefaults(WallSection w)
+    {
+        int pi = Doc.Paths.FindIndex(x => x.Id == w.Owner), ri = Doc.Regions.FindIndex(x => x.Id == w.Owner);
+        string own = pi >= 0 ? Doc.Paths[pi].WallMaterial : ri >= 0 ? Doc.Regions[ri].WallMaterial : null;
+        float? ownScale = pi >= 0 ? Doc.Paths[pi].WallTextureScale : ri >= 0 ? Doc.Regions[ri].WallTextureScale : null;
+        string name = pi >= 0 ? $"Path {pi} · {(w.Side > 0 ? "left" : "right")} side" : ri >= 0 ? $"{Doc.Regions[ri].Kind} {ri}" : "Missing shape";
+        float height = Doc.Build.WallHeight, mid = (w.From + w.To) * 0.5f;
+        if (Built != null)
+            foreach (var r in Built.WallRefs)
+                if (r.Owner == w.Owner && r.TB > r.TA && mid >= r.TA - 1e-4f && mid <= r.TB + 1e-4f)
+                {
+                    height = r.HeightAt((mid - r.TA) / (r.TB - r.TA), w.Side >= 0);
+                    break;
+                }
+        return (name, height, own ?? Doc.Build.WallMaterial, own != null ? Mat.Valid(ownScale) : Mat.Valid(Doc.Build.WallTextureScale));
+    }
+
+    static string WallRangeText(WallSection w, bool path)
+    {
+        static string F(float v) => MathF.Abs(v - MathF.Round(v)) < 0.005f ? $"{MathF.Round(v):0}" : $"{v:0.##}";
+        string unit = path ? "point" : "corner";
+        return MathF.Abs(w.To - w.From - 1) < 0.005f && MathF.Abs(w.From - MathF.Round(w.From)) < 0.005f
+            ? $"{unit}s {F(w.From)}–{F(w.To)}" : $"from {unit} {F(w.From)} to {F(w.To)}";
+    }
+
+    /// <summary>The selected wall section gets this material; null = back to its shape's wall material.</summary>
+    void SetWallSectionMaterial(string material)
+    {
+        int sel = SelectedWallSection;
+        if (sel < 0 || Doc.WallSections[sel].Material == material) return;
+        PushUndo();
+        var w = Doc.WallSections[sel];
+        w.Material = material;
+        if (material == null) w.TextureScale = null;
+        AfterEdit();
+        Ui.SetStatus(material == null ? "Wall section back to its shape's wall material." : $"Wall section material: {material}");
     }
 
     // ------------------------------------------------------------------ lights
@@ -1801,6 +2012,7 @@ public partial class EditorRoot : Node3D
             Ui.CornerRow.Visible = Ui.EndpointRow.Visible = Ui.YawRow.Visible = Ui.WallsRow.Visible = false;
             Ui.PropModelRow.Visible = Ui.ScaleRow.Visible = Ui.LightRow.Visible = Ui.ShapeWallRow.Visible = false;
             Ui.PropsSection.Title = "Properties";
+            Ui.HeightRow.Modulate = Colors.White;
             Ui.WidthLabel.Text = "Width";
             Ui.YawLabel.Text = "Yaw";
             switch (Selected.Type)
@@ -1911,6 +2123,23 @@ public partial class EditorRoot : Node3D
                     Ui.PropsSection.Title = "Decal";
                     Ui.ZRow.Visible = true; Ui.ZLabel.Text = "Z"; Ui.PointZ.Value = d.Position.Z;
                     ShowDecal(d);
+                    break;
+                }
+                case HandleType.WallSection:
+                {
+                    var w = Doc.WallSections[Selected.Shape];
+                    var (owner, height, material, scale) = WallSectionDefaults(w);
+                    Ui.SetSelectionHeader(Tool.Wall, $"Wall section {Selected.Shape}", $"{owner} · {WallRangeText(w, w.Side != 0)}");
+                    Ui.PropsSection.Title = "Wall section";
+                    // Faded while it follows its shape's height; 0 leaves an opening.
+                    Ui.HeightRow.Visible = true; Ui.HeightLabel.Text = "Wall height"; Ui.RegionHeight.Value = w.Height ?? height;
+                    Ui.HeightRow.Modulate = w.Height == null ? new Color(1, 1, 1, 0.55f) : Colors.White;
+                    Ui.HeightRow.TooltipText = w.Height == null
+                        ? "Follows its shape's wall height. Change it to give this stretch its own (0 = no wall: an opening)."
+                        : "This stretch's own wall height above the floor (0 = no wall). Set it to its shape's height to follow that again.";
+                    Ui.MaterialRow.Visible = true;
+                    Ui.SetOwnMaterial(w.Material, material, "its shape's wall material");
+                    Ui.SurfaceScale.Value = w.Material != null ? Mat.Valid(w.TextureScale) : scale;
                     break;
                 }
                 case HandleType.Light:
@@ -2159,6 +2388,13 @@ public partial class EditorRoot : Node3D
                 ReadDecal(dec);
                 _decalTemplate.Rotation = dec.Rotation;
                 break;
+            case HandleType.WallSection:
+                var ws = Doc.WallSections[Selected.Shape];
+                float hv = (float)Ui.RegionHeight.Value, inherited = WallSectionDefaults(ws).height;
+                // Back to the shape's height when set to it; its own otherwise.
+                if (MathF.Abs(hv - (ws.Height ?? inherited)) > 0.01f) ws.Height = MathF.Abs(hv - inherited) < 0.01f ? null : hv;
+                if (ws.Material != null) ws.TextureScale = ScaleOrNull((float)Ui.SurfaceScale.Value);
+                break;
             case HandleType.Light:
                 var li = Doc.Lights[Selected.Shape];
                 li.Position = new Vec3(li.Position.X, li.Position.Y, (float)Ui.PointZ.Value);
@@ -2333,7 +2569,35 @@ public partial class EditorRoot : Node3D
                 PaintAt(Rig.Camera.UnprojectPosition(at));
                 RebuildNow();
             }
-            // --save <layout.json>: save the layout after the edits above (--fill, --clip, --paint).
+            // --wall-click x y [z] (repeatable): the Wall tool's click at Hammer (x, y) at height z (default: the working
+            // elevation), seen from the current camera; --wall-split-mode first makes those clicks split.
+            if (args.Contains("--wall-split-mode")) { SetTool(Tool.Wall); SetWallSplitMode(true); }
+            for (int a = Array.IndexOf(args, "--wall-click"); a >= 0 && a + 2 < args.Length; a = Array.IndexOf(args, "--wall-click", a + 1))
+            {
+                RebuildNow();
+                var inv = System.Globalization.CultureInfo.InvariantCulture;
+                float wz = a + 3 < args.Length && float.TryParse(args[a + 3], System.Globalization.NumberStyles.Float, inv, out var zz) ? zz : WorkZ;
+                if (CurrentTool != Tool.Wall) SetTool(Tool.Wall);
+                WallClick(Rig.Camera.UnprojectPosition(Space.ToGodot(float.Parse(args[a + 1], inv), float.Parse(args[a + 2], inv), wz)));
+                RebuildNow();
+            }
+            // --wall-height h / --wall-material <material>: set them on the selected wall section.
+            int wh = Array.IndexOf(args, "--wall-height");
+            if (wh >= 0 && wh + 1 < args.Length && SelectedWallSection >= 0)
+            {
+                Doc.WallSections[SelectedWallSection].Height = float.Parse(args[wh + 1], System.Globalization.CultureInfo.InvariantCulture);
+                AfterEdit();
+            }
+            int wm = Array.IndexOf(args, "--wall-material");
+            if (wm >= 0 && wm + 1 < args.Length && SelectedWallSection >= 0) { Doc.WallSections[SelectedWallSection].Material = args[wm + 1]; AfterEdit(); }
+            // --select-wall N: select wall section N (0-based).
+            int sw = Array.IndexOf(args, "--select-wall");
+            if (sw >= 0 && sw + 1 < args.Length && int.TryParse(args[sw + 1], out int wallIdx) && wallIdx < Doc.WallSections.Count)
+            {
+                Selected = new Handle(HandleType.WallSection, wallIdx, 0);
+                RefreshSelectionUi();
+            }
+            // --save <layout.json>: save the layout after the edits above (--fill, --clip, --paint, --wall-click).
             int sv = Array.IndexOf(args, "--save");
             if (sv >= 0 && sv + 1 < args.Length) Doc.Save(args[sv + 1]);
             // --select-region N: select region N (0-based), e.g. to see a surface's inspector.

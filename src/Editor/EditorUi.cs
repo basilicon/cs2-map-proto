@@ -4,7 +4,7 @@ using Godot;
 
 namespace Cs2MapProto.Editor;
 
-public enum Tool { Select, Path, Floor, Obstacle, Pit, Ceiling, SpawnT, SpawnCT, Surface, Prop, Light, Decal }
+public enum Tool { Select, Path, Floor, Obstacle, Pit, Ceiling, SpawnT, SpawnCT, Surface, Prop, Light, Decal, Wall }
 
 /// <summary>The build's default materials, as the inspector's Build section lists them.</summary>
 public enum BuildMaterial { Floor, Wall, Obstacle, Ceiling }
@@ -42,6 +42,7 @@ public partial class EditorUi : Control
     [Export] public Button PropTool { get; set; }
     [Export] public Button LightTool { get; set; }
     [Export] public Button DecalTool { get; set; }
+    [Export] public Button WallTool { get; set; }
     [Export] public Button SpawnTTool { get; set; }
     [Export] public Button SpawnCTTool { get; set; }
 
@@ -236,6 +237,7 @@ public partial class EditorUi : Control
         BindTool(PropTool, Tool.Prop);
         BindTool(LightTool, Tool.Light);
         BindTool(DecalTool, Tool.Decal);
+        BindTool(WallTool, Tool.Wall);
         BindTool(SpawnTTool, Tool.SpawnT);
         BindTool(SpawnCTTool, Tool.SpawnCT);
 
@@ -438,7 +440,7 @@ public partial class EditorUi : Control
     Button ToolButton(Tool t) => t switch
     {
         Tool.Select => SelectTool, Tool.Path => PathTool, Tool.Floor => FloorTool, Tool.Obstacle => ObstacleTool,
-        Tool.Pit => PitTool, Tool.Ceiling => CeilingTool, Tool.Surface => SurfaceTool, Tool.Prop => PropTool, Tool.Light => LightTool, Tool.Decal => DecalTool, Tool.SpawnT => SpawnTTool, _ => SpawnCTTool,
+        Tool.Pit => PitTool, Tool.Ceiling => CeilingTool, Tool.Surface => SurfaceTool, Tool.Prop => PropTool, Tool.Light => LightTool, Tool.Decal => DecalTool, Tool.Wall => WallTool, Tool.SpawnT => SpawnTTool, _ => SpawnCTTool,
     };
 
     /// <summary>SetPressedNoSignal doesn't release the rest of a ButtonGroup, so release them here.</summary>
@@ -454,10 +456,19 @@ public partial class EditorUi : Control
 
     public void SetViewMode(bool topDown) => PressOnly(topDown ? TopViewButton : FreeViewButton);
 
-    /// <summary>Shows the Paint / Clip bar (Surface tool only) with the given mode pressed.</summary>
-    public void SetSurfaceMode(bool visible, bool clip)
+    /// <summary>Shows the Paint / Clip bar (Surface tool) with the given mode pressed; for the Wall tool (walls) the
+    /// same bar reads Pick / Split.</summary>
+    public void SetSurfaceMode(bool visible, bool clip, bool walls = false)
     {
         SurfaceModeBar.Visible = visible;
+        SurfacePaint.Text = walls ? "Pick" : "Paint";
+        SurfaceClip.Text = walls ? "Split" : "Clip";
+        SurfacePaint.TooltipText = walls
+            ? "Pick (X): click a wall to select its stretch (one side of a path between two points, or one edge of a floor) and give it its own height or material."
+            : "Paint (X): click a floor to give it the current material.";
+        SurfaceClip.TooltipText = walls
+            ? "Split (X): click a wall where it should be cut in two, so each part can have its own height and material."
+            : "Clip (X): drag a line across a floor to split it into two parts you can paint separately.";
         PressOnly(clip ? SurfaceClip : SurfacePaint);
     }
 
@@ -546,14 +557,14 @@ public partial class EditorUi : Control
 
     /// <summary>The Material field of a shape that can follow a map default (obstacles): its own material, or the
     /// default shown faded (and its scale locked: that one is set in the Build section).</summary>
-    public void SetOwnMaterial(string own, string mapDefault)
+    public void SetOwnMaterial(string own, string mapDefault, string defaultName = "the map's material")
     {
         ShowMaterial(MaterialPick, own ?? mapDefault);
         MaterialPick.Modulate = SurfaceScaleRow.Modulate = own == null ? new Color(1, 1, 1, 0.55f) : Colors.White;
         SurfaceScale.Editable = own != null;
         MaterialPick.TooltipText = own == null
             ? $"Map default ({mapDefault})\nClick to give this one its own CS2 material."
-            : $"{own}\nClick to choose another, right-click to go back to the map's material.";
+            : $"{own}\nClick to choose another, right-click to go back to {defaultName}.";
     }
 
     string _propShown;

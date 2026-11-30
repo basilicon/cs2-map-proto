@@ -23,6 +23,7 @@ public partial class OverlayRenderer : Node3D
     static readonly Color AreaColor = new(0.35f, 0.85f, 0.95f);
     static readonly Color BombSiteColor = new(1f, 0.45f, 0.2f);
     static readonly Color SurfaceColor = new(0.85f, 0.9f, 0.35f);
+    static readonly Color WallSectionColor = new(0.86f, 0.74f, 0.58f);
     static readonly Color SelectedColor = new(1f, 1f, 0.2f);
     static readonly Color HoverColor = new(1f, 1f, 1f);
     static readonly Color DraftColor = new(1f, 0.95f, 0.4f);
@@ -109,6 +110,36 @@ public partial class OverlayRenderer : Node3D
                 }
             }
         }
+
+        // Wall sections: with the Wall tool, the outline of each (where it's cut off from the rest of the wall, and
+        // openings, which build nothing); the selected one also as a wireframe of its walls.
+        if (ed.Built != null && (ed.CurrentTool == Tool.Wall || ed.SelectedWallSection >= 0))
+            for (int i = 0; i < doc.WallSections.Count; i++)
+            {
+                var w = doc.WallSections[i];
+                bool sel = ed.SelectedWallSection == i;
+                if (!sel && ed.CurrentTool != Tool.Wall) continue;
+                if (ed.Built.WallSectionAreas.TryGetValue(w.Id, out var areas))
+                    foreach (var (area, z) in areas)
+                    {
+                        var col = sel ? SelectedColor : Faded(ed, WallSectionColor, z);
+                        foreach (var loop in area)
+                            for (int k = 0; k < loop.Count; k++)
+                            {
+                                var a = loop[k]; var b = loop[(k + 1) % loop.Count];
+                                Line(new Vec3((float)a.x, (float)a.y, z + 1), new Vec3((float)b.x, (float)b.y, z + 1), col);
+                            }
+                    }
+                if (!sel) continue;
+                foreach (var bm in ed.Built.Meshes)
+                {
+                    if (bm.WallSection != w.Id) continue;
+                    var m = bm.Mesh;
+                    foreach (var f in m.Faces)
+                        for (int k = 0; k < f.Length; k++)
+                            Line(V(m.Vertices[f[k]]), V(m.Vertices[f[(k + 1) % f.Length]]), SelectedColor);
+                }
+            }
 
         // Bezier handles of the selected path.
         foreach (var h in ed.TangentHandles())

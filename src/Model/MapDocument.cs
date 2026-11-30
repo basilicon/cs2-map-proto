@@ -167,6 +167,32 @@ public sealed class RegionShape
 
 public enum BombSite { None, A, B }
 
+/// <summary>A stretch of the walls along one side of a path, or along a floor region's outline, with its own height
+/// and / or material. It's tied to its shape by a range along it, so it follows when the shape is edited: for a path
+/// From / To count path points (1.5 = halfway between points 1 and 2; a range reaching the first or last point takes
+/// that end's wall too), for a floor region they count outline edges (edge i runs from point i to i + 1).</summary>
+public sealed class WallSection
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    /// <summary>Id of the path or floor region whose walls these are.</summary>
+    public Guid Owner { get; set; }
+    /// <summary>Paths: +1 = left side, -1 = right side (seen walking from the first point to the last). Regions: 0.</summary>
+    public int Side { get; set; }
+    public float From { get; set; }
+    public float To { get; set; }
+    /// <summary>Wall height above the floor; null = the shape's (its side's height and wall profile). 0 = no wall
+    /// along this stretch (an opening).</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public float? Height { get; set; }
+    /// <summary>Material of these walls; null = the shape's wall material.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string Material { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public float? TextureScale { get; set; }
+
+    public bool Covers(Guid owner, int side, float t) => owner == Owner && side == Side && t >= From - 1e-3f && t <= To + 1e-3f;
+}
+
 public enum Team { T, CT }
 
 public sealed class SpawnPoint
@@ -281,6 +307,8 @@ public sealed class MapDocument
     public List<PropInstance> Props { get; set; } = new();
     public List<PointLight> Lights { get; set; } = new();
     public List<Decal> Decals { get; set; } = new();
+    /// <summary>Stretches of path / floor walls with their own height or material (see WallSection).</summary>
+    public List<WallSection> WallSections { get; set; } = new();
     public LightingSettings Lighting { get; set; } = new();
     public BuildSettings Build { get; set; } = new();
     public ExportSettings Export { get; set; } = new();
@@ -302,12 +330,45 @@ public sealed class MapDocument
         d.Props ??= new();
         d.Lights ??= new();
         d.Decals ??= new();
+        d.WallSections ??= new();
         d.Lighting ??= new();
         return d;
     }
     public MapDocument Clone() => FromJson(ToJson());
 
     public void Save(string path) => File.WriteAllText(path, ToJson());
+
+    /// <summary>Keeps the wall sections of a shape in place when its points change: map takes a position along the
+    /// old shape (path points or region edges) to the new one; flip swaps the sides (a reversed path).</summary>
+    public void RemapWallSections(Guid owner, Func<float, float> map, bool flip = false)
+    {
+        foreach (var w in WallSections)
+        {
+            if (w.Owner != owner) continue;
+            float a = MathF.Max(0, map(w.From)), b = MathF.Max(0, map(w.To));
+            (w.From, w.To) = a <= b ? (a, b) : (b, a);
+            if (flip) w.Side = -w.Side;
+        }
+        WallSections.RemoveAll(w => w.Owner == owner && w.To - w.From < 1e-3f);
+    }
+
+    /// <summary>A point inserted at index i of a path or region outline: positions past it move up by one, and the
+    /// old segment it splits maps (evenly) onto the two new ones.</summary>
+    public void WallSectionsPointInserted(Guid owner, int i) => RemapWallSections(owner, t =>
+        t >= i ? t + 1 : t > i - 1 ? (i - 1) + (t - (i - 1)) * 2f : t);
+
+    /// <summary>Point i of a shape removed: the two segments next to it become one.</summary>
+    public void WallSectionsPointRemoved(Guid owner, int i) => RemapWallSections(owner, t =>
+        t >= i + 1 ? t - 1 : t > i - 1 ? (i - 1) + (t - (i - 1)) * 0.5f : t);
+
+    /// <summary>Drops wall sections whose shape no longer exists.</summary>
+    public void PruneWallSections()
+    {
+        var ids = new HashSet<Guid>();
+        foreach (var p in Paths) ids.Add(p.Id);
+        foreach (var r in Regions) ids.Add(r.Id);
+        WallSections.RemoveAll(w => !ids.Contains(w.Owner));
+    }
     public static MapDocument Load(string path) => FromJson(File.ReadAllText(path));
 
     /// <summary>A small layout that exercises every feature: two levels, ramps, an obstacle, a pit, a covered

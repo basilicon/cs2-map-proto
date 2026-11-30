@@ -22,7 +22,8 @@ Open the folder in Godot 4.7.2 mono and press Play (F5). Everything is C#; the o
 | **Spawns** | `info_player_terrorist` / `info_player_counterterrorist`. |
 
 Perimeter walls are generated around everything walkable. Each wall takes its height from the floor next to it
-(floor height + wall height), so walls follow ramps and stay low beside low corridors.
+(floor height + wall height), so walls follow ramps and stay low beside low corridors. Any stretch of wall can be
+given its own height or material with the Wall tool (see [Wall sections](#wall-sections-walls-of-their-own)).
 
 ### Overpasses and stacked levels
 
@@ -98,6 +99,29 @@ Every material field has a **texture scale** under it (Hammer units per texel: 0
 the texture twice as big): surfaces, a shape's own wall material, and the four build defaults. The viewport and the
 export both use it, and texture coordinates now follow the texture's real width *and* height, so non-square textures
 are no longer squashed.
+
+### Wall sections (walls of their own)
+
+Walls are still built for you around everything walkable, but any stretch of them can be made into a wall of its own,
+with its own height and material. The **Wall** tool (K) does it:
+
+- **Pick** (the default mode): **click a wall** to select its stretch: one side of a path between two of its points,
+  or one edge of a floor region. The inspector then has its **Wall height** (above the floor) and **Material**. Both
+  are shown faded while they follow the shape (the path side's height and wall profile, the shape's wall material);
+  change them to give the stretch its own. Set the height back to the shape's to follow it again; right-click the
+  material to go back to the shape's. A height of **0 leaves an opening**: no wall along that stretch (it's drawn as an
+  outline at the floor, and clicking the outline picks it again).
+- **Split** (the Pick / Split bar under the tool chip, or **X**): **click a wall where it should be cut in two**
+  (snapped to the grid along the wall). Both parts keep the settings of the stretch they came from; switch back to
+  Pick and click each to change them. Split as often as you like to make a doorway-sized opening or a taller piece in
+  the middle of a corridor wall.
+- **Del** removes the selected section, so that stretch goes back to its shape's walls.
+
+Sections belong to their shape, not to a spot on the map: they're stored as a range along the path (or the floor's
+outline) and one side of it, so moving, curving or widening the path keeps them where they were along it, and adding
+or removing a point keeps them on the same stretch. A section reaching a path's free end also takes its half of the
+end wall. Under a roof (a covered path or a ceiling) a wall keeps meeting the roof whatever its own height; its
+material still applies. With the Wall tool active every section's outline shows, so you can see where walls were cut.
 
 ### Props (CS2 models)
 
@@ -192,6 +216,7 @@ resolution volume (`toolslightmapres`) around the map so the bake doesn't warn a
 | 1-9, 0 | Select, Path, Floor, Obstacle, Pit, Ceiling, T spawn, CT spawn, Surface, Prop |
 | L | Light tool: click to place a point light |
 | O | Decal tool: click a floor or wall (X switches Floor / Wall) |
+| K | Wall tool: click a wall to give its stretch its own height or material (X switches Pick / Split) |
 | X (Prop tool) | Switch between placing on floors and mounting on walls |
 | Prop tool: click | Place the current model (the first click opens the prop browser) |
 | R / Shift+R | Rotate the selected prop, spawn or decal (or the next prop / decal to place) by 15° |

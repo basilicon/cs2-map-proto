@@ -59,6 +59,10 @@ These save the editor's own window, for checking how the viewport and UI look:
 | `--fill x y` | Run the Surface tool's fill on the floor at Hammer (x, y) first. |
 | `--clip ax ay bx by` | Then clip along the line from (ax, ay) to (bx, by) at the working elevation. |
 | `--paint x y <material>` | Then a Paint click at (x, y) with that material (top view only). |
+| `--wall-click x y [z]` | A Wall tool click where Hammer (x, y, z) is on screen (z defaults to the working elevation; repeatable). In the top view, click just in front of a wall's face. |
+| `--wall-split-mode` | Make those clicks split walls instead of picking them. |
+| `--wall-height h`, `--wall-material <material>` | Then set them on the selected wall section (0 = an opening). |
+| `--select-wall N` | Select wall section N (0-based) first, to see its outline and inspector. |
 | `--place-prop x y z <model> [yaw]` | Add a prop (repeatable); the last one becomes the Prop tool's model. |
 | `--select-prop N` | Select prop N (0-based) first, to see its box and inspector. |
 | `--place-light x y z` | Add a point light (repeatable). |

@@ -14,6 +14,8 @@ public sealed class BuiltMesh
     public string Name;
     public MeshKind Kind;
     public PolyMesh Mesh;
+    /// <summary>Walls: the WallSection this piece belongs to, or Guid.Empty.</summary>
+    public Guid WallSection;
 }
 
 public sealed class BuiltEntity
@@ -29,8 +31,15 @@ public sealed class BuiltEntity
 
 /// <summary>A floor edge segment (2D) with its height, half width and the wall height on its left and right
 /// (seen from A towards B) at both ends. Ceil is the clearance up to the roof over it (NaN = open). Material is
-/// the wall material (and texture scale) of the shape it belongs to (null = the build's).</summary>
-public readonly record struct WallRef(Vector2 A, Vector2 B, float ZA, float ZB, float HwA, float HwB, float LeftA, float LeftB, float RightA, float RightB, float Ceil = float.NaN, Mat? Material = null);
+/// the wall material (and texture scale) of the shape it belongs to (null = the build's). Owner is that shape's id;
+/// TA / TB are A's and B's positions along it (path points, or region edges), as WallSection ranges count them.</summary>
+public readonly record struct WallRef(Vector2 A, Vector2 B, float ZA, float ZB, float HwA, float HwB, float LeftA, float LeftB, float RightA, float RightB, float Ceil = float.NaN, Mat? Material = null, Guid Owner = default, float TA = 0, float TB = 0)
+{
+    public float ZAt(float u) => ZA + (ZB - ZA) * u;
+    public float TAt(float u) => TA + (TB - TA) * u;
+    /// <summary>The shape's own wall height (above the floor) on one side, at u along the edge.</summary>
+    public float HeightAt(float u, bool left) => left ? LeftA + (LeftB - LeftA) * u : RightA + (RightB - RightA) * u;
+}
 
 public sealed class BuiltMap
 {
@@ -45,6 +54,13 @@ public sealed class BuiltMap
     /// <summary>Walkable flat floor at each height after pits and ramps are cut out, for tools that pick a floor
     /// (the Surface tool's fill).</summary>
     public readonly List<(float Z, PathsD Area)> FloorAreas = new();
+    /// <summary>The floor edges the perimeter walls take their height and material from (see MapBuilder.NearestWallRef).</summary>
+    public List<WallRef> WallRefs = new();
+    /// <summary>Gap between two levels (player height + floor slab): floor edges further apart in height than this are on other levels.</summary>
+    public float Headroom;
+    /// <summary>Where each wall section's walls stand (area seen from above, with the floor height there), also
+    /// for sections that leave an opening and so build nothing.</summary>
+    public readonly Dictionary<Guid, List<(PathsD Area, float Z)>> WallSectionAreas = new();
 }
 
 /// <summary>Turns the high-level document into closed brush-like meshes. The editor preview and the
@@ -83,6 +99,12 @@ public static class MapBuilder
         var surfaces = new List<Surface>();
         var rampCenters = new List<List<(Vector2 a, Vector2 b, float za, float zb)>>(); // centreline per ramp run
         bool anyOpenSide = s.PerimeterWalls && doc.Paths.Any(p => !p.WallLeft || !p.WallRight);
+        // Wall sections by the shape they belong to (with their place in the document: later ones win), and the
+        // area each one claims, with the floor heights along it.
+        var sectionsOf = doc.WallSections.Select((w, i) => (w, i)).ToLookup(x => x.w.Owner);
+        var sectionZones = new List<(int index, WallSection sec, PathsD zone, float zMin, float zMax)>();
+        map.WallRefs = wallRefs;
+        map.Headroom = Headroom(thick);
         // Roofs of covered paths: underside height -> the floor pieces under it, with their floor height.
         var ceilLevels = new SortedDictionary<int, List<(int floor, PathD poly)>>();
         // Floor without a roof of its own (uncovered paths, floor regions), by height: a covered path's roof stops
@@ -134,8 +156,57 @@ public static class MapBuilder
             float? ceil = path.CeilingHeight is float ch && ch > 0 ? ch : null;
             if (ceil is float c0 && c0 < PlayerHeight)
                 map.Warnings.Add($"A path's ceiling is only {c0}u above its floor; players need {PlayerHeight}u to stand.");
+            var tp = PathParams(samples);
             for (int i = 0; i + 1 < m; i++)
-                wallRefs.Add(new WallRef(P(i), P(i + 1), Z(i), Z(i + 1), HW(i), HW(i + 1), WallL(i), WallL(i + 1), WallR(i), WallR(i + 1), ceil ?? float.NaN, Own(path.WallMaterial, path.WallTextureScale)));
+                wallRefs.Add(new WallRef(P(i), P(i + 1), Z(i), Z(i + 1), HW(i), HW(i + 1), WallL(i), WallL(i + 1), WallR(i), WallR(i + 1), ceil ?? float.NaN, Own(path.WallMaterial, path.WallTextureScale), path.Id, tp[i], tp[i + 1]));
+
+            // Wall sections along this path: the strip from the centreline out past the wall on their side, over
+            // their range (with the end's extension when the range reaches a free end, so the end wall's half on
+            // that side belongs to it too). The walls inside it that stand along this path's side are theirs.
+            if (s.PerimeterWalls && sectionsOf.Contains(path.Id))
+                foreach (var (sec, index) in sectionsOf[path.Id])
+                {
+                    if (sec.Side == 0) continue;
+                    float side = sec.Side > 0 ? 1f : -1f, last = tp[m - 1];
+                    float from = Math.Clamp(sec.From, 0, last), to = Math.Clamp(sec.To, 0, last);
+                    if (to - from < 1e-3f) continue;
+                    float R(float hwv) => hwv + 2f * s.WallThickness + 2f;
+                    Vector2 Nrm(int seg) { var d = Vector2.Normalize(P(seg + 1) - P(seg)); return float.IsNaN(d.X) ? Vector2.Zero : new Vector2(-d.Y, d.X) * side; }
+                    var zone = new PathsD();
+                    float zlo = float.MaxValue, zhi = float.MinValue;
+                    for (int i = 0; i + 1 < m; i++)
+                    {
+                        float ta = tp[i], tb = tp[i + 1];
+                        if (tb - ta < 1e-6f || tb <= from + 1e-4f || ta >= to - 1e-4f) continue;
+                        var n0 = Nrm(i);
+                        if (n0 == Vector2.Zero) continue;
+                        float u0 = (MathF.Max(from, ta) - ta) / (tb - ta), u1 = (MathF.Min(to, tb) - ta) / (tb - ta);
+                        var a = Vector2.Lerp(P(i), P(i + 1), u0); var b = Vector2.Lerp(P(i), P(i + 1), u1);
+                        float ra = R(HW(i) + (HW(i + 1) - HW(i)) * u0), rb = R(HW(i) + (HW(i + 1) - HW(i)) * u1);
+                        zone.Add(Poly2.Ccw(new[] { a, b, b + n0 * rb, a + n0 * ra }));
+                        float za = Z(i) + (Z(i + 1) - Z(i)) * u0, zb = Z(i) + (Z(i + 1) - Z(i)) * u1;
+                        zlo = MathF.Min(zlo, MathF.Min(za, zb)); zhi = MathF.Max(zhi, MathF.Max(za, zb));
+                        // The outside of the bend at the next sample, when the range goes on past it.
+                        if (tb < to - 1e-4f && i + 2 < m && Nrm(i + 1) is var n1 && n1 != Vector2.Zero)
+                        {
+                            float r = R(HW(i + 1)) * 1.5f;
+                            var mid = n0 + n1;
+                            mid = mid.LengthSquared() < 1e-6f ? n0 : Vector2.Normalize(mid);
+                            zone.Add(Poly2.Ccw(new[] { P(i + 1), P(i + 1) + n0 * r, P(i + 1) + mid * r, P(i + 1) + n1 * r }));
+                        }
+                    }
+                    void End(int end, int step, float depth)
+                    {
+                        var d = EndDir(end, step);
+                        var nn = Nrm(step > 0 ? 0 : m - 2);
+                        if (d == Vector2.Zero || nn == Vector2.Zero) return;
+                        float e = depth + 2f * s.WallThickness + 2f, r = R(HW(end));
+                        zone.Add(Poly2.Ccw(new[] { P(end), P(end) + d * e, P(end) + d * e + nn * r, P(end) + nn * r }));
+                    }
+                    if (from <= 1e-3f) End(0, +1, startDepth);
+                    if (to >= last - 1e-3f) End(m - 1, -1, endDepth);
+                    if (zone.Count > 0) sectionZones.Add((index, sec, Poly2.Union(zone), zlo, zhi));
+                }
 
             // Floor pieces of a covered path also make up its roof, one clearance higher (widened over the
             // walls once the level is merged).
@@ -322,8 +393,35 @@ public static class MapBuilder
             for (int i = 0; i < r.Points.Count; i++)
             {
                 var a = r.Points[i]; var b = r.Points[(i + 1) % r.Points.Count];
-                wallRefs.Add(new WallRef(new Vector2(a.X, a.Y), new Vector2(b.X, b.Y), r.Elevation, r.Elevation, 0, 0, s.WallHeight, s.WallHeight, s.WallHeight, s.WallHeight, float.NaN, Own(r.WallMaterial, r.WallTextureScale)));
+                wallRefs.Add(new WallRef(new Vector2(a.X, a.Y), new Vector2(b.X, b.Y), r.Elevation, r.Elevation, 0, 0, s.WallHeight, s.WallHeight, s.WallHeight, s.WallHeight, float.NaN, Own(r.WallMaterial, r.WallTextureScale), r.Id, i, i + 1));
             }
+            // Wall sections along its outline: a band across the edges in their range (both sides; the walls are
+            // outside), and a square over each corner inside it.
+            if (s.PerimeterWalls && sectionsOf.Contains(r.Id))
+                foreach (var (sec, index) in sectionsOf[r.Id])
+                {
+                    int count = r.Points.Count;
+                    float from = Math.Clamp(sec.From, 0, count), to = Math.Clamp(sec.To, 0, count), rr = 2f * s.WallThickness + 2f;
+                    if (to - from < 1e-3f) continue;
+                    var zone = new PathsD();
+                    Vector2 Pt(int k) { var v = r.Points[((k % count) + count) % count]; return new Vector2(v.X, v.Y); }
+                    for (int e = (int)MathF.Floor(from); e < to - 1e-4f && e < count; e++)
+                    {
+                        float u0 = MathF.Max(0, from - e), u1 = MathF.Min(1, to - e);
+                        if (u1 - u0 < 1e-4f) continue;
+                        var dir = Pt(e + 1) - Pt(e);
+                        if (dir.LengthSquared() < 1e-6f) continue;
+                        var nrm = Vector2.Normalize(new Vector2(-dir.Y, dir.X)) * rr;
+                        var a = Pt(e) + dir * u0; var b = Pt(e) + dir * u1;
+                        zone.Add(Poly2.Ccw(new[] { a - nrm, b - nrm, b + nrm, a + nrm }));
+                        if (e + 1 < to - 1e-4f)
+                        {
+                            var c = Pt(e + 1);
+                            zone.Add(Poly2.Ccw(new[] { c + new Vector2(-rr, -rr), c + new Vector2(rr, -rr), c + new Vector2(rr, rr), c + new Vector2(-rr, rr) }));
+                        }
+                    }
+                    if (zone.Count > 0) sectionZones.Add((index, sec, Poly2.Union(zone), r.Elevation, r.Elevation));
+                }
         }
 
         var pits = doc.Regions.Where(r => r.Kind == RegionKind.Pit && r.Points.Count >= 3).ToList();
@@ -517,21 +615,8 @@ public static class MapBuilder
             float wallBottom = minZ - thick;
             // The floor edge a wall vertex belongs to: the nearest one, measured from the floor's side edge.
             // With nearZ, only floor edges within headroom of that height count (the level a stacked wall belongs to).
-            (WallRef w, float u, bool left, float score) Nearest(Vector2 p, bool roofedOnly, float? nearZ = null)
-            {
-                (WallRef, float, bool, float) best = (default, 0f, false, float.MaxValue);
-                foreach (var w in wallRefs)
-                {
-                    if (roofedOnly && float.IsNaN(w.Ceil)) continue;
-                    var ab = w.B - w.A; float len2 = ab.LengthSquared();
-                    float u = len2 < 1e-6f ? 0 : Math.Clamp(Vector2.Dot(p - w.A, ab) / len2, 0f, 1f);
-                    if (nearZ is float nz && MathF.Abs(w.ZA + (w.ZB - w.ZA) * u - nz) >= Headroom(thick)) continue;
-                    float score = Vector2.Distance(p, w.A + ab * u) - (w.HwA + (w.HwB - w.HwA) * u);
-                    if (score < best.Item4)
-                        best = (w, u, (ab.X * (p.Y - w.A.Y) - ab.Y * (p.X - w.A.X)) >= 0, score);
-                }
-                return best;
-            }
+            (WallRef w, float u, bool left, float score) Nearest(Vector2 p, bool roofedOnly, float? nearZ = null) =>
+                NearestWallRef(wallRefs, p, roofedOnly, nearZ, Headroom(thick));
             // Each wall vertex takes its height from the nearest floor edge: that floor's height plus its wall
             // height (scaled by the path's wall profile). Walls therefore follow ramps and vary along paths.
             float WallTopAt(Vector2 p, float? nearZ)
@@ -565,7 +650,7 @@ public static class MapBuilder
                 return roof < float.MaxValue ? MathF.Max(roof, wallBottom + 1f) : WallTopAt(p, nearZ);
             }
             var cover = ceilCover.Count > 0 ? Poly2.Union(ceilCover) : null;
-            var pieces = new List<(PathsD area, Func<Vector2, float> top, Func<Vector2, float> bottom, Func<Vector2, float?> nearZ)>();
+            var pieces = new List<WallPiece>();
             // Split a piece of wall where roofs end, so each part has vertices right at the roof's edge.
             void AddWall(PathsD area, Func<Vector2, float?> nearZ, Func<Vector2, float> bottom, Func<Vector2, float> cap = null)
             {
@@ -573,10 +658,10 @@ public static class MapBuilder
                     cap == null ? top : p => MathF.Max(MathF.Min(top(p), cap(p)), bottom(p) + 1f);
                 if (cover != null)
                 {
-                    pieces.Add((Poly2.Open(Poly2.Intersect(area, cover)), Capped(p => RoofedTopAt(p, nearZ(p))), bottom, nearZ));
-                    pieces.Add((Poly2.Open(Poly2.Difference(area, cover)), Capped(p => WallTopAt(p, nearZ(p))), bottom, nearZ));
+                    pieces.Add(new WallPiece(Poly2.Open(Poly2.Intersect(area, cover)), Capped(p => RoofedTopAt(p, nearZ(p))), bottom, nearZ, cap, true));
+                    pieces.Add(new WallPiece(Poly2.Open(Poly2.Difference(area, cover)), Capped(p => WallTopAt(p, nearZ(p))), bottom, nearZ, cap, false));
                 }
-                else pieces.Add((area, Capped(p => WallTopAt(p, nearZ(p))), bottom, nearZ));
+                else pieces.Add(new WallPiece(area, Capped(p => WallTopAt(p, nearZ(p))), bottom, nearZ, cap, false));
             }
 
             // ---- Stacked levels (overpasses, balconies, ledges). Two walkable surfaces are joined when their
@@ -636,17 +721,86 @@ public static class MapBuilder
                 }
             }
             AddWall(ring, _ => null, _ => wallBottom);
+
+            // ---- Wall sections: each takes the walls inside its zone that stand along its own shape's side (later
+            // sections over earlier ones), cut off from the rest, with its own height and material.
+            if (sectionZones.Count > 0)
+            {
+                float FloorZAt(Vector2 p, float? nz)
+                {
+                    var near = Nearest(p, false, nz);
+                    if (near.score == float.MaxValue) near = Nearest(p, false);
+                    return near.score < float.MaxValue ? near.w.ZAt(near.u) : nz ?? minZ;
+                }
+                var split = new List<WallPiece>();
+                var zones = sectionZones.OrderByDescending(z => z.index).ToList();
+                foreach (var piece in pieces)
+                {
+                    var remaining = piece.Area;
+                    var bounds = Clipper.GetBounds(remaining);
+                    foreach (var (_, sec, zone, zlo, zhi) in zones)
+                    {
+                        if (remaining.Count == 0) break;
+                        var zb = Clipper.GetBounds(zone);
+                        if (zb.right < bounds.left || zb.left > bounds.right || zb.bottom < bounds.top || zb.top > bounds.bottom) continue;
+                        var part = Poly2.Intersect(remaining, zone);
+                        if (part.Count == 0) continue;
+                        var taken = new PathsD();
+                        float takenZ = 0;
+                        foreach (var shape in Poly2.ToShapes(part))
+                        {
+                            // A point on the piece's outline (the middle of its longest edge) tells whose wall it is.
+                            var o = shape.Outer;
+                            int longest = 0;
+                            for (int k = 1; k < o.Count; k++)
+                                if (Vector2.DistanceSquared(o[k], o[(k + 1) % o.Count]) > Vector2.DistanceSquared(o[longest], o[(longest + 1) % o.Count])) longest = k;
+                            var c = (o[longest] + o[(longest + 1) % o.Count]) * 0.5f;
+                            var near = Nearest(c, false, piece.NearZ(c));
+                            if (near.score == float.MaxValue) near = Nearest(c, false);
+                            if (near.score == float.MaxValue || near.w.Owner != sec.Owner) continue;
+                            if (sec.Side != 0 && near.left != (sec.Side > 0)) continue;
+                            float fz = near.w.ZAt(near.u);
+                            if (fz < zlo - Headroom(thick) || fz > zhi + Headroom(thick)) continue;
+                            taken.Add(Poly2.ToPath(Poly2.Oriented(o, ccw: true)));
+                            foreach (var hole in shape.Holes) taken.Add(Poly2.ToPath(Poly2.Oriented(hole, ccw: false)));
+                            takenZ = fz;
+                        }
+                        if (taken.Count == 0) continue;
+                        remaining = Poly2.Difference(remaining, taken);
+                        if (!map.WallSectionAreas.TryGetValue(sec.Id, out var areas)) map.WallSectionAreas[sec.Id] = areas = new();
+                        areas.Add((taken, takenZ));
+                        var top = piece.Top;
+                        if (sec.Height is float h)
+                        {
+                            if (h < 0.5f) continue; // an opening: no wall along this stretch
+                            // Under a roof the wall still meets it; elsewhere the section's height above the floor.
+                            if (!piece.Roofed)
+                                top = p =>
+                                {
+                                    float t = FloorZAt(p, piece.NearZ(p)) + h;
+                                    if (piece.Cap != null) t = MathF.Min(t, piece.Cap(p));
+                                    return MathF.Max(t, piece.Bottom(p) + 1f);
+                                };
+                        }
+                        split.Add(piece with { Area = taken, Top = top, Section = sec });
+                    }
+                    if (remaining.Count > 0) split.Add(piece with { Area = remaining });
+                }
+                pieces = split;
+            }
+
             n = 0;
             // Walls take the wall material of the shape whose floor edge they stand along (the same edge that sets
             // their height), so a path or floor region with its own wall material gets it on both faces of its walls.
             bool ownMaterials = wallRefs.Any(w => w.Material != null);
-            foreach (var (area, top, bottom, nearZ) in pieces)
+            foreach (var (area, top, bottom, nearZ, _, _, section) in pieces)
                 foreach (var shape in Poly2.ToShapes(area))
                 {
                     var m = new PolyMesh();
-                    Prism(m, shape, top, bottom, wallMat, wallMat);
+                    var secMat = section != null ? Own(section.Material, section.TextureScale) : null;
+                    Prism(m, shape, top, bottom, secMat ?? wallMat, secMat ?? wallMat);
                     if (m.Faces.Count == 0) continue;
-                    if (ownMaterials)
+                    if (secMat == null && ownMaterials)
                         for (int f = 0; f < m.Faces.Count; f++)
                         {
                             var c = Vector2.Zero;
@@ -656,9 +810,10 @@ public static class MapBuilder
                             if (near.score == float.MaxValue) near = Nearest(c, false);
                             if (near.score < float.MaxValue && near.w.Material is Mat own) m.SetFaceMaterial(f, own);
                         }
-                    map.Meshes.Add(new BuiltMesh { Name = $"wall_{n++}", Kind = MeshKind.Wall, Mesh = m });
+                    map.Meshes.Add(new BuiltMesh { Name = $"wall_{n++}", Kind = MeshKind.Wall, Mesh = m, WallSection = section?.Id ?? Guid.Empty });
                 }
             foreach (var w in wallRefs) if (w.Material is Mat own) map.SurfaceMaterials.Add(own.Name);
+            foreach (var z in sectionZones) if (!string.IsNullOrWhiteSpace(z.sec.Material)) map.SurfaceMaterials.Add(z.sec.Material);
         }
 
         // ---- Entities.
@@ -824,6 +979,54 @@ public static class MapBuilder
     }
 
     /// <summary>A shape's own material (with its texture scale), or null when it has none.</summary>
+    /// <summary>A piece of perimeter wall before it's built: its area seen from above, its top and bottom heights,
+    /// the level it belongs to (NearZ, null = any), what it must stay under (Cap), whether a roof rests on it, and
+    /// the wall section it belongs to (null = none).</summary>
+    sealed record WallPiece(PathsD Area, Func<Vector2, float> Top, Func<Vector2, float> Bottom, Func<Vector2, float?> NearZ, Func<Vector2, float> Cap, bool Roofed, WallSection Section = null);
+
+    /// <summary>The floor edge a wall point belongs to: the nearest one, measured from the floor's side edge (u = how far
+    /// along it, left = which side of it the point is on). With nearZ, only edges within headroom of that height count
+    /// (the level a stacked wall belongs to). score is float.MaxValue when there's none.</summary>
+    public static (WallRef w, float u, bool left, float score) NearestWallRef(List<WallRef> refs, Vector2 p, bool roofedOnly, float? nearZ, float headroom)
+    {
+        (WallRef, float, bool, float) best = (default, 0f, false, float.MaxValue);
+        foreach (var w in refs)
+        {
+            if (roofedOnly && float.IsNaN(w.Ceil)) continue;
+            var ab = w.B - w.A; float len2 = ab.LengthSquared();
+            float u = len2 < 1e-6f ? 0 : Math.Clamp(Vector2.Dot(p - w.A, ab) / len2, 0f, 1f);
+            if (nearZ is float nz && MathF.Abs(w.ZA + (w.ZB - w.ZA) * u - nz) >= headroom) continue;
+            float score = Vector2.Distance(p, w.A + ab * u) - (w.HwA + (w.HwB - w.HwA) * u);
+            if (score < best.Item4)
+                best = (w, u, (ab.X * (p.Y - w.A.Y) - ab.Y * (p.X - w.A.X)) >= 0, score);
+        }
+        return best;
+    }
+
+    /// <summary>Each sample's position along its path in path points (a sample a third of the way from point 2 to
+    /// point 3 is 2.33), by distance along the flattened segment.</summary>
+    public static float[] PathParams(List<PathSample> samples)
+    {
+        int m = samples.Count;
+        var tp = new float[m];
+        for (int i0 = 0; i0 < m;)
+        {
+            int seg = samples[i0].Segment, i1 = i0;
+            while (i1 + 1 < m && samples[i1 + 1].Segment == seg) i1++;
+            int end = Math.Min(i1 + 1, m - 1);
+            var acc = new float[end - i0 + 1];
+            for (int k = i0 + 1; k <= end; k++)
+            {
+                var a = samples[k - 1].P; var b = samples[k].P;
+                acc[k - i0] = acc[k - i0 - 1] + new Vector2(b.X - a.X, b.Y - a.Y).Length();
+            }
+            float total = acc[^1];
+            for (int k = i0; k <= i1; k++) tp[k] = seg + (total > 1e-3f && end > i1 ? acc[k - i0] / total : 0);
+            i0 = i1 + 1;
+        }
+        return tp;
+    }
+
     static Mat? Own(string material, float? scale) => string.IsNullOrWhiteSpace(material) ? (Mat?)null : new Mat(material, Mat.Valid(scale));
 
     static Mat PaintOf(RegionShape surface) => new(surface.Material, Mat.Valid(surface.TextureScale));
