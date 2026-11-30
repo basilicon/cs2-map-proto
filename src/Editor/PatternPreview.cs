@@ -65,7 +65,7 @@ public partial class PatternPreview : Control
             DrawString(GetThemeDefaultFont(), new Vector2(16, size.Y * 0.5f), "Pattern too fine to show", HorizontalAlignment.Left, -1, 14, new Color(1, 0.6f, 0.4f));
             return;
         }
-        foreach (var (x0, x1, y0, y1, mat) in rects)
+        foreach (var (x0, x1, y0, y1, mat, depth) in rects)
         {
             var a = ToScreen(x0, y1); var b = ToScreen(x1, y0);
             var dst = new Rect2(a, b - a);
@@ -79,13 +79,21 @@ public partial class PatternPreview : Control
                 DrawTextureRectRegion(t, dst, src);
             }
             else DrawRect(dst, MaterialPreviews.FallbackColor(mat.Name));
+            // A recessed piece: the frame's shadow along its top and left inside edges, as deep as the recess.
+            if (depth >= PatternFaces.MinDepth)
+            {
+                float sh = MathF.Max(2f, MathF.Min(depth * ppu, MathF.Min(dst.Size.X, dst.Size.Y) * 0.3f));
+                var shade = new Color(0, 0, 0, 0.45f);
+                DrawRect(new Rect2(dst.Position, new Vector2(dst.Size.X, sh)), shade);
+                DrawRect(new Rect2(dst.Position + new Vector2(0, sh), new Vector2(sh, dst.Size.Y - sh)), shade with { A = 0.3f });
+            }
         }
 
         // The edited layer: outline its pieces.
         if (Highlight >= 0 && Highlight < Pattern.Layers.Count)
         {
             var layer = Pattern.Layers[Highlight];
-            foreach (var (x0, x1, y0, y1, _) in rects)
+            foreach (var (x0, x1, y0, y1, _, _) in rects)
                 if (PatternFaces.Covers(layer, (x0 + x1) * 0.5f, (y0 + y1) * 0.5f) && IsTop(Highlight, (x0 + x1) * 0.5f, (y0 + y1) * 0.5f))
                 {
                     var a = ToScreen(x0, y1); var b = ToScreen(x1, y0);

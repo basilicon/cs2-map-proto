@@ -3,7 +3,7 @@
 [ext_resource type="Script" path="res://src/Editor/PatternDesigner.cs" id="1_p"]
 [ext_resource type="Script" path="res://src/Editor/PatternPreview.cs" id="2_p"]
 
-[node name="PatternDesigner" type="Window" node_paths=PackedStringArray("PatternList", "NewButton", "DuplicateButton", "DeleteButton", "NameEdit", "Preview", "Info", "BaseMaterialPick", "BaseScale", "LayerList", "AddLayerButton", "RemoveLayerButton", "LayerUpButton", "LayerDownButton", "LayerProps", "LayerKind", "LayerMaterialPick", "LayerScale", "SpacingX", "LayerWidth", "OffsetX", "SpacingY", "LayerHeight", "OffsetY", "FromHeight", "ToHeight", "UseButton", "CloseButton", "SpacingXRow", "WidthRow", "OffsetXRow", "SpacingYRow", "HeightRow", "OffsetYRow")]
+[node name="PatternDesigner" type="Window" node_paths=PackedStringArray("PatternList", "NewButton", "DuplicateButton", "DeleteButton", "NameEdit", "Preview", "Info", "BaseMaterialPick", "BaseScale", "LayerList", "AddLayerButton", "RemoveLayerButton", "LayerUpButton", "LayerDownButton", "LayerProps", "LayerKind", "LayerMaterialPick", "LayerScale", "LayerDepth", "SpacingX", "LayerWidth", "OffsetX", "SpacingY", "LayerHeight", "OffsetY", "FromHeight", "ToHeight", "UseButton", "CloseButton", "SpacingXRow", "WidthRow", "OffsetXRow", "SpacingYRow", "HeightRow", "OffsetYRow")]
 title = "Pattern Designer"
 initial_position = 2
 size = Vector2i(1180, 700)
@@ -29,6 +29,7 @@ LayerProps = NodePath("%LayerProps")
 LayerKind = NodePath("%LayerKind")
 LayerMaterialPick = NodePath("%LayerMaterialPick")
 LayerScale = NodePath("%LayerScale")
+LayerDepth = NodePath("%LayerDepth")
 SpacingX = NodePath("%SpacingX")
 LayerWidth = NodePath("%LayerWidth")
 OffsetX = NodePath("%OffsetX")
@@ -330,6 +331,28 @@ value = 0.25
 allow_greater = true
 custom_arrow_step = 0.05
 tooltip_text = "Hammer units per texel; 0.25 is Hammer's default."
+
+[node name="DepthRow" type="HBoxContainer" parent="Panel/Margin/VBox/Body/Right/VBox/LayerProps"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Label" type="Label" parent="Panel/Margin/VBox/Body/Right/VBox/LayerProps/DepthRow"]
+custom_minimum_size = Vector2(104, 0)
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+text = "Recess"
+
+[node name="LayerDepth" type="SpinBox" parent="Panel/Margin/VBox/Body/Right/VBox/LayerProps/DepthRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+min_value = 0
+max_value = 256
+step = 1.0
+value = 0
+suffix = "u"
+allow_greater = true
+tooltip_text = "Set its pieces back into the wall by this much (0 = flush), e.g. 6u for windows. Looks only: the wall stays flat for players and bullets. At most half the wall's thickness (walls are 16u thick by default)."
 
 [node name="SpacingXRow" type="HBoxContainer" parent="Panel/Margin/VBox/Body/Right/VBox/LayerProps"]
 unique_name_in_owner = true

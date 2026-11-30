@@ -39,6 +39,7 @@ public partial class PatternDesigner : Window
     [Export] public OptionButton LayerKind { get; set; }
     [Export] public Button LayerMaterialPick { get; set; }
     [Export] public SpinBox LayerScale { get; set; }
+    [Export] public SpinBox LayerDepth { get; set; }
     [Export] public Control SpacingXRow { get; set; }
     [Export] public SpinBox SpacingX { get; set; }
     [Export] public Control SpacingYRow { get; set; }
@@ -140,6 +141,7 @@ public partial class PatternDesigner : Window
         };
         void Bind(SpinBox s, Action<PatternLayer, float> set) => s.ValueChanged += v => { if (!_silent) EditLayer(l => set(l, (float)v)); };
         Bind(LayerScale, (l, v) => l.TextureScale = Scale(v));
+        Bind(LayerDepth, (l, v) => l.Depth = MathF.Max(0, v));
         Bind(SpacingX, (l, v) => l.SpacingX = MathF.Max(1, v));
         Bind(SpacingY, (l, v) => l.SpacingY = MathF.Max(1, v));
         Bind(LayerWidth, (l, v) => l.Width = MathF.Max(0, v));
@@ -234,7 +236,7 @@ public partial class PatternDesigner : Window
                 for (int i = 0; i < cur.Layers.Count; i++)
                 {
                     var l = cur.Layers[i];
-                    LayerList.AddItem($"{i + 1}. {KindName(l.Kind)}: {MaterialPreviews.ShortName(l.Material ?? cur.BaseMaterial)}");
+                    LayerList.AddItem($"{i + 1}. {KindName(l.Kind)}: {MaterialPreviews.ShortName(l.Material ?? cur.BaseMaterial)}" + (l.Depth >= PatternFaces.MinDepth ? $", {l.Depth:0.#}u deep" : ""));
                 }
             if (_layer >= 0) LayerList.Select(_layer);
             RemoveLayerButton.Disabled = CurrentLayer == null;
@@ -248,6 +250,7 @@ public partial class PatternDesigner : Window
                 LayerKind.Select(LayerKind.GetItemIndex((int)layer.Kind));
                 ShowMaterial(LayerMaterialPick, layer.Material ?? cur.BaseMaterial);
                 LayerScale.Value = Mat.Valid(layer.TextureScale);
+                LayerDepth.Value = layer.Depth;
                 SpacingX.Value = layer.SpacingX; SpacingY.Value = layer.SpacingY;
                 LayerWidth.Value = layer.Width; LayerHeight.Value = layer.Height;
                 OffsetX.Value = layer.OffsetX; OffsetY.Value = layer.OffsetY;

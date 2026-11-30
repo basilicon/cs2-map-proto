@@ -42,7 +42,7 @@ public static class VmapExporter
         foreach (var m in map.Meshes)
         {
             if (m.Mesh.Faces.Count == 0) continue;
-            try { children.Add(MapMesh(ctx, m)); }
+            try { children.Add(MapMesh(ctx, m, solid: !m.NonSolid)); }
             catch (InvalidOperationException) { skipped.Add(m.Name); }
         }
         foreach (var e in map.Entities)
@@ -219,7 +219,8 @@ public static class VmapExporter
     }
 
     /// <param name="overlay">A decal: no collision and no shadows, like Hammer's overlay meshes.</param>
-    static DmElement MapMesh(Ctx ctx, BuiltMesh built, bool overlay = false)
+    /// <param name="solid">False: no collision, but it still casts shadows (pattern recesses).</param>
+    static DmElement MapMesh(Ctx ctx, BuiltMesh built, bool overlay = false, bool solid = true)
     {
         var mesh = built.Mesh;
         var (min, max) = mesh.Bounds();
@@ -248,7 +249,7 @@ public static class VmapExporter
             .Float("smoothingAngle", 40)
             .Color("tintColor", 255, 255, 255, 255)
             .Int("renderAmt", 255)
-            .Str("physicsType", overlay ? "none" : "default")
+            .Str("physicsType", overlay || !solid ? "none" : "default")
             .Str("physicsGroup", "")
             .Str("physicsInteractsAs", "")
             .Str("physicsInteractsWith", "")

@@ -12,6 +12,11 @@ namespace Cs2MapProto.Geometry;
 public static class PatternFaces
 {
     const int MaxCuts = 1024; // per face and direction: a pattern finer than this leaves the face as it is
+    /// <summary>Solid but not drawn: the part of a wall's face in front of a recess, so players and bullets meet the
+    /// flat wall while the recess behind it shows.</summary>
+    public const string NoDraw = "materials/tools/toolsnodraw.vmat";
+    /// <summary>Recesses shallower than this are left flush.</summary>
+    public const float MinDepth = 0.5f;
 
     /// <summary>The material at (x, y) on a face (x along it from its left end, y up from the base).</summary>
     public static Mat MaterialAt(WallPattern pattern, float x, float y)
@@ -19,6 +24,21 @@ public static class PatternFaces
         for (int i = pattern.Layers.Count - 1; i >= 0; i--)
             if (Covers(pattern.Layers[i], x, y)) return LayerMat(pattern.Layers[i], pattern);
         return BaseMat(pattern);
+    }
+
+    /// <summary>The layer showing at (x, y): the topmost covering it, or -1 for the base.</summary>
+    public static int LayerAt(WallPattern pattern, float x, float y)
+    {
+        for (int i = pattern.Layers.Count - 1; i >= 0; i--)
+            if (Covers(pattern.Layers[i], x, y)) return i;
+        return -1;
+    }
+
+    /// <summary>Material and recess depth at (x, y).</summary>
+    static (Mat mat, float depth) LookAt(WallPattern pattern, float x, float y)
+    {
+        int i = LayerAt(pattern, x, y);
+        return i < 0 ? (BaseMat(pattern), 0f) : (LayerMat(pattern.Layers[i], pattern), MathF.Max(0, pattern.Layers[i].Depth));
     }
 
     public static Mat BaseMat(WallPattern p) => new(p.BaseMaterial, Mat.Valid(p.BaseTextureScale));
@@ -61,10 +81,15 @@ public static class PatternFaces
     }
 
     /// <summary>Splits the mesh's vertical faces by the pattern (faces passing the filter only), then inserts every
-    /// vertex lying on another face's edge into that edge, so the mesh stays closed with matching edges.</summary>
-    public static void Apply(PolyMesh mesh, WallPattern pattern, float baseZ, Func<int, bool> filter = null)
+    /// vertex lying on another face's edge into that edge, so the mesh stays closed with matching edges.
+    /// Pieces of a layer with a recess depth stay on the face, solid but not drawn (NoDraw), so the mesh's collision is
+    /// still the flat wall; the recesses themselves (the layer's material at the back, the base material on the
+    /// reveals around it) come back as a separate mesh, for building without collision. Depths are capped at
+    /// maxDepth (half the wall's thickness: recesses from both faces mustn't meet). Null when there are none.</summary>
+    public static PolyMesh Apply(PolyMesh mesh, WallPattern pattern, float baseZ, float maxDepth = float.MaxValue, Func<int, bool> filter = null)
     {
-        if (pattern == null) return;
+        if (pattern == null) return null;
+        PolyMesh recesses = null;
         var replace = new Dictionary<int, List<(List<int> loop, Mat mat)>>();
         int faceCount = mesh.Faces.Count;
         for (int f = 0; f < faceCount; f++)
@@ -81,36 +106,64 @@ public static class PatternFaces
             if (u1 - u0 < 0.5f || v1 - v0 < 0.5f) continue;
 
             var rects = Rects(pattern, u1 - u0, v0, v1);
-            if (rects == null || (rects.Count == 1 && rects[0].mat == mesh.FaceMaterial(f))) continue;
+            if (rects == null || (rects.Count == 1 && rects[0].mat == mesh.FaceMaterial(f) && rects[0].depth < MinDepth)) continue;
 
             // Each rectangle cut out of the face's own outline (which may slope along a ramp), back on the face.
             var pieces = new List<(List<int>, Mat)>();
             var outline = uv.Select(p => new Vector2(p.X - u0, p.Y)).ToList();
-            foreach (var (x0, x1, y0, y1, mat) in rects)
+            Vector3 OnFace(Vector2 q) { var xy = right * (q.X + u0) + nh * c; return new Vector3(xy.X, xy.Y, q.Y + baseZ); }
+            var recessed = new List<(List<Vector2> poly, Mat mat, float depth)>();
+            foreach (var (x0, x1, y0, y1, mat, depth) in rects)
             {
                 var poly = ClipRect(outline, x0, x1, y0, y1);
                 if (poly.Count < 3 || MathF.Abs(Poly2.SignedArea(poly)) < 0.05f) continue;
+                float d = MathF.Min(depth, maxDepth);
                 var idx = new List<int>(poly.Count);
                 foreach (var q in poly)
                 {
-                    var xy = right * (q.X + u0) + nh * c;
-                    int vi = mesh.AddVertex(new Vector3(xy.X, xy.Y, q.Y + baseZ));
+                    int vi = mesh.AddVertex(OnFace(q));
                     if (idx.Count == 0 || idx[^1] != vi) idx.Add(vi);
                 }
                 if (idx.Count > 1 && idx[0] == idx[^1]) idx.RemoveAt(idx.Count - 1);
-                if (idx.Count >= 3) pieces.Add((idx, mat));
+                if (idx.Count < 3) continue;
+                if (d >= MinDepth) { pieces.Add((idx, (Mat)NoDraw)); recessed.Add((poly, mat, d)); }
+                else pieces.Add((idx, mat));
             }
             if (pieces.Count > 0) replace[f] = pieces;
+
+            // The recesses behind the face: the back (facing out) and a reveal along each edge (facing into the
+            // recess), except where two recesses of one depth meet: there they're one opening.
+            if (recessed.Count == 0) continue;
+            recesses ??= new PolyMesh();
+            var n3 = new Vector3(nh.X, nh.Y, 0);
+            var edges = new HashSet<(long, long, long, long, float)>();
+            static long K(float v) => (long)MathF.Round(v * 64f);
+            foreach (var (poly, _, d) in recessed)
+                for (int i = 0; i < poly.Count; i++)
+                    edges.Add((K(poly[i].X), K(poly[i].Y), K(poly[(i + 1) % poly.Count].X), K(poly[(i + 1) % poly.Count].Y), d));
+            var baseMat = BaseMat(pattern);
+            foreach (var (poly, mat, d) in recessed)
+            {
+                var back = poly.Select(q => recesses.AddVertex(OnFace(q) - n3 * d)).ToList();
+                recesses.AddFace(back, mat);
+                for (int i = 0; i < poly.Count; i++)
+                {
+                    var a = poly[i]; var b = poly[(i + 1) % poly.Count];
+                    if (edges.Contains((K(b.X), K(b.Y), K(a.X), K(a.Y), d))) continue;
+                    recesses.AddFace(new[] { recesses.AddVertex(OnFace(a)), recesses.AddVertex(OnFace(b)), back[(i + 1) % poly.Count], back[i] }, baseMat);
+                }
+            }
         }
-        if (replace.Count == 0) return;
+        if (replace.Count == 0) return recesses;
         mesh.ReplaceFaces(replace);
         FixTJunctions(mesh);
+        return recesses;
     }
 
     /// <summary>The pattern over a face width wide, from v0 to v1 up: rectangles (x along the face from its left end,
     /// y up) each with its material, covering it exactly. Cells between all panel and stripe edges are merged: runs of
     /// one material along each row, then equal runs up the rows. Null when the pattern is too fine to lay out.</summary>
-    public static List<(float x0, float x1, float y0, float y1, Mat mat)> Rects(WallPattern pattern, float width, float v0, float v1)
+    public static List<(float x0, float x1, float y0, float y1, Mat mat, float depth)> Rects(WallPattern pattern, float width, float v0, float v1)
     {
         var xs = new List<float> { 0, width };
         var ys = new List<float> { v0, v1 };
@@ -124,20 +177,20 @@ public static class PatternFaces
         if (xs.Count > MaxCuts * 2 || ys.Count > MaxCuts * 2) return null;
         var X = Distinct(xs, 0, width);
         var Y = Distinct(ys, v0, v1);
-        var rects = new List<(float x0, float x1, float y0, float y1, Mat mat)>();
-        var open = new Dictionary<(float, float, Mat), int>(); // run in the row below -> its rect
+        var rects = new List<(float x0, float x1, float y0, float y1, Mat mat, float depth)>();
+        var open = new Dictionary<(float, float, Mat, float), int>(); // run in the row below -> its rect
         for (int j = 0; j + 1 < Y.Count; j++)
         {
             float ym = (Y[j] + Y[j + 1]) * 0.5f;
-            var next = new Dictionary<(float, float, Mat), int>();
+            var next = new Dictionary<(float, float, Mat, float), int>();
             for (int i = 0; i + 1 < X.Count;)
             {
-                var mat = MaterialAt(pattern, (X[i] + X[i + 1]) * 0.5f, ym);
+                var (mat, depth) = LookAt(pattern, (X[i] + X[i + 1]) * 0.5f, ym);
                 int k = i + 1;
-                while (k + 1 < X.Count && MaterialAt(pattern, (X[k] + X[k + 1]) * 0.5f, ym) == mat) k++;
-                var key = (X[i], X[k], mat);
+                while (k + 1 < X.Count && LookAt(pattern, (X[k] + X[k + 1]) * 0.5f, ym) == (mat, depth)) k++;
+                var key = (X[i], X[k], mat, depth);
                 if (open.TryGetValue(key, out int r)) { rects[r] = rects[r] with { y1 = Y[j + 1] }; next[key] = r; }
-                else { rects.Add((X[i], X[k], Y[j], Y[j + 1], mat)); next[key] = rects.Count - 1; }
+                else { rects.Add((X[i], X[k], Y[j], Y[j + 1], mat, depth)); next[key] = rects.Count - 1; }
                 i = k;
             }
             open = next;

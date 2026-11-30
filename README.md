@@ -145,8 +145,15 @@ have one: select it (Wall tool / Select tool) and pick it in the inspector's **P
 
 On the built walls each vertical face is cut along the panel and stripe edges, and each piece gets its material: the
 pattern runs from the face's left end (seen from outside) along it, and up from the floor the wall stands on (an
-obstacle's elevation), so each side of a building starts its windows from its corner. The pieces are flat (no
-recessed glass) and the wall's top keeps the section's material or the pattern's base. Patterns are saved in the
+obstacle's elevation), so each side of a building starts its windows from its corner. The wall's top keeps the
+section's material or the pattern's base.
+
+A layer's **Recess** sets its pieces back into the wall (windows: about 6u), with the base material on the reveals
+around them. Recesses are for looks only: the wall's collision stays flat across them (that patch of the face is
+exported as `toolsnodraw`: solid, so players and bullets meet the flat wall, but not drawn), and the recess behind it
+is a separate mesh without collision. Nobody can stand on a sill or get caught in a window. A recess goes at most half
+the wall's thickness (16u walls: 7.5u; thicken walls in the Build section for deeper ones) or, on an obstacle, half
+its narrowest side. New patterns start with their windows 6u deep. Patterns are saved in the
 layout file and exported as ordinary faces with their materials.
 
 ### Props (CS2 models)

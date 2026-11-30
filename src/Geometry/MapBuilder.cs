@@ -16,6 +16,8 @@ public sealed class BuiltMesh
     public PolyMesh Mesh;
     /// <summary>Walls: the WallSection this piece belongs to, or Guid.Empty.</summary>
     public Guid WallSection;
+    /// <summary>Built for looks only, without collision (pattern recesses: the solid mesh in front of them is flat).</summary>
+    public bool NonSolid;
 }
 
 public sealed class BuiltEntity
@@ -583,8 +585,17 @@ public static class MapBuilder
                 if (r.Material != null) map.SurfaceMaterials.Add(r.Material);
                 Prism(m, shape, _ => top, _ => r.Elevation - thick, mat, mat);
                 // A pattern on its sides runs up from its elevation.
-                if (doc.PatternById(r.Pattern) is { } pattern) { PatternFaces.Apply(m, pattern, r.Elevation); AddPatternMaterials(map, pattern); }
-                map.Meshes.Add(new BuiltMesh { Name = $"obstacle_{n++}", Kind = MeshKind.Obstacle, Mesh = m });
+                // Recesses go at most halfway into its narrowest side.
+                PolyMesh recess = null;
+                if (doc.PatternById(r.Pattern) is { } pattern)
+                {
+                    var (bmin, bmax) = m.Bounds();
+                    recess = PatternFaces.Apply(m, pattern, r.Elevation, MathF.Min(bmax.X - bmin.X, bmax.Y - bmin.Y) * 0.5f - 0.5f);
+                    AddPatternMaterials(map, pattern);
+                }
+                map.Meshes.Add(new BuiltMesh { Name = $"obstacle_{n}", Kind = MeshKind.Obstacle, Mesh = m });
+                if (recess != null) map.Meshes.Add(new BuiltMesh { Name = $"obstacle_{n}_recesses", Kind = MeshKind.Obstacle, Mesh = recess, NonSolid = true });
+                n++;
             }
             if (r.Height < s.ObstacleUnjumpableHeight)
                 map.Warnings.Add($"Obstacle at elevation {r.Elevation} is {r.Height}u tall - players can jump onto it (< {s.ObstacleUnjumpableHeight}).");
@@ -804,11 +815,12 @@ public static class MapBuilder
                     // section's material, or else the pattern's base.
                     var pattern = section != null ? doc.PatternById(section.Pattern) : null;
                     if (pattern != null) secMat ??= PatternFaces.BaseMat(pattern);
+                    PolyMesh recess = null;
                     Prism(m, shape, top, bottom, secMat ?? wallMat, secMat ?? wallMat);
                     if (m.Faces.Count == 0) continue;
                     if (pattern != null)
                     {
-                        PatternFaces.Apply(m, pattern, sectionZones.First(z => z.sec == section).zMin);
+                        recess = PatternFaces.Apply(m, pattern, sectionZones.First(z => z.sec == section).zMin, s.WallThickness * 0.5f - 0.5f);
                         AddPatternMaterials(map, pattern);
                     }
                     if (secMat == null && ownMaterials)
@@ -821,7 +833,9 @@ public static class MapBuilder
                             if (near.score == float.MaxValue) near = Nearest(c, false);
                             if (near.score < float.MaxValue && near.w.Material is Mat own) m.SetFaceMaterial(f, own);
                         }
-                    map.Meshes.Add(new BuiltMesh { Name = $"wall_{n++}", Kind = MeshKind.Wall, Mesh = m, WallSection = section?.Id ?? Guid.Empty });
+                    map.Meshes.Add(new BuiltMesh { Name = $"wall_{n}", Kind = MeshKind.Wall, Mesh = m, WallSection = section?.Id ?? Guid.Empty });
+                    if (recess != null) map.Meshes.Add(new BuiltMesh { Name = $"wall_{n}_recesses", Kind = MeshKind.Wall, Mesh = recess, NonSolid = true, WallSection = section.Id });
+                    n++;
                 }
             foreach (var w in wallRefs) if (w.Material is Mat own) map.SurfaceMaterials.Add(own.Name);
             foreach (var z in sectionZones) if (!string.IsNullOrWhiteSpace(z.sec.Material)) map.SurfaceMaterials.Add(z.sec.Material);

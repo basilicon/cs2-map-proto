@@ -202,6 +202,10 @@ public sealed class PatternLayer
     public float? From { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public float? To { get; set; }
+    /// <summary>How far its pieces are set back into the wall (0 = flush). The recess is built for looks only: the
+    /// wall's collision stays flat across it, so nobody can stand on a sill. At most half the wall's thickness.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public float Depth { get; set; }
 
     public PatternLayer Clone() => (PatternLayer)MemberwiseClone();
 }
@@ -218,14 +222,14 @@ public sealed class WallPattern
     public float? BaseTextureScale { get; set; }
     public List<PatternLayer> Layers { get; set; } = new();
 
-    /// <summary>A starting point: glass windows in a frame, the skyscraper look.</summary>
+    /// <summary>A starting point: glass windows set 6u back in a frame, the skyscraper look.</summary>
     public static WallPattern Windows(string name) => new()
     {
         Name = name,
         BaseMaterial = "materials/de_train/hr_train_s2/metal/hrts2_metal_panelling_02.vmat",
         Layers =
         {
-            new PatternLayer { Kind = PatternLayerKind.Grid, Material = "materials/glass/window_opaque_1c.vmat", SpacingX = 128, SpacingY = 128, Width = 96, Height = 80, OffsetX = 16, OffsetY = 32 },
+            new PatternLayer { Kind = PatternLayerKind.Grid, Material = "materials/glass/window_opaque_1c.vmat", SpacingX = 128, SpacingY = 128, Width = 96, Height = 80, OffsetX = 16, OffsetY = 32, Depth = 6 },
         },
     };
 

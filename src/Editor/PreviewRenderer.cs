@@ -159,6 +159,8 @@ public partial class PreviewRenderer : Node3D
             for (int f = 0; f < pm.Faces.Count; f++)
             {
                 var faceMat = pm.FaceMaterial(f);
+                // Solid but not drawn (in front of pattern recesses): the recess behind it shows.
+                if (string.Equals(faceMat.Name, PatternFaces.NoDraw, System.StringComparison.OrdinalIgnoreCase)) continue;
                 // CS2 materials get their texture; without a CS2 install, surfaces still get a colour each.
                 bool textured = library != null ? library.Contains(faceMat.Name) : map.SurfaceMaterials.Contains(faceMat.Name);
                 var key = (bm.Kind, textured ? faceMat with { Name = faceMat.Name.ToLowerInvariant() } : (Mat?)null);
