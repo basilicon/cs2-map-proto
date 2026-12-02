@@ -19,7 +19,7 @@ command line doesn't compile C#.
 
 Builds the layout (or the built-in demo), writes the `.vmap`, optionally compiles it with CS2's resourcecompiler
 (with `--bake`, or the layout's **Bake lighting** setting, the compile also bakes lighting),
-prints warnings and the result, and quits. This mode runs before the UI starts, so plugins aren't loaded.
+prints warnings and the result, and quits (with exit code 1 if the layout can't be loaded or written). This mode runs before the UI starts, so plugins aren't loaded.
 
 ## Exporting the editor
 
@@ -38,6 +38,20 @@ The exported executable takes the same arguments as below, after `--`:
 ```powershell
 build\windows\CS2MapProto.exe -- --concept-sketch out\sketch
 ```
+
+## Releases
+
+GitHub Actions builds every push to `main` and every pull request (`.github/workflows/build.yml`): it exports the
+editor, exports every layout in `maps/` with the result, and keeps the zip with the run for 14 days. Pushing a version
+tag does the same and publishes the zip as a GitHub release (`.github/workflows/release.yml`):
+
+```powershell
+git tag v0.1.0
+git push origin v0.1.0
+```
+
+A tag with a dash (`v0.1.0-beta1`) becomes a pre-release. Releases don't include plugins. When the Godot version
+changes, update `GODOT_VERSION` in `build.yml` along with the project.
 
 ## Opening a layout
 

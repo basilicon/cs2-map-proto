@@ -202,6 +202,7 @@ public partial class EditorRoot : Node3D
         var args = OS.GetCmdlineUserArgs();
         int i = Array.IndexOf(args, "--export");
         if (i < 0 || i + 2 >= args.Length) return false;
+        int exitCode = 0;
         try
         {
             var doc = args[i + 1] == "demo" ? MapDocument.CreateDemo() : MapDocument.Load(args[i + 1]);
@@ -212,8 +213,8 @@ public partial class EditorRoot : Node3D
             GD.Print(VmapExporter.Export(map, args[i + 2]));
             if (args.Contains("--compile")) GD.Print(Cs2Tools.Compile(args[i + 2], doc.Export.BakeLighting || args.Contains("--bake")).summary);
         }
-        catch (Exception e) { GD.PrintErr(e.ToString()); }
-        GetTree().Quit();
+        catch (Exception e) { GD.PrintErr(e.ToString()); exitCode = 1; }
+        GetTree().Quit(exitCode);
         return true;
     }
 

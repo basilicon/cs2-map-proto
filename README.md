@@ -3,7 +3,10 @@
 Godot 4.7 (C#) tool for blocking out Counter-Strike 2 layouts quickly: draw corridors, floors, obstacles and pits,
 then export straight to a Hammer `.vmap` (and optionally compile it so `map <name>` works in CS2 right away).
 
-Open the folder in Godot 4.7.2 mono and press Play (F5). Everything is C#; the only non-C# file is the preview shader.
+Download a Windows build from the [releases](https://github.com/basilicon/cs2-map-proto/releases): unzip it and run
+`CS2MapProto.exe`. The `maps` folder has sample layouts.
+
+To run it from source, open the folder in Godot 4.7.2 mono and press Play (F5). Everything is C#; the only non-C# file is the preview shader.
 
 ## Concepts (all in Hammer units, Z up)
 

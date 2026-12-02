@@ -7,3 +7,5 @@ obj/
 __pycache__/
 /build/
 *_concepts/
+/.ci/
+/dist/
