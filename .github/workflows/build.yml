@@ -107,6 +107,14 @@ jobs:
         run: |
           "$GODOT" --headless --path . --import
 
+      # Godot's built-in signing (the preset's, which works on any system) makes an app that macOS kills at launch on
+      # the runner, so sign with Apple's own codesign here. Still ad-hoc: there's no developer certificate.
+      - name: Sign with Apple's codesign
+        if: runner.os == 'macOS'
+        run: |
+          sed -i '' 's|^codesign/codesign=1|codesign/codesign=3|' export_presets.cfg
+          grep -q '^codesign/codesign=3' export_presets.cfg
+
       - name: Export the editor
         run: |
           out="build/${{ matrix.name }}"
@@ -135,6 +143,15 @@ jobs:
             "$exe" --headless -- --export "$layout" "$out" || { echo "::error::$layout failed to export"; exit 1; }
             test -s "$out" || { echo "::error::$layout wrote no .vmap"; exit 1; }
           done
+
+      - name: Show why macOS stopped the editor
+        if: failure() && runner.os == 'macOS'
+        run: |
+          app="build/macos/CS2MapProto.app"
+          codesign -dvvv --entitlements - "$app" || true
+          codesign --verify --deep --strict --all-architectures -vvv "$app" || true
+          file "$app"/Contents/MacOS/* || true
+          log show --last 5m --style compact --predicate 'eventMessage CONTAINS[c] "AMFI" OR eventMessage CONTAINS[c] "code signature" OR eventMessage CONTAINS "CS2"' | tail -n 60 || true
 
       # Linux gets a .tar.gz and macOS a ditto zip, which keep the executable bit and the .app's signature.
       - name: Package
