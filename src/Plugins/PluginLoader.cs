@@ -15,7 +15,10 @@ public static class PluginLoader
 {
     public static IEnumerable<string> SearchDirs()
     {
-        var dirs = new List<string> { Path.Combine(Path.GetDirectoryName(OS.GetExecutablePath()) ?? ".", "plugins") };
+        var exeDir = Path.GetDirectoryName(OS.GetExecutablePath()) ?? ".";
+        // On macOS the executable is in X.app/Contents/MacOS; plugins go next to the .app (inside would break its signature).
+        if (OperatingSystem.IsMacOS() && !OS.HasFeature("editor")) exeDir = Path.Combine(exeDir, "..", "..", "..");
+        var dirs = new List<string> { Path.Combine(exeDir, "plugins") };
         if (OS.HasFeature("editor")) dirs.Insert(0, ProjectSettings.GlobalizePath("res://plugins"));
         return dirs.Select(Path.GetFullPath).Distinct(StringComparer.OrdinalIgnoreCase).Where(Directory.Exists);
     }

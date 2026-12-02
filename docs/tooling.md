@@ -23,8 +23,8 @@ prints warnings and the result, and quits (with exit code 1 if the layout can't 
 
 ## Exporting the editor
 
-The repository has a "Windows Desktop" export preset (`export_presets.cfg`), writing to `build/windows/` (ignored by
-git). It needs Godot's 4.7.2 mono export templates.
+The repository has "Windows Desktop", "Linux" and "macOS" export presets (`export_presets.cfg`), writing to
+`build/` (ignored by git). They need Godot's 4.7.2 mono export templates.
 
 ```powershell
 & $godot --headless --path . --export-release "Windows Desktop" build/windows/CS2MapProto.exe
@@ -41,9 +41,10 @@ build\windows\CS2MapProto.exe -- --concept-sketch out\sketch
 
 ## Releases
 
-GitHub Actions builds every push to `main` and every pull request (`.github/workflows/build.yml`): it exports the
-editor, exports every layout in `maps/` with the result, and keeps the zip with the run for 14 days. Pushing a version
-tag does the same and publishes the zip as a GitHub release (`.github/workflows/release.yml`):
+GitHub Actions builds every push to `main` and every pull request on Windows, Linux and macOS
+(`.github/workflows/build.yml`): it exports the editor, exports every layout in `maps/` with the result, and keeps the
+packages with the run for 14 days. Pushing a version tag does the same and, if all three pass, publishes the packages as
+a GitHub release (`.github/workflows/release.yml`):
 
 ```powershell
 git tag v0.1.0

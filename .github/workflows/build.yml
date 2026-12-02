@@ -1,4 +1,4 @@
-# Builds the editor, exports every layout in maps/ with it, and packages the Windows export.
+# Builds the editor, exports every layout in maps/ with it, and packages it for Windows, Linux and macOS.
 # Also called by release.yml, so a release is built exactly like every commit is.
 name: Build
 
@@ -25,8 +25,34 @@ defaults:
     shell: bash
 
 jobs:
-  windows:
-    runs-on: windows-latest
+  build:
+    name: ${{ matrix.name }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: windows
+            os: windows-latest
+            preset: Windows Desktop
+            editor: win64
+            godot: Godot_v$GODOT_VERSION-stable_mono_win64/Godot_v$GODOT_VERSION-stable_mono_win64_console.exe
+            templates: windows_*_x86_64*
+            output: CS2MapProto.exe
+          - name: linux
+            os: ubuntu-latest
+            preset: Linux
+            editor: linux_x86_64
+            godot: Godot_v$GODOT_VERSION-stable_mono_linux_x86_64/Godot_v$GODOT_VERSION-stable_mono_linux.x86_64
+            templates: linux_*.x86_64
+            output: CS2MapProto.x86_64
+          - name: macos
+            os: macos-latest
+            preset: macOS
+            editor: macos.universal
+            godot: Godot_mono.app/Contents/MacOS/Godot
+            templates: macos.zip
+            output: CS2MapProto.app
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     steps:
       # Without submodules: plugins aren't part of the editor, and ConceptSketch is private.
@@ -43,27 +69,36 @@ jobs:
           path: |
             .ci/godot
             .ci/templates
-          key: godot-${{ env.GODOT_VERSION }}-mono-win64-v1
+          key: godot-${{ env.GODOT_VERSION }}-mono-${{ matrix.name }}-v2
 
-      - name: Download Godot and its Windows export templates
+      - name: Download Godot and its export templates
         if: steps.godot.outputs.cache-hit != 'true'
         run: |
           base="https://github.com/godotengine/godot/releases/download/$GODOT_VERSION-stable"
-          editor="Godot_v$GODOT_VERSION-stable_mono_win64.zip"
+          editor="Godot_v$GODOT_VERSION-stable_mono_${{ matrix.editor }}.zip"
           templates="Godot_v$GODOT_VERSION-stable_mono_export_templates.tpz"
+          sha512="sha512sum"
+          command -v sha512sum > /dev/null || sha512="shasum -a 512"
           mkdir -p .ci/download && cd .ci/download
           for f in "$editor" "$templates" SHA512-SUMS.txt; do curl -fsSL --retry 3 -O "$base/$f"; done
-          for f in "$editor" "$templates"; do grep -F "  $f" SHA512-SUMS.txt | sha512sum -c -; done
+          for f in "$editor" "$templates"; do grep -F "  $f" SHA512-SUMS.txt | $sha512 -c -; done
           unzip -q "$editor" -d ../godot
-          unzip -q -j "$templates" 'templates/windows_*_x86_64*' templates/version.txt -d ../templates
+          unzip -q -j "$templates" 'templates/${{ matrix.templates }}' templates/version.txt -d ../templates
           cd .. && rm -rf download
 
       - name: Set up Godot
         run: |
           touch .ci/.gdignore
-          templates="$(cygpath "$APPDATA")/Godot/export_templates/$GODOT_VERSION.stable.mono"
+          case "$RUNNER_OS" in
+            Windows) data="$(cygpath "$APPDATA")/Godot" ;;
+            macOS) data="$HOME/Library/Application Support/Godot" ;;
+            *) data="$HOME/.local/share/godot" ;;
+          esac
+          templates="$data/export_templates/$GODOT_VERSION.stable.mono"
           mkdir -p "$templates" && cp .ci/templates/* "$templates/"
-          echo "GODOT=$PWD/.ci/godot/Godot_v$GODOT_VERSION-stable_mono_win64/Godot_v$GODOT_VERSION-stable_mono_win64_console.exe" >> "$GITHUB_ENV"
+          godot="$PWD/.ci/godot/${{ matrix.godot }}"
+          test -x "$godot" || chmod +x "$godot"
+          echo "GODOT=$godot" >> "$GITHUB_ENV"
 
       - name: Build
         run: dotnet build Cs2MapProto.csproj
@@ -74,42 +109,62 @@ jobs:
 
       - name: Export the editor
         run: |
-          mkdir -p build/windows
-          "$GODOT" --headless --path . --export-release "Windows Desktop" build/windows/CS2MapProto.exe
-          for f in CS2MapProto.exe CS2MapProto.pck data_Cs2MapProto_windows_x86_64/Cs2MapProto.dll; do
-            test -s "build/windows/$f" || { echo "::error::The export has no $f"; exit 1; }
-          done
+          out="build/${{ matrix.name }}"
+          mkdir -p "$out"
+          "$GODOT" --headless --path . --export-release "${{ matrix.preset }}" "$out/${{ matrix.output }}"
+          test -e "$out/${{ matrix.output }}" || { echo "::error::The export wrote no ${{ matrix.output }}"; exit 1; }
+          test -n "$(find "$out" -name Cs2MapProto.dll)" || { echo "::error::The export has no Cs2MapProto.dll"; exit 1; }
 
       # Runs the exported editor itself, so a package that can't start fails here. There's no CS2 on the runner,
       # so this covers building and writing layouts but not CS2's materials, models or compiling.
       - name: Export every layout with the exported editor
         timeout-minutes: 10
         run: |
+          exe="build/${{ matrix.name }}/${{ matrix.output }}"
+          if [ "$RUNNER_OS" = macOS ]; then
+            codesign --verify --deep --strict "$exe"
+            exe="$(find "$exe/Contents/MacOS" -type f | head -n 1)"
+          fi
+          root="$PWD"
+          if [ "$RUNNER_OS" = Windows ]; then root="$(cygpath -m "$PWD")"; fi
           mkdir -p .ci/vmaps
           for layout in demo maps/*.json; do
-            out="$(cygpath -m "$PWD")/.ci/vmaps/$(basename "$layout" .json).vmap"
-            [ "$layout" = demo ] || layout="$(cygpath -m "$PWD")/$layout"
+            out="$root/.ci/vmaps/$(basename "$layout" .json).vmap"
+            [ "$layout" = demo ] || layout="$root/$layout"
             echo "$layout"
-            build/windows/CS2MapProto.exe --headless -- --export "$layout" "$out" || { echo "::error::$layout failed to export"; exit 1; }
+            "$exe" --headless -- --export "$layout" "$out" || { echo "::error::$layout failed to export"; exit 1; }
             test -s "$out" || { echo "::error::$layout wrote no .vmap"; exit 1; }
           done
 
+      # Linux gets a .tar.gz and macOS a ditto zip, which keep the executable bit and the .app's signature.
       - name: Package
         env:
           VERSION: ${{ inputs.version || github.sha }}
         run: |
-          name="CS2MapProto-$VERSION-windows-x64"
+          case "$RUNNER_OS" in
+            macOS) arch=universal ;;
+            *) arch=x64 ;;
+          esac
+          name="CS2MapProto-$VERSION-${{ matrix.name }}-$arch"
           mkdir -p "dist/$name"
-          cp -r build/windows/. "dist/$name/"
-          cp -r maps "dist/$name/maps"
+          cp -R "build/${{ matrix.name }}/." "dist/$name/"
+          cp -R maps "dist/$name/maps"
           cp README.md "dist/$name/"
-          find "dist/$name" -name '*.pdb' -delete
-          cd dist && 7z a -tzip -bso0 "$name.zip" "$name"
+          cd dist
+          # Not on macOS: the .app is already signed.
+          if [ "$RUNNER_OS" != macOS ]; then find "$name" -name '*.pdb' -delete; fi
+          case "$RUNNER_OS" in
+            Windows) 7z a -tzip -bso0 "$name.zip" "$name" ;;
+            macOS) ditto -c -k --keepParent "$name" "$name.zip" ;;
+            *) tar -czf "$name.tar.gz" "$name" ;;
+          esac
 
       - uses: actions/upload-artifact@v7
         with:
-          name: windows
-          path: dist/*.zip
+          name: ${{ matrix.name }}
+          path: |
+            dist/*.zip
+            dist/*.tar.gz
           if-no-files-found: error
           compression-level: 0
           retention-days: 14
