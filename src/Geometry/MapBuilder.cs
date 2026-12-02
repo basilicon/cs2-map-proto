@@ -1384,7 +1384,7 @@ public static class MapBuilder
             for (int i = 0; i < f.Length; i++) edges.Add((f[i], f[(i + 1) % f.Length]));
 
         foreach (var f in topFaces) mesh.AddFace(f.Select(T).ToArray(), capMaterial);
-        foreach (var f in bottomFaces) mesh.AddFace(f.Reverse().Select(B).ToArray(), capMaterial);
+        foreach (var f in bottomFaces) mesh.AddFace(Enumerable.Reverse(f).Select(B).ToArray(), capMaterial);
 
         foreach (var (a, b) in edges)
             if (!edges.Contains((b, a)))
